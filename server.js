@@ -58,13 +58,17 @@ const NOT_MAIN = new Set(['Boss', 'Character']);
 function freshGame(players = []) {
   return {
     phase: 'lobby',
-    players: players.map(p => ({ name: p.name, token: p.token, character: p.character || null })),
+    players: players.map(p => ({ name: p.name, token: p.token, character: p.character || null, account: p.account || null, bot: !!p.bot })),
     usePlaceholders: true,
     bossCount: 8,
     log: [],
   };
 }
 let game = readJson(SAVE_PATH, null) || freshGame();
+// Player accounts (picked on the Play screen; each can be renamed).
+const ACCOUNTS_PATH = path.join(path.dirname ? path.dirname(SAVE_PATH) : '.', 'accounts.json');
+let accounts = readJson(ACCOUNTS_PATH, null) || [{ id: 'lochlan', name: 'Lochlan' }, { id: 'neesh', name: 'Neesh' }, { id: 'dan', name: 'Dan' }];
+function saveAccounts() { try { fs.writeFileSync(ACCOUNTS_PATH, JSON.stringify(accounts, null, 1)); } catch (e) { console.error('Could not save accounts:', e.message); } }
 function save() {
   try { fs.writeFileSync(SAVE_PATH + '.tmp', JSON.stringify(game)); fs.renameSync(SAVE_PATH + '.tmp', SAVE_PATH); } catch (e) { console.error('Could not save game:', e.message); }
 }
@@ -140,7 +144,7 @@ function startGame() {
     const deck = [];
     for (let i = 0; i < n(def(STARTER_POWER)); i++) deck.push(inst(STARTER_POWER));
     for (let i = 0; i < n(def(STARTER_BLANK)); i++) deck.push(inst(STARTER_BLANK));
-    const np = { name: p.name, token: p.token, character: p.character, deck: shuffle(deck), hand: [], discard: [], played: [], power: 0, removals: 0, fx: newFx() };
+    const np = { name: p.name, token: p.token, character: p.character, account: p.account || null, bot: !!p.bot, deck: shuffle(deck), hand: [], discard: [], played: [], power: 0, removals: 0, fx: newFx() };
     draw(np, 5);
     return np;
   });
@@ -757,11 +761,15 @@ function viewFor(token) {
     deckMode: game.deckMode || 'pack',
     counts: game.counts || {},
     bossCount: game.bossCount,
+    solo: !!game.solo,
+    accounts,
     log: game.log.slice(-40),
     defsVersion: defsVersion,
     players: game.players.map((p, i) => ({
       name: p.name,
-      online: [...clients].some(c => c.token === p.token),
+      account: p.account || null,
+      bot: !!p.bot,
+      online: p.bot || [...clients].some(c => c.token === p.token),
       handCount: p.hand ? p.hand.length : 0,
       deckCount: p.deck ? p.deck.length : 0,
       discardCount: p.discard ? p.discard.length : 0,
@@ -807,18 +815,66 @@ function broadcast() {
 setInterval(() => { for (const c of clients) c.res.write(': ping\n\n'); }, 20000);
 
 // ---------- actions ----------
+// ---------- computer opponent (1 player mode) ----------
+const BOT_NAME = 'Rival';
+let botTimer = null;
+function scheduleBot() {
+  if (botTimer) return;
+  const b = game.players.find(p => p.bot);
+  if (!b) return;
+  if (!(game.phase === 'playing' && game.players[game.turn] === b)) return;
+  botTimer = setTimeout(() => { botTimer = null; try { botStep(b); } catch (e) { console.error('Bot:', e.message); try { actInner(b.token, { type: 'endTurn' }); } catch {} } broadcast(); scheduleBot(); }, 650);
+}
+function botStep(p) {
+  if (!(game.phase === 'playing' && game.players[game.turn] === p)) return;
+  if (p.character === 'duskglider' && !p.fx.abilityUsed && p.hand.some(c => c.id === STARTER_POWER)) return actInner(p.token, { type: 'ability' });
+  if (p.hand.length) return actInner(p.token, { type: 'play', uid: p.hand[0].uid });
+  const junk = p.removals > 0 && [...p.hand, ...p.discard].find(c => c.id === STARTER_BLANK || c.id === WOUND);
+  if (junk) return actInner(p.token, { type: 'remove', uid: junk.uid });
+  const boss = game.bosses[0];
+  if (boss && p.power >= (Number(def(boss.id).cost) || 0)) return actInner(p.token, { type: 'buy', from: 'boss' });
+  const opts = game.lineup.filter(c => !c.borrowedBy && cost(c) > 0 && cost(c) <= p.power).sort((x, y) => cost(y) - cost(x));
+  if (opts.length) return actInner(p.token, { type: 'buy', from: 'lineup', uid: opts[0].uid });
+  if (p.power >= 3 && game.kickLeft > 0) return actInner(p.token, { type: 'buy', from: 'kick' });
+  return actInner(p.token, { type: 'endTurn' });
+}
 function act(token, a) {
+  const out = actInner(token, a);
+  scheduleBot();
+  return out;
+}
+function actInner(token, a) {
   const seat = game.players.findIndex(p => p.token === token);
   const me = game.players[seat];
   switch (a.type) {
     case 'join': {
       if (me) return { token };
-      const name = String(a.name || '').trim().slice(0, 20) || 'Player';
-      if (game.players.length >= 2) throw new Error('Two players are already seated. Ask the host to open the menu and choose "Clear seats".');
+      const acc = accounts.find(x => x.id === a.account);
+      const already = acc && game.players.find(p => p.account === acc.id && !p.bot);
+      if (already) return { token: already.token }; // same person on another device
+      const name = acc ? acc.name : (String(a.name || '').trim().slice(0, 20) || 'Player');
+      if (a.solo) {
+        if (game.players.length && !(game.phase === 'lobby' && game.players.every(p => p.bot))) throw new Error('A game is already set up. Open Settings and choose "Clear seats" to start a 1 player game.');
+        game = { ...freshGame(), usePlaceholders: game.usePlaceholders, bossCount: game.bossCount, deckMode: game.deckMode, counts: game.counts, solo: true };
+      } else if (game.solo) {
+        if (game.phase === 'playing') throw new Error('A 1 player game is running. Open Settings and choose "Clear seats" first.');
+        game = { ...freshGame(), usePlaceholders: game.usePlaceholders, bossCount: game.bossCount, deckMode: game.deckMode, counts: game.counts };
+      }
+      if (game.players.filter(p => !p.bot).length >= 2) throw new Error('Two players are already seated. Open Settings and choose "Clear seats".');
       const t = crypto.randomBytes(12).toString('hex');
-      game.players.push({ name, token: t });
+      game.players.push({ name, token: t, account: acc ? acc.id : null });
       log(`${name} sits down.`);
+      if (a.solo) { game.players.push({ name: BOT_NAME, token: 'bot-' + crypto.randomBytes(8).toString('hex'), bot: true }); log(`${BOT_NAME} (the computer) sits down.`); }
       return { token: t };
+    }
+    case 'renameAccount': {
+      const acc = accounts.find(x => x.id === a.id);
+      const name = String(a.name || '').trim().slice(0, 20);
+      if (!acc || !name) throw new Error('Type a name first.');
+      if (accounts.some(x => x !== acc && x.name.toLowerCase() === name.toLowerCase())) throw new Error('Someone already has that name.');
+      acc.name = name; saveAccounts();
+      for (const p of game.players) if (p.account === acc.id) p.name = name;
+      return {};
     }
     case 'settings':
       if (game.phase !== 'lobby') throw new Error('Change settings before starting.');
@@ -849,7 +905,12 @@ function act(token, a) {
       return {};
     }
     case 'toLobby':
-      game = { ...freshGame(game.players), usePlaceholders: game.usePlaceholders, bossCount: game.bossCount, deckMode: game.deckMode, counts: game.counts };
+      game = { ...freshGame(game.players), usePlaceholders: game.usePlaceholders, bossCount: game.bossCount, deckMode: game.deckMode, counts: game.counts, solo: game.solo };
+      return {};
+    case 'leave':
+      if (game.phase === 'playing') throw new Error('Quit the game first.');
+      if (game.solo) game = { ...freshGame(), usePlaceholders: game.usePlaceholders, bossCount: game.bossCount, deckMode: game.deckMode, counts: game.counts };
+      else { game.players.splice(seat, 1); log(`${me.name} leaves.`); }
       return {};
   }
   if (game.phase !== 'playing') throw new Error('The game is not running.');

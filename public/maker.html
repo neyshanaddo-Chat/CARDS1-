@@ -6,6 +6,12 @@
 <meta name="theme-color" content="#14121c">
 <title>Card Maker</title>
 <style>
+[data-theme=ocean]{--bg:#0b1a26;--panel:#13283a;--panel2:#1d3a52;--muted:#9fbfd4;--accent:#4fd1ff}
+[data-theme=forest]{--bg:#0e1a11;--panel:#17291b;--panel2:#223b28;--muted:#a3c2a6;--accent:#8be36a}
+[data-theme=ember]{--bg:#1c0f0c;--panel:#2b1813;--panel2:#3d241b;--muted:#c9a89a;--accent:#ff8a3d}
+[data-theme=royal]{--bg:#120d24;--panel:#1d1638;--panel2:#2b2150;--muted:#b4a8d8;--accent:#c58cff}
+[data-theme=daylight]{--bg:#f3efe6;--panel:#ffffff;--panel2:#e6e0d3;--text:#1d1a24;--muted:#6b6478;--accent:#f2a516;--input:#ffffff;--line:#cfc7b6}
+
 :root{--bg:#14121c;--panel:#1f1c2b;--panel2:#2a2639;--text:#f3f0fa;--muted:#a59fba;--accent:#ffcf3d;--danger:#ff5d6c;
   --Hero:#2f7cf6;--Villain:#9b3df0;--Power:#ef4b3f;--Gear:#7f8a99;--Place:#2fae6d;--Boss:#16121f;--Starter:#c9a86a;--Weakness:#5b5560}
 *{box-sizing:border-box}
@@ -16,7 +22,7 @@ h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)
 button{font:inherit;border:0;border-radius:12px;padding:12px 16px;background:var(--panel2);color:var(--text);font-weight:600}
 button.primary{background:var(--accent);color:#1b1500}
 button.danger{background:var(--danger);color:#fff}
-input,select,textarea{font:inherit;padding:11px;border-radius:10px;border:1px solid #3a3550;background:#0f0d16;color:var(--text);width:100%}
+input,select,textarea{font:inherit;padding:11px;border-radius:10px;border:1px solid var(--line,#3a3550);background:var(--input,#0f0d16);color:var(--text);width:100%}
 label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
@@ -43,6 +49,8 @@ label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
 <body>
 <div class="wrap" id="app"></div>
 <script>
+try{document.documentElement.dataset.theme=localStorage.getItem('hdb-theme')||''}catch{}
+
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let DEFS={}, photo=null, editing=null;
@@ -78,7 +86,7 @@ function view(){
   const c=editing||{name:'',type:'Hero',cost:3,power:1,draw:0,attack:0,defense:false,remove:0,vp:1,count:1,text:'',fullArt:true};
   const num=(k,label,min,max)=>`<label>${label}<select id="${k}">${Array.from({length:max-min+1},(_,i)=>i+min).map(n=>`<option ${n==c[k]?'selected':''}>${n}</option>`).join('')}</select></label>`;
   $('#app').innerHTML=`
-  <div class="row" style="justify-content:space-between"><h1>Card Maker</h1><button onclick="location.href='/'">Back to game</button></div>
+  <div class="row" style="justify-content:space-between"><h1>Card Maker</h1><button onclick="location.href='/'">Home</button></div>
   <p class="muted">Take a photo of one of your cards (or any picture), then fill in what it does. Saved cards are shuffled into the main deck, or the boss pile if you choose Boss.</p>
   <div class="panel">
     <h2 style="margin-top:0">${editing?'Edit card':'New card'}</h2>

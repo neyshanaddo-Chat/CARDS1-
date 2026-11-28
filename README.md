@@ -11,7 +11,12 @@ One computer at home runs the game. Both phones open it in Chrome. Nobody outsid
    A black window opens and shows an address like `http://192.168.1.23:8080` and a **PIN**.
 4. **Allow it on your home network.** The first time, Windows asks if Node.js can use the network. Tick **Private networks** and click **Allow**. (Leave Public unticked.)
 5. **Open it on both phones.** Make sure both phones are on the same wifi as the laptop. In Chrome, type the address from the black window, then enter the PIN.
-6. Each of you types your name and taps **Take a seat**. Then tap **Start game**.
+6. After the loading screen, tap **Play**, pick who you are (**Lochlan**, **Neesh** or **Dan**; tap ✎ to change a name), then:
+   - **1 Player** to play against the computer, or
+   - **2 Players** to play with a friend. Your friend does the same on their phone and picks 2 Players too.
+   Then tap **Start game**. **Create** on the home screen opens the card maker.
+
+The **⚙ Settings** button (top right) has Home, your player name, colour themes, How to play and Clear seats.
 
 Keep the black window open while you play. Close it to stop the game. Your game is saved, so if the laptop restarts, double-click start-game.bat again and carry on.
 
@@ -49,7 +54,7 @@ In the lobby, each player picks a character (or gets a random one). Each has an 
 
 ## Adding your own cards from photos
 
-Open **☰ > Card maker** (or tap the Card maker button in the lobby). On your phone:
+Tap **Create** on the home screen (or ⚙ Settings > Card maker). On your phone:
 
 1. Tap **Choose file** and take a photo of a card.
 2. Leave **Photo is the whole card** ticked for photos of real cards. Untick it to use the photo as artwork with the effects drawn on.
@@ -66,4 +71,5 @@ Your photos and cards are stored only on the laptop, in `cards/my-cards.json` an
 - `server.js` runs the game and the rules.
 - `public/index.html` is the game screen; `public/maker.html` is the card maker.
 - `cards/cards.json` holds the original placeholder cards. You can edit numbers here too.
+- `accounts.json` (made when a name is changed) holds the player names.
 - `config.json` (made on first start) holds the PIN. Change it there if you like, then restart.
