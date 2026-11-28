@@ -54,7 +54,8 @@
   "count": 6,
   "power": 1,
   "draw": 1,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/night-sparrow.svg"
  },
  {
   "id": "captain-ember",
@@ -64,7 +65,8 @@
   "vp": 2,
   "count": 4,
   "power": 3,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/captain-ember.svg"
  },
  {
   "id": "tidecaller",
@@ -74,7 +76,8 @@
   "vp": 1,
   "count": 4,
   "draw": 2,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/tidecaller.svg"
  },
  {
   "id": "iron-wren",
@@ -85,7 +88,8 @@
   "count": 2,
   "power": 3,
   "draw": 1,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/iron-wren.svg"
  },
  {
   "id": "quickstep",
@@ -95,7 +99,8 @@
   "vp": 1,
   "count": 6,
   "power": 1,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/quickstep.svg"
  },
  {
   "id": "lantern-monk",
@@ -106,7 +111,8 @@
   "count": 2,
   "power": 2,
   "draw": 2,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/lantern-monk.svg"
  },
  {
   "id": "grinner",
@@ -117,7 +123,8 @@
   "count": 6,
   "power": 1,
   "attack": 1,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/grinner.svg"
  },
  {
   "id": "mister-mirror",
@@ -128,7 +135,8 @@
   "count": 4,
   "power": 2,
   "attack": 1,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/mister-mirror.svg"
  },
  {
   "id": "rust-widow",
@@ -139,7 +147,8 @@
   "count": 4,
   "power": 2,
   "remove": 1,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/rust-widow.svg"
  },
  {
   "id": "blackjaw",
@@ -150,7 +159,8 @@
   "count": 2,
   "power": 3,
   "attack": 1,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/blackjaw.svg"
  },
  {
   "id": "static-twins",
@@ -160,7 +170,8 @@
   "vp": 1,
   "count": 6,
   "draw": 1,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/static-twins.svg"
  },
  {
   "id": "thunder-fist",
@@ -170,7 +181,8 @@
   "vp": 1,
   "count": 6,
   "power": 3,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/thunder-fist.svg"
  },
  {
   "id": "updraft",
@@ -180,7 +192,8 @@
   "vp": 1,
   "count": 6,
   "power": 2,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/updraft.svg"
  },
  {
   "id": "sharp-sight",
@@ -191,7 +204,8 @@
   "count": 6,
   "draw": 1,
   "remove": 1,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/sharp-sight.svg"
  },
  {
   "id": "shockwave",
@@ -202,7 +216,8 @@
   "count": 4,
   "power": 2,
   "attack": 1,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/shockwave.svg"
  },
  {
   "id": "titan-strength",
@@ -212,7 +227,8 @@
   "vp": 2,
   "count": 2,
   "power": 5,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/titan-strength.svg"
  },
  {
   "id": "grapple-line",
@@ -222,7 +238,8 @@
   "vp": 1,
   "count": 6,
   "power": 1,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/grapple-line.svg"
  },
  {
   "id": "force-shield",
@@ -233,7 +250,8 @@
   "count": 6,
   "power": 1,
   "defense": true,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/force-shield.svg"
  },
  {
   "id": "utility-pack",
@@ -244,7 +262,8 @@
   "count": 4,
   "draw": 1,
   "remove": 1,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/utility-pack.svg"
  },
  {
   "id": "phase-cloak",
@@ -256,7 +275,8 @@
   "power": 1,
   "draw": 1,
   "defense": true,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/phase-cloak.svg"
  },
  {
   "id": "power-gauntlet",
@@ -266,7 +286,8 @@
   "vp": 2,
   "count": 2,
   "power": 4,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/power-gauntlet.svg"
  },
  {
   "id": "sky-citadel",
@@ -277,7 +298,8 @@
   "count": 2,
   "power": 2,
   "draw": 1,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/sky-citadel.svg"
  },
  {
   "id": "sunken-lab",
@@ -288,7 +310,8 @@
   "count": 2,
   "draw": 1,
   "remove": 1,
-  "placeholder": true
+  "placeholder": true,
+  "image": "cards/art/sunken-lab.svg"
  },
  {
   "id": "whirlwind",
