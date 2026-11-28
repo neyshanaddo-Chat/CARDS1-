@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
 <title>Deck Builder</title>
 <style>
 .loading{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
@@ -42,11 +44,23 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{padding:0 0 calc(90px + env(safe-area-inset-bottom))}
-button{font:inherit;border:0;border-radius:12px;padding:12px 16px;background:var(--panel2);color:var(--text);font-weight:600}
-button.primary{background:var(--accent);color:#1b1500}
+button{font:inherit;border:2px solid #000;border-radius:18px;padding:12px 16px;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 55%),var(--panel2);color:var(--text);font-weight:700;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.14),0 4px 0 #000,0 6px 12px rgba(0,0,0,.45);transition:transform .08s,box-shadow .08s;letter-spacing:.2px}
+button:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.14),0 1px 0 #000}
+.seg button,.chips-row button,.topbar button{border-radius:999px}
+.bubble,.pill{display:inline-flex;align-items:center;justify-content:center;min-width:2.2em;border:2px solid #000;border-radius:999px;font-weight:900;
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 60%),var(--panel2);box-shadow:inset 0 2px 0 rgba(255,255,255,.15),0 3px 0 #000}
+.chips-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chips-row button{min-width:58px;font-size:18px;font-weight:900;padding:10px 14px}
+.chips-row input{width:112px;text-align:center;font-size:18px;font-weight:900;border:2px solid #000;border-radius:999px;box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.ach div{border:2px solid #000;border-radius:16px;padding:8px 10px;font-size:13px;color:var(--muted);background:var(--panel2);box-shadow:0 3px 0 #000}
+.ach div.got{color:var(--text);border-color:var(--accent);box-shadow:0 3px 0 #000,0 0 12px color-mix(in srgb,var(--accent) 35%,transparent)}
+.stats td{padding:5px 6px;border-bottom:1px solid var(--panel2)}
+button.primary{background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 55%),var(--accent);color:#04140b}
 button.danger{background:var(--danger);color:#fff}
 button:disabled{opacity:.4}
-input,select{font:inherit;padding:12px;border-radius:10px;border:1px solid var(--line,#3a3550);background:var(--input,#0f0d16);color:var(--text);width:100%}
+input,select{font:inherit;padding:12px;border-radius:16px;border:1px solid var(--line,#3a3550);background:var(--input,#0f0d16);color:var(--text);width:100%}
 .wrap{max-width:560px;margin:0 auto;padding:12px 12px 0}
 .center{display:flex;flex-direction:column;gap:12px;padding:24px 16px;max-width:420px;margin:0 auto}
 h1{font-size:26px;margin:8px 0 4px;letter-spacing:.5px}
@@ -160,7 +174,7 @@ function connect(){
     const v = JSON.parse(e.data);
     if (v.defsVersion !== defsVersion) await loadDefs();
     if (S && S.seat >= 0 && v.seat < 0 && token) { token=''; try{localStorage.removeItem('hdb-token');}catch{} if (view==='game') view='home'; }
-    S = v; render();
+    const prevS = S; S = v; render(); try { onUpdate(prevS, v); } catch {}
     const o = S.offers && S.offers[0];
     if (o && S.turn === S.seat && o.id !== shownOffer) offerSheet();
   };
@@ -245,7 +259,7 @@ function renderHome(){
   $('#app').innerHTML = `${topbar('')}<div class="home">${ICON}<h1>Deck Builder</h1>
     <p class="muted" style="margin:0 0 10px">${myAccount()?'Hi '+esc(myAccount().name)+'!':'A deck building game'}</p>
     <button class="primary big" onclick="goPlay()">${inGame?'Continue game':'Play'}</button>
-    <button class="big" onclick="goCreate()">Create</button></div>`;
+    ${isOwner()?`<button class="big" onclick="goCreate()">Create</button>`:''}</div>`;
 }
 function goPlay(){ if (S.seat >= 0) { view='game'; return render(); } view = myAccount() ? 'library' : 'who'; render(); }
 // Game library: games grouped in sections. More games can be added to LIBRARY later.
@@ -255,8 +269,10 @@ function renderLibrary(){
     <div class="seg"><button class="${soloPick?'primary':''}" onclick="soloPick=true;renderLibrary()">1 Player</button><button class="${soloPick?'':'primary'}" onclick="soloPick=false;renderLibrary()">2 Players</button></div>
     <p class="muted" style="margin:0;font-size:13px;text-align:center">Showing games for ${soloPick?'1 player':'2 players'}.</p>
     ${LIBRARY.map(sec=>{const gs=sec.games.filter(g=>g.players.includes(soloPick?1:2));return gs.length?`<h2 style="margin:6px 0 0">${esc(sec.section)}</h2>${gs.map(g=>`<button class="big sub ${g.ready?'primary':''}" ${g.ready?'':'disabled'} onclick="view='mode';render()"><span class="gbtn">${g.icon?g.icon():''}<span>${esc(g.name)}<small>${esc(g.sub)}</small></span></span></button>`).join('')}`:''}).join('')}
-    <p class="muted" style="margin:6px 0 0;font-size:13px">More games can be added here later.</p></div>`;
+    <p class="muted" style="margin:6px 0 0;font-size:13px">More games can be added here later.</p>
+    ${isOwner()?`<button class="big sub" onclick="inviteSheet()">📱 Connect<small>Show a QR code so a friend on your wifi can join</small></button>`:''}</div>`;
 }
+const isOwner = () => { const a = myAccount(); return !!(a && a.id === 'neesh'); };
 function goCreate(){ location.href='/maker'; }
 function goHome(){ closeSheet(); view = myAccount() ? 'home' : 'who'; render(); }
 function renderWho(){
@@ -322,6 +338,8 @@ async function joinGame(solo, opts={}){
 }
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
+  {v:'2026-11-28-7', items:['Create shows only on Neyshan\'s phone, with all uploaded photos','Connect button on the Games page shows the join QR code']},
+  {v:'2026-11-28-6', items:['Cartoon bubble buttons and number bubbles','Super-Villains: 5, 8, 10, 12 or type your own','Sound effects and vibration (Settings)','Stats and achievements (Settings)','Add to Home screen installs it like an app']},
   {v:'2026-11-28-5', items:['Classic computer: Easy, Medium and Hard']},
   {v:'2026-11-28-4', items:['Agent mode: the computer learns from your moves','Names now Lochlan, Neyshan and Daniel','Back from a game setup goes to the previous screen','Games library with a DC section','Apes Together Strong: pick players and mode on one page, see every card','Profile pictures: real dog breeds (German Shepherd, English Bulldog, Rottweiler and more) with cigars','Wifi invite QR code in Settings (Neyshan only)','Rules match the official rulebook: next Super-Villain flips at end of turn; ties go to most Super-Villains']},
   {v:'2026-11-28-3', items:['Renamed to Deck Builder, with a new playing-card icon','Pitch black background, brighter colours, green highlights','Back button and Settings in a top bar on every page','First open asks for your name; each phone keeps its own name','Dev mode: send change requests and see updates here']},
@@ -454,6 +472,66 @@ async function inviteSheet(){
     <p class="muted" style="margin:0;font-size:14px">Your friend joins the same wifi, then scans this with their phone camera. It works once, for 10 minutes, so nobody else can use it.</p>
     <div class="row" style="gap:8px;width:100%"><button style="flex:1" onclick="inviteSheet()">New code</button><button class="primary" style="flex:1" onclick="closeSheet()">Done</button></div></div>`);
 }
+
+// ---------- sound, vibration, stats and achievements ----------
+const prefOn = k => ls(k) !== '0';
+function setPref(k, on){ try{ localStorage.setItem(k, on?'1':'0'); }catch{} settingsSheet(); }
+let actx = null;
+function beep(kind){
+  if (!prefOn('hdb-sound')) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = { turn:[523,659], buy:[392,523], boss:[262,330,392,523], win:[523,659,784,1047], lose:[392,330,262] }[kind] || [440];
+    notes.forEach((f,i)=>{ const o=actx.createOscillator(), g=actx.createGain(); o.type='triangle'; o.frequency.value=f;
+      const t=actx.currentTime+i*0.09; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.18,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.22);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t+0.25); });
+  } catch {}
+}
+function buzz(ms){ if (prefOn('hdb-vibe') && navigator.vibrate) try{ navigator.vibrate(ms); }catch{} }
+const ACH = [
+  ['first_game','First game','Finish a game'],['first_win','First win','Win a game'],['ten_games','Regular','Finish 10 games'],
+  ['beat_easy','Warm-up','Beat the Classic computer on Easy'],['beat_medium','Contender','Beat the Classic computer on Medium'],
+  ['beat_hard','Champion','Beat the Classic computer on Hard'],['beat_agent','Outsmarted','Beat Agent mode'],
+  ['beat_friend','Bragging rights','Win a 2 player game'],['hunter','Villain hunter','Defeat 3 Super-Villains in one game'],
+  ['big_score','Big score','Finish with 40 or more points'],
+];
+function loadStats(){ try { return JSON.parse(ls('hdb-stats')||'') || null; } catch { return null; } }
+function recordGame(v){
+  const st = loadStats() || { games:0, wins:0, losses:0, ties:0, bosses:0, best:0, got:{}, recent:[] };
+  const me = v.players[v.seat] ? v.players[v.seat].name : ''; const row = (v.scores||[]).find(x=>x.name===me) || {vp:0,bosses:0};
+  const winner = v.result && v.result.winner; const won = winner === me, tie = !winner;
+  const vs = v.solo ? (v.botMode==='simple' ? 'Classic '+(v.botLevel||'medium') : 'Agent') : 'Friend';
+  st.games++; if (won) st.wins++; else if (tie) st.ties++; else st.losses++;
+  st.bosses += row.bosses||0; st.best = Math.max(st.best, row.vp||0);
+  st.recent.unshift({ when:new Date().toLocaleDateString(), vs, result: won?'Won':tie?'Tie':'Lost', vp:row.vp });
+  st.recent = st.recent.slice(0,10);
+  const earn = id => { if (!st.got[id]) { st.got[id] = 1; const a = ACH.find(x=>x[0]===id); if (a) setTimeout(()=>toast('🏆 '+a[1]+' unlocked!', true), 900); } };
+  earn('first_game'); if (st.games>=10) earn('ten_games');
+  if (won) { earn('first_win'); if (!v.solo) earn('beat_friend'); else if (v.botMode==='simple') earn('beat_'+(v.botLevel||'medium')); else earn('beat_agent'); }
+  if ((row.bosses||0) >= 3) earn('hunter'); if ((row.vp||0) >= 40) earn('big_score');
+  try { localStorage.setItem('hdb-stats', JSON.stringify(st)); } catch {}
+  beep(won?'win':'lose'); buzz(won?[60,40,60,40,120]:200);
+}
+function onUpdate(prev, v){
+  if (!prev || v.seat < 0) return;
+  if (prev.phase !== 'over' && v.phase === 'over') return recordGame(v);
+  if (v.phase !== 'playing') return;
+  if (v.turn === v.seat && prev.turn !== v.turn) { beep('turn'); buzz(40); }
+  const fresh = (v.log||[]).slice(Math.max(0, (v.log||[]).length - Math.max(0, (v.log||[]).length - (prev.log||[]).length)));
+  if (fresh.some(l=>/DEFEATS/.test(l))) beep('boss'); else if (fresh.some(l=>/ buys /.test(l))) beep('buy');
+}
+function statsSheet(){
+  const st = loadStats();
+  openSheet(`<div class="panel stats" style="width:min(94vw,520px);max-height:88vh;overflow:auto;display:flex;flex-direction:column;gap:8px">
+    <div class="row spread"><b style="font-size:18px">Stats on this phone</b><button onclick="closeSheet()">Done</button></div>
+    ${st ? `<table style="width:100%;border-collapse:collapse">
+      <tr><td>Games played</td><td><span class="bubble">${st.games}</span></td></tr><tr><td>Wins</td><td><span class="bubble">${st.wins}</span></td></tr>
+      <tr><td>Losses</td><td><span class="bubble">${st.losses}</span></td></tr><tr><td>Super-Villains defeated</td><td><span class="bubble">${st.bosses}</span></td></tr>
+      <tr><td>Best score</td><td><span class="bubble">${st.best}</span></td></tr></table>
+      <h2>Recent games</h2>${st.recent.map(r=>`<div class="row spread"><span>${esc(r.when)} · vs ${esc(r.vs)}</span><b>${esc(r.result)} · ${r.vp} pts</b></div>`).join('')}` : '<p class="muted">No games finished yet.</p>'}
+    <h2>Achievements</h2><div class="ach">${ACH.map(([id,n,d])=>`<div class="${st&&st.got[id]?'got':''}"><b>${st&&st.got[id]?'🏆':'🔒'} ${esc(n)}</b><br>${esc(d)}</div>`).join('')}</div>
+    ${st?`<button onclick="if(confirm('Clear your stats and achievements on this phone?')){try{localStorage.removeItem('hdb-stats')}catch{};statsSheet()}">Clear stats</button>`:''}</div>`);
+}
 function settingsSheet(){
   const inGame = S && S.phase !== 'lobby' && S.seat >= 0;
   const cur = document.documentElement.dataset.theme || '';
@@ -467,12 +545,15 @@ function settingsSheet(){
     ${a && a.id==='neesh' ? `<h2>Invite a friend</h2><button onclick="inviteSheet()">📱 Show wifi QR code</button>` : ''}
     <h2>Colour theme</h2>
     <div class="swatches">${THEMES.map(([id,name,c])=>`<button class="swatch ${id===cur?'on':''}" style="background:${c[0]};color:${id==='daylight'?'#1d1a24':'#f3f0fa'}" onclick="applyTheme('${id}');settingsSheet()"><span class="chips">${c.map(x=>`<span style="background:${x}"></span>`).join('')}</span>${name}</button>`).join('')}</div>
+    <h2>Sound and vibration</h2>
+    <div class="seg"><button class="${prefOn('hdb-sound')?'primary':''}" onclick="setPref('hdb-sound',${!prefOn('hdb-sound')})">🔊 Sound ${prefOn('hdb-sound')?'on':'off'}</button><button class="${prefOn('hdb-vibe')?'primary':''}" onclick="setPref('hdb-vibe',${!prefOn('hdb-vibe')})">📳 Vibration ${prefOn('hdb-vibe')?'on':'off'}</button></div>
+    <h2>Stats</h2><button onclick="statsSheet()">🏆 Stats and achievements</button>
     <h2>Dev mode</h2>
     <button class="${devOn()?'primary':''}" onclick="setDev(${devOn()?'false':'true'})">${devOn()?'Dev mode is on (tap to turn off)':'Turn on dev mode'}</button>
     ${devOn()?`<button onclick="closeSheet();devSheet()">🛠 Open dev mode</button>`:''}
     <h2>More</h2>
     <button onclick="closeSheet();rulesSheet()">How to play</button>
-    <button onclick="goCreate()">Card maker (Create)</button>
+    ${isOwner()?`<button onclick="goCreate()">Card maker (Create)</button>`:''}
     ${inGame?`<button onclick="if(confirm('End this game and go back to the lobby?')){closeSheet();act('toLobby')}">Quit game, back to lobby</button>`:''}
     <button class="danger" onclick="if(confirm('Remove all players and reset everything?')){closeSheet();act('clearSeats');view='home';}">Clear seats</button></div>`);
 }
@@ -533,7 +614,9 @@ ${!S.solo && !full ? `<p class="muted" style="margin:0">Your friend opens the ga
         </div>
         <p class="muted" style="margin:0 0 8px;font-size:13px">${S.deckMode==='custom'?'You choose how many of each card go in the game.':'Every card comes in the same numbers as your real pack.'} Main deck: <b>${deckTotal()}</b> cards.</p>
         <button style="width:100%;margin-bottom:10px" onclick="countsSheet()">${S.deckMode==='custom'?'Change card counts':'See card counts'}</button>
-        <label>Number of bosses <select onchange="act('settings',{bossCount:+this.value})">${[3,4,5,6,7,8].map(n=>`<option ${n===S.bossCount?'selected':''}>${n}</option>`).join('')}</select></label>
+        <h2 style="margin:10px 0 6px">Number of Super-Villains</h2>
+        <div class="chips-row">${[5,8,10,12].map(n=>`<button class="${n===S.bossCount?'primary':''}" onclick="act('settings',{bossCount:${n}})">${n}</button>`).join('')}
+          <input type="number" inputmode="numeric" min="2" max="12" placeholder="Other" value="${[5,8,10,12].includes(S.bossCount)?'':S.bossCount}" aria-label="Type a number of Super-Villains, 2 to 12" onchange="const n=Math.round(+this.value);if(n>=2&&n<=12)act('settings',{bossCount:n});else toast('Pick a number from 2 to 12')"></div>
       </div>
       <div class="panel">
         <h2 style="margin-top:0">Pick your character</h2>

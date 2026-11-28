@@ -80,6 +80,7 @@ function lc(id) { return learned.cards[id] || (learned.cards[id] = { seen: 0, bo
 const OWNER_ID = 'neesh';
 const invites = new Map();
 let INVITE_BASE = null;
+function isOwnerDevice(device) { const o = accounts.find(x => x.id === OWNER_ID); return !!(o && o.device && o.device === String(device || '')); }
 function saveAccounts() { try { fs.writeFileSync(ACCOUNTS_PATH, JSON.stringify(accounts, null, 1)); } catch (e) { console.error('Could not save accounts:', e.message); } }
 function save() {
   try { fs.writeFileSync(SAVE_PATH + '.tmp', JSON.stringify(game)); fs.renameSync(SAVE_PATH + '.tmp', SAVE_PATH); } catch (e) { console.error('Could not save game:', e.message); }
@@ -907,6 +908,7 @@ function actInner(token, a) {
       accounts.push({ id, name, device: dev }); saveAccounts();
       return { id };
     }
+    case 'isOwner': return { owner: isOwnerDevice(a.device) };
     case 'invite': {
       const owner = accounts.find(x => x.id === OWNER_ID);
       if (!owner || !owner.device || owner.device !== String(a.device || '')) throw new Error(`Only ${owner ? owner.name : 'the owner'}'s phone can make an invite code.`);
@@ -1107,6 +1109,8 @@ const server = http.createServer(async (req, res) => {
       res.setHeader('Set-Cookie', `pin=${PIN}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000`);
       return send(res, 200, { ok: true });
     }
+    if (req.method === 'GET' && p === '/manifest.webmanifest') return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', 'manifest.webmanifest')), 'application/manifest+json');
+    if (req.method === 'GET' && p === '/icon.svg') return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', 'icon.svg')), 'image/svg+xml');
     if (req.method === 'GET' && p === '/join') {
       const code = url.searchParams.get('code') || '';
       const t = invites.get(code);
@@ -1150,14 +1154,22 @@ const server = http.createServer(async (req, res) => {
         return send(res, 400, { error: e.message });
       }
     }
+    if (req.method === 'GET' && p === '/api/photos') {
+      if (!isOwnerDevice(url.searchParams.get('device'))) return send(res, 403, { error: 'Only the owner can see uploaded photos.' });
+      let files = []; try { files = fs.readdirSync(IMAGES_DIR).filter(f => MIME[path.extname(f).toLowerCase()]); } catch {}
+      files = files.map(f => ({ f, t: fs.statSync(path.join(IMAGES_DIR, f)).mtimeMs })).sort((x, y) => y.t - x.t).map(x => x.f);
+      return send(res, 200, { photos: files.map(f => '/cards/images/' + encodeURIComponent(f)) });
+    }
     if (req.method === 'POST' && p === '/api/cards') {
       const b = await readBody(req);
+      if (!isOwnerDevice(b.device)) return send(res, 403, { error: 'Only the owner can make cards.' });
       const card = saveCustomCard(b);
       broadcast();
       return send(res, 200, { ok: true, card });
     }
     if (req.method === 'POST' && p === '/api/cards/delete') {
       const b = await readBody(req, 64 * 1024);
+      if (!isOwnerDevice(b.device)) return send(res, 403, { error: 'Only the owner can delete cards.' });
       deleteCustomCard(String(b.id));
       broadcast();
       return send(res, 200, { ok: true });

@@ -53,12 +53,25 @@ try{document.documentElement.dataset.theme=localStorage.getItem('hdb-theme')||''
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let DEFS={}, photo=null, editing=null;
+let DEFS={}, photo=null, editing=null, PHOTOS=[];
+let DEVICE=''; try{DEVICE=localStorage.getItem('hdb-device')||''}catch{}
 
 async function load(){
   const r=await fetch('/api/cards');
   if(r.status===401) return loginView();
-  DEFS=(await r.json()).cards; view();
+  DEFS=(await r.json()).cards;
+  // Create is only for the owner's phone.
+  const o=await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'isOwner',device:DEVICE})}).then(r=>r.json()).catch(()=>({}));
+  if(!o.owner){ $('#app').innerHTML=`<div class="row" style="justify-content:space-between"><h1>Create</h1><button onclick="location.href='/'">Home</button></div><p class="muted">Create is only available on Neyshan's phone.</p>`; return; }
+  const ph=await fetch('/api/photos?device='+encodeURIComponent(DEVICE)).then(r=>r.json()).catch(()=>({}));
+  PHOTOS=ph.photos||[];
+  view(); showPhotos();
+}
+// All photos you've uploaded, newest first. Tap one to open it full size.
+function showPhotos(){
+  const box=document.createElement('div');
+  box.innerHTML=`<h2>My photos (${PHOTOS.length})</h2>${PHOTOS.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px">${PHOTOS.map(u=>`<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" loading="lazy" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:2px solid #000;box-shadow:0 3px 0 #000"></a>`).join('')}</div>`:'<p class="muted">No photos yet. Photos you add to cards show up here.</p>'}`;
+  $('#app').appendChild(box);
 }
 function loginView(msg=''){
   $('#app').innerHTML=`<h1>Card Maker</h1><p class="muted">Enter the PIN shown on the host computer.</p>
@@ -139,7 +152,7 @@ function readPhoto(file){
 async function saveCard(){
   const card=form(); if(!card.name.trim()) return $('#err').textContent='Give the card a name.';
   $('#err').textContent='Saving…';
-  const r=await fetch('/api/cards',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({card,imageData:photo})});
+  const r=await fetch('/api/cards',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({card,imageData:photo,device:DEVICE})});
   const j=await r.json().catch(()=>({}));
   if(!r.ok) return $('#err').textContent=j.error||'Could not save.';
   editing=null; photo=null; load();
@@ -147,7 +160,7 @@ async function saveCard(){
 function edit(id){ editing={...DEFS[id]}; photo=null; view(); scrollTo(0,0); }
 async function del(id){
   if(!confirm('Delete this card? It will not be used in new games.')) return;
-  await fetch('/api/cards/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})}); load();
+  await fetch('/api/cards/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,device:DEVICE})}); load();
 }
 load();
 </script>
