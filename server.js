@@ -52,12 +52,13 @@ function shuffle(a) {
 }
 const STARTER_POWER = 'jab', STARTER_BLANK = 'slip-up', KICK = 'haymaker', WOUND = 'wound';
 const SPECIAL = new Set([STARTER_POWER, STARTER_BLANK, KICK, WOUND]);
+const NOT_MAIN = new Set(['Boss', 'Character']);
 
 // ---------- game state ----------
 function freshGame(players = []) {
   return {
     phase: 'lobby',
-    players: players.map(p => ({ name: p.name, token: p.token })),
+    players: players.map(p => ({ name: p.name, token: p.token, character: p.character || null })),
     usePlaceholders: true,
     bossCount: 6,
     log: [],
@@ -88,14 +89,14 @@ function startGame() {
   DEFS = loadDefs();
   const all = Object.values(DEFS).filter(d => !d.deleted);
   const mine = all.filter(d => d.custom);
-  let mainDefs = all.filter(d => d.type !== 'Boss' && !SPECIAL.has(d.id) && (game.usePlaceholders || d.custom));
+  let mainDefs = all.filter(d => !NOT_MAIN.has(d.type) && !SPECIAL.has(d.id) && (game.usePlaceholders || d.custom));
   let bossDefs = all.filter(d => d.type === 'Boss' && (game.usePlaceholders || d.custom));
 
   const mainDeck = [];
   for (const d of mainDefs) for (let i = 0; i < Math.max(1, Number(d.count) || 1); i++) mainDeck.push(inst(d.id));
   if (mainDeck.length < 15) {
     // Not enough of your own cards yet: top up with placeholders.
-    for (const d of all.filter(d => d.type !== 'Boss' && !SPECIAL.has(d.id) && !d.custom))
+    for (const d of all.filter(d => !NOT_MAIN.has(d.type) && !SPECIAL.has(d.id) && !d.custom))
       for (let i = 0; i < Math.max(1, Number(d.count) || 1); i++) mainDeck.push(inst(d.id));
     log('Not enough of your own cards for a full deck, so placeholder cards were mixed in.');
   }
@@ -118,11 +119,15 @@ function startGame() {
   game.endPending = false;
   game.scores = null;
   game.log = [];
+  // Characters: keep each player's pick, otherwise deal a random one (never the same as the other player).
+  const chars = shuffle(all.filter(d => d.type === 'Character').map(d => d.id));
+  for (const p of game.players) if (p.character && !DEFS[p.character]) p.character = null;
+  for (const p of game.players) if (!p.character) p.character = chars.find(id => !game.players.some(q => q.character === id)) || null;
   game.players = game.players.map(p => {
     const deck = [];
     for (let i = 0; i < 7; i++) deck.push(inst(STARTER_POWER));
     for (let i = 0; i < 3; i++) deck.push(inst(STARTER_BLANK));
-    const np = { name: p.name, token: p.token, deck: shuffle(deck), hand: [], discard: [], played: [], power: 0, removals: 0 };
+    const np = { name: p.name, token: p.token, character: p.character, deck: shuffle(deck), hand: [], discard: [], played: [], power: 0, removals: 0, fx: newFx() };
     draw(np, 5);
     return np;
   });
@@ -132,10 +137,45 @@ function startGame() {
   log(`First boss: ${def(game.bosses[0].id).name}.`);
 }
 
+function newFx() { return { villains: [], gear: 0, abilityUsed: false, galeUsed: false }; }
+const charOf = p => p.character;
+const charName = p => (p.character ? def(p.character).name : p.name);
+
+// Gale Engine: once per turn, +2 power as soon as 4+ different card types are in your discard pile.
+function checkGale(p) {
+  if (charOf(p) !== 'gale-engine' || p.fx.galeUsed) return;
+  const types = new Set(p.discard.map(c => def(c.id).type));
+  if (types.size >= 4) {
+    p.fx.galeUsed = true; p.power += 2;
+    log(`${p.name}'s Gale Engine: 4 card types in the discard pile, +2 power.`);
+  }
+}
+
+function useAbility(p, choice) {
+  const ch = charOf(p);
+  if (p.fx.abilityUsed) throw new Error('You already used your character ability this turn.');
+  if (ch === 'bolt-herald') {
+    if (p.power < 4) throw new Error('You need 4 power.');
+    if (!game.mainDeck.length) throw new Error('The main deck is empty.');
+    p.power -= 4; p.fx.abilityUsed = true;
+    const c = game.mainDeck.pop();
+    if (choice === 'top') p.deck.push(c); else p.discard.push(c);
+    log(`${p.name}'s Bolt Herald pays 4 power and calls down ${def(c.id).name} (${choice === 'top' ? 'on top of their deck' : 'into their discard pile'}).`);
+  } else if (ch === 'duskglider') {
+    const i = p.hand.findIndex(c => c.id === STARTER_POWER);
+    if (i < 0) throw new Error('You need a Jab in your hand.');
+    p.fx.abilityUsed = true;
+    p.discard.push(p.hand.splice(i, 1)[0]);
+    draw(p, 1);
+    log(`${p.name}'s Duskglider discards a Jab and draws a card.`);
+  } else throw new Error('Your character has no ability to use. It works by itself.');
+}
+
 function giveWounds(target, n, source) {
   const blocker = target.hand.find(c => def(c.id).defense);
   if (blocker) {
     log(`${target.name} blocks ${source} with ${def(blocker.id).name}.`);
+    if (charOf(target) === 'gilded-ace') { draw(target, 1); log(`${target.name}'s Gilded Ace draws a card for dodging the attack.`); }
     return;
   }
   let got = 0;
@@ -159,6 +199,16 @@ function playCard(p, uid) {
   if (d.draw) { draw(p, Number(d.draw)); bits.push(`draws ${d.draw}`); }
   if (d.remove) { p.removals += Number(d.remove); bits.push(`may remove ${d.remove} card${d.remove > 1 ? 's' : ''}`); }
   log(`${p.name} plays ${d.name}${bits.length ? ' (' + bits.join(', ') + ')' : ''}.`);
+  // Character abilities that trigger on playing cards
+  const ch = charOf(p);
+  if (ch === 'talon-warden' && d.type === 'Hero') { p.power += 1; log(`Talon Warden: +1 power for a Hero.`); }
+  if (ch === 'echo-lark' && d.type === 'Villain' && !p.fx.villains.includes(c.id)) { p.fx.villains.push(c.id); p.power += 1; log(`Echo Lark: +1 power for a new Villain.`); }
+  if (ch === 'midnight-swift' && d.type === 'Gear') {
+    p.fx.gear++;
+    if (p.fx.gear === 1) { p.power += 1; log(`Midnight Swift: first Gear, +1 power.`); }
+    if (p.fx.gear === 2) { draw(p, 1); log(`Midnight Swift: second Gear, draws a card.`); }
+  }
+  if (ch === 'gilded-ace' && d.defense) { p.power += 1; log(`Gilded Ace: +1 power for a Defense card.`); }
   if (d.attack) {
     const o = game.players[1 - game.players.indexOf(p)];
     giveWounds(o, Number(d.attack), d.name);
@@ -216,7 +266,7 @@ function removeCard(p, uid) {
 
 function endTurn(p) {
   p.discard.push(...p.played, ...p.hand);
-  p.played = []; p.hand = []; p.power = 0; p.removals = 0;
+  p.played = []; p.hand = []; p.power = 0; p.removals = 0; p.fx = newFx();
   draw(p, 5);
   while (game.lineup.length < 5 && game.mainDeck.length) game.lineup.push(game.mainDeck.pop());
   log(`${p.name} ends their turn.`);
@@ -259,6 +309,8 @@ function viewFor(token) {
       discardTop: p.discard && p.discard.length ? p.discard[p.discard.length - 1] : null,
       played: p.played || [],
       power: p.power || 0,
+      character: p.character || null,
+      abilityUsed: p.fx ? p.fx.abilityUsed : false,
     })),
   };
   if (game.phase === 'lobby') return v;
@@ -317,26 +369,37 @@ function act(token, a) {
       return {};
   }
   if (!me) throw new Error('Join the game first.');
+  if (!me.fx) me.fx = newFx();
   switch (a.type) {
     case 'start':
       if (game.players.length < 2) throw new Error('Waiting for a second player.');
       if (game.phase === 'playing') throw new Error('A game is already running.');
       startGame();
       return {};
+    case 'pickCharacter': {
+      if (game.phase === 'playing') throw new Error('Pick a character before the game starts.');
+      if (a.id && def(a.id).type !== 'Character') throw new Error('Unknown character.');
+      const other = game.players.find(p => p !== me && p.character === a.id);
+      if (a.id && other) throw new Error(`${other.name} already picked that character.`);
+      me.character = a.id || null;
+      return {};
+    }
     case 'toLobby':
       game = { ...freshGame(game.players), usePlaceholders: game.usePlaceholders, bossCount: game.bossCount };
       return {};
   }
   if (game.phase !== 'playing') throw new Error('The game is not running.');
-  if (a.type === 'remove') { if (game.turn !== seat) throw new Error('Not your turn.'); removeCard(me, a.uid); return {}; }
+  if (a.type === 'remove') { if (game.turn !== seat) throw new Error('Not your turn.'); removeCard(me, a.uid); checkGale(me); return {}; }
   if (game.turn !== seat) throw new Error("It's not your turn yet.");
   switch (a.type) {
     case 'play': playCard(me, a.uid); break;
     case 'playAll': { let guard = 0; while (me.hand.length && guard++ < 50) playCard(me, me.hand[0].uid); break; }
     case 'buy': buy(me, a.from, a.uid); break;
     case 'endTurn': endTurn(me); break;
+    case 'ability': useAbility(me, a.choice); break;
     default: throw new Error('Unknown action.');
   }
+  if (game.phase === 'playing' && game.players[game.turn] === me) checkGale(me);
   return {};
 }
 
@@ -429,6 +492,12 @@ const server = http.createServer(async (req, res) => {
       const ext = path.extname(file).toLowerCase();
       if (!MIME[ext] || !fs.existsSync(file)) return send(res, 404, 'Not found', 'text/plain');
       res.writeHead(200, { 'Content-Type': MIME[ext], 'Cache-Control': 'max-age=86400' });
+      return fs.createReadStream(file).pipe(res);
+    }
+    if (req.method === 'GET' && p.startsWith('/cards/art/')) {
+      const file = path.join(CARDS_DIR, 'art', path.basename(p));
+      if (path.extname(file) !== '.svg' || !fs.existsSync(file)) return send(res, 404, 'Not found', 'text/plain');
+      res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'max-age=3600' });
       return fs.createReadStream(file).pipe(res);
     }
     if (req.method === 'GET' && p === '/api/cards') return send(res, 200, { version: defsVersion, cards: DEFS });

@@ -341,5 +341,82 @@
   "count": 1,
   "power": 5,
   "draw": 1
+ },
+ {
+  "id": "bolt-herald",
+  "name": "Bolt Herald",
+  "type": "Character",
+  "cost": 0,
+  "vp": 0,
+  "count": 1,
+  "text": "Once per turn, you may pay 4 power to claim the top card of the main deck. Put it on top of your deck or in your discard pile.",
+  "flavor": "A kid who shouts one word and comes back as a storm.",
+  "image": "cards/art/bolt-herald.svg"
+ },
+ {
+  "id": "talon-warden",
+  "name": "Talon Warden",
+  "type": "Character",
+  "cost": 0,
+  "vp": 0,
+  "count": 1,
+  "text": "+1 power for each Hero you play this turn.",
+  "flavor": "Bronze-winged guardian who has fought this war in many lifetimes.",
+  "image": "cards/art/talon-warden.svg"
+ },
+ {
+  "id": "gale-engine",
+  "name": "Gale Engine",
+  "type": "Character",
+  "cost": 0,
+  "vp": 0,
+  "count": 1,
+  "text": "Once per turn, if your discard pile holds 4 or more different card types, +2 power.",
+  "flavor": "A wind-powered android still learning what it means to be human.",
+  "image": "cards/art/gale-engine.svg"
+ },
+ {
+  "id": "midnight-swift",
+  "name": "Midnight Swift",
+  "type": "Character",
+  "cost": 0,
+  "vp": 0,
+  "count": 1,
+  "text": "The first Gear you play each turn gives +1 power. The second Gear you play draws you a card.",
+  "flavor": "Rooftop acrobat with twin batons and a grin.",
+  "image": "cards/art/midnight-swift.svg"
+ },
+ {
+  "id": "echo-lark",
+  "name": "Echo Lark",
+  "type": "Character",
+  "cost": 0,
+  "vp": 0,
+  "count": 1,
+  "text": "+1 power for each different Villain you play this turn.",
+  "flavor": "Her voice can crack steel. She sings when she fights.",
+  "image": "cards/art/echo-lark.svg"
+ },
+ {
+  "id": "duskglider",
+  "name": "Duskglider",
+  "type": "Character",
+  "cost": 0,
+  "vp": 0,
+  "count": 1,
+  "text": "Once per turn, you may discard a Jab from your hand to draw a card.",
+  "flavor": "Hacker by day, glider-cape vigilante by night.",
+  "image": "cards/art/duskglider.svg"
+ },
+ {
+  "id": "gilded-ace",
+  "name": "Gilded Ace",
+  "type": "Character",
+  "cost": 0,
+  "vp": 0,
+  "count": 1,
+  "text": "+1 power for each Defense card you play this turn. When you block an attack, draw a card.",
+  "flavor": "A showboat from the future with a force field and a fan club.",
+  "image": "cards/art/gilded-ace.svg"
  }
 ]

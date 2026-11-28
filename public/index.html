@@ -8,7 +8,7 @@
 <style>
 :root{
   --bg:#14121c; --panel:#1f1c2b; --panel2:#2a2639; --text:#f3f0fa; --muted:#a59fba; --accent:#ffcf3d; --danger:#ff5d6c; --ok:#4fd18b;
-  --Hero:#2f7cf6; --Villain:#9b3df0; --Power:#ef4b3f; --Gear:#7f8a99; --Place:#2fae6d; --Boss:#16121f; --Starter:#c9a86a; --Weakness:#5b5560;
+  --Hero:#2f7cf6; --Villain:#9b3df0; --Power:#ef4b3f; --Gear:#7f8a99; --Place:#2fae6d; --Boss:#16121f; --Starter:#c9a86a; --Weakness:#5b5560; --Character:#b8860b;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -56,6 +56,24 @@ h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)
 .card.cant{filter:grayscale(.6) brightness(.7)}
 .card.afford{box-shadow:0 0 0 2px var(--accent)}
 .card.boss{border-color:var(--accent)}
+.back{flex:0 0 auto;width:22vw;max-width:110px;aspect-ratio:5/7;border-radius:10px;background:url('cards/art/card-back.svg') center/cover;position:relative;box-shadow:3px 3px 0 #0006, 6px 6px 0 #0003}
+.back span{position:absolute;left:6px;bottom:6px;right:6px;background:#000b;border-radius:6px;font-size:11px;text-align:center;padding:2px;color:#fff}
+.charbar{display:flex;gap:10px;align-items:center;background:var(--panel);border-radius:14px;padding:8px;margin-top:10px}
+.charbar .card{width:64px;font-size:8px}
+.charbar .card .fx,.charbar .card .type{display:none}
+.charbar .txt{flex:1;min-width:0;font-size:13px;color:var(--muted)}
+.picker .card{width:120px;font-size:12px}
+.picker .card.chosen{box-shadow:0 0 0 3px var(--accent)}
+.picker .card.taken{filter:grayscale(1) brightness(.5)}
+.card.Character .art{margin-bottom:2px}
+@media (min-width:900px){
+  .wrap{max-width:980px}
+  .dock .row{max-width:980px}
+  .card{width:150px;max-width:none}
+  .card.sm,.back{width:108px;max-width:none}
+  .center{max-width:640px}
+  .picker .card{width:150px}
+}
 .pile{flex:0 0 auto;width:19vw;max-width:96px;aspect-ratio:5/7;border-radius:10px;border:2px dashed #4a4463;display:grid;place-items:center;text-align:center;font-size:11px;line-height:1.25;color:var(--muted);padding:4px}
 
 /* you */
@@ -153,14 +171,14 @@ function effects(c){
 function initials(n){ return n.split(/\s+/).filter(w=>!/^the$/i.test(w)).map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
 function cardHTML(id, opts={}){
   const c = d(id);
-  const cls = ['card', opts.size||'', c.fullArt && c.image ? 'full' : '', c.type==='Boss'?'boss':'', opts.cls||''].join(' ');
+  const cls = ['card', c.type, opts.size||'', c.fullArt && c.image ? 'full' : '', c.type==='Boss'?'boss':'', opts.cls||''].join(' ');
   const art = c.image ? `style="background-image:url('${esc(c.image)}')"` : '';
-  const showCost = c.cost || ['Hero','Villain','Power','Gear','Place','Boss'].includes(c.type) || id==='haymaker';
+  const showCost = c.type!=='Character' && c.cost || ['Hero','Villain','Power','Gear','Place','Boss'].includes(c.type) || id==='haymaker';
   const fx = effects(c);
   return `<div class="${cls}" style="--c:var(--${esc(c.type)},#555)" ${opts.attrs||''}>
     <div class="top"><div class="name">${esc(c.name)}</div>${showCost?`<div class="cost">${c.cost||0}</div>`:''}</div>
     <div class="art" ${art}>${c.image?'':esc(initials(c.name))}</div>
-    <div class="type">${esc(c.type==='Power'?'Super Power':c.type)}</div>
+    <div class="type">${esc(c.type==='Power'?'Super Power':c.type==='Character'?'Your character':c.type)}</div>
     <div class="fx">${fx.map(esc).join('<br>')}</div>
     ${c.vp?`<div class="vp ${c.vp<0?'neg':''}">${c.vp>0?'':''}${c.vp} VP</div>`:''}
   </div>`;
@@ -208,6 +226,7 @@ function rulesSheet(){
   <p><b>End turn:</b> everything you played and anything left in hand goes to your discard pile, then you draw 5. Empty line-up slots refill.</p>
   <p><b>Attacks</b> give your opponent a Wound (-1 point) unless they have a Defense card in hand. Some bosses attack both of you when they appear.</p>
   <p><b>Remove</b> effects let you throw a weak card (like a Slip-Up or Wound) out of your deck for good.</p>
+  <p><b>Characters</b> each have their own ability that lasts the whole game. Pick one in the lobby.</p>
   <p><b>Game ends</b> when the last boss is defeated or the main deck runs out. Add up the points (VP) on every card you own. Highest wins.</p>
   <button onclick="closeSheet()" style="width:100%">Close</button></div>`);
 }
@@ -236,9 +255,22 @@ function renderLobby(){
         <p class="muted" style="margin:6px 0 10px;font-size:13px">Turn this off to play with only the cards you made in the Card maker (placeholders fill in if you have fewer than 15).</p>
         <label>Number of bosses <select onchange="act('settings',{bossCount:+this.value})">${[3,4,5,6,7,8].map(n=>`<option ${n===S.bossCount?'selected':''}>${n}</option>`).join('')}</select></label>
       </div>
+      <div class="panel">
+        <h2 style="margin-top:0">Pick your character</h2>
+        <div class="scroll picker">${chars().map(c=>{const mine=S.players[S.seat].character===c.id;const other=S.players.find((p,i)=>i!==S.seat&&p.character===c.id);
+          return cardHTML(c.id,{cls:mine?'chosen':other?'taken':'',attrs:`onclick="pickChar('${c.id}')"`})}).join('')}</div>
+        <p class="muted" style="margin:4px 0 0;font-size:13px">${S.players[S.seat].character?'You are <b>'+esc(d(S.players[S.seat].character).name)+'</b>. Tap a card to read it or change.':'No pick means you get a random one.'}</p>
+      </div>
       <button class="primary" ${full?'':'disabled'} onclick="act('start')">${full?'Start game':'Waiting for your friend to join…'}</button>`:''}
     <button onclick="location.href='/maker'">Card maker: add your own cards</button>
   </div>`;
+}
+const chars = () => Object.values(DEFS).filter(c=>c.type==='Character');
+function pickChar(id){
+  const c=d(id), other=S.players.find((p,i)=>i!==S.seat&&p.character===id);
+  openSheet(cardHTML(id,{size:'big'})+`<div class="actions">${c.flavor?`<div class="muted" style="text-align:center;font-style:italic">${esc(c.flavor)}</div>`:''}
+    ${other?`<button disabled>${esc(other.name)} picked this one</button>`:`<button class="primary" onclick="closeSheet();act('pickCharacter',{id:'${id}'})">Play as ${esc(c.name)}</button>`}
+    <button onclick="closeSheet()">Close</button></div>`);
 }
 async function join(){
   const name = $('#name').value.trim(); if(!name) return toast('Type your name first');
@@ -257,6 +289,7 @@ function renderGame(){
     <div class="row spread">
       <div class="row" style="flex-wrap:wrap;gap:6px">
         <span class="pill"><span class="dot ${op.online?'on':''}"></span><b>${esc(op.name)}</b></span>
+        ${op.character?`<button class="pill" style="padding:4px 10px" ${tap('view','',op.character)}>as ${esc(d(op.character).name)}</button>`:''}
         <span class="pill">✋ ${op.handCount}</span><span class="pill">🂠 ${op.deckCount}</span><span class="pill">↺ ${op.discardCount}</span>
       </div>
       <button onclick="menuSheet()" style="padding:8px 12px">☰</button>
@@ -272,9 +305,10 @@ function renderGame(){
     <h2>Boss & piles</h2>
     <div class="scroll">
       ${S.boss?cardHTML(S.boss.id,{size:'sm',cls:can(d(S.boss.id).cost)?'afford':'',attrs:tap('boss',S.boss.uid,S.boss.id)}):''}
-      <div class="pile">${S.bossesLeft} boss${S.bossesLeft===1?'':'es'} left</div>
+      <div class="back"><span>${S.bossesLeft} boss${S.bossesLeft===1?'':'es'} left</span></div>
       ${S.kickLeft>0?cardHTML('haymaker',{size:'sm',cls:can(kick.cost)?'afford':'',attrs:tap('kick','','haymaker')}):''}
-      <div class="pile">${S.kickLeft} Haymakers<br>${S.mainLeft} in main deck<br>${S.woundsLeft} Wounds</div>
+      <div class="back"><span>Main deck ${S.mainLeft}</span></div>
+      <div class="pile">${S.kickLeft} Haymakers<br>${S.woundsLeft} Wounds</div>
     </div>
 
     <h2>Line-up</h2>
@@ -284,6 +318,7 @@ function renderGame(){
       <div><div class="muted" style="font-size:12px">YOUR POWER</div><div class="power">${me.power}</div></div>
       <div class="row" style="gap:6px"><span class="pill">🂠 Deck ${me.deckCount}</span><button class="pill" onclick="discardSheet()" style="padding:6px 10px">↺ Discard ${me.discardCount}</button></div>
     </div>
+    ${me.character?charBar(me, myTurn):''}
     ${myTurn && S.removals>0?`<div class="banner">You may remove ${S.removals} card${S.removals>1?'s':''}: tap a card in your hand, or open your discard pile.</div>`:''}
 
     ${me.played.length?`<h2>You played</h2><div class="scroll">${me.played.map(c=>cardHTML(c.id,{size:'sm',attrs:tap('view',c.uid,c.id)})).join('')}</div>`:''}
@@ -298,6 +333,18 @@ function renderGame(){
               <button class="primary" onclick="endTurnClick()">End turn</button>`
             :`<button disabled style="flex:1">Waiting for ${esc(active.name)}…</button>`}
   </div></div>`;
+}
+function charBar(me, myTurn){
+  const c=d(me.character); let btn='';
+  if (me.character==='bolt-herald') btn=`<button ${myTurn&&!me.abilityUsed&&me.power>=4?'':'disabled'} onclick="boltSheet()">Pay 4</button>`;
+  if (me.character==='duskglider') btn=`<button ${myTurn&&!me.abilityUsed&&S.hand.some(x=>x.id==='jab')?'':'disabled'} onclick="act('ability')">Swap Jab</button>`;
+  return `<div class="charbar">${cardHTML(me.character,{attrs:tap('view','',me.character)})}<div class="txt"><b style="color:var(--text)">${esc(c.name)}</b>${me.abilityUsed?' · used this turn':''}<br>${esc(c.text)}</div>${btn}</div>`;
+}
+function boltSheet(){
+  openSheet(cardHTML('bolt-herald',{size:'big'})+`<div class="actions"><div class="muted" style="text-align:center">Pay 4 power and take the top card of the main deck. Where should it go?</div>
+    <button class="primary" onclick="closeSheet();act('ability',{choice:'top'})">On top of my deck (draw it next)</button>
+    <button onclick="closeSheet();act('ability',{choice:'discard'})">Into my discard pile</button>
+    <button onclick="closeSheet()">Cancel</button></div>`);
 }
 function endTurnClick(){
   const me = S.players[S.seat];

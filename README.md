@@ -15,6 +15,8 @@ One computer at home runs the game. Both phones open it in Chrome. Nobody outsid
 
 Keep the black window open while you play. Close it to stop the game. Your game is saved, so if the laptop restarts, double-click start-game.bat again and carry on.
 
+**Playing from the laptop itself:** open Chrome or Edge on the laptop and go to `http://localhost:8080`, enter the PIN, and take a seat. Your friend joins from their phone as usual.
+
 Tip: in Chrome on your phone, tap ⋮ then **Add to Home screen** to get an icon for the game.
 
 ### If your friend's phone can't load the page
@@ -32,6 +34,18 @@ Tip: in Chrome on your phone, tap ⋮ then **Add to Home screen** to get an icon
 - **Attack** cards give your opponent a **Wound** (-1 point) unless they have a **Defense** card in hand. Some bosses attack both players when they appear.
 - **Remove** effects let you throw a weak card (Slip-Up, Wound) out of your deck for good.
 - The game ends when the last boss is defeated, or the main deck runs out. Every card you own adds up its points (VP). Highest total wins.
+
+## Characters
+
+In the lobby, each player picks a character (or gets a random one). Each has an ability that lasts the whole game:
+
+- **Bolt Herald:** once per turn, pay 4 power to claim the top card of the main deck, onto your deck or into your discard pile. Tap **Pay 4**.
+- **Talon Warden:** +1 power for each Hero you play.
+- **Gale Engine:** once per turn, +2 power when your discard pile holds 4+ different card types.
+- **Midnight Swift:** first Gear each turn gives +1 power; the second draws a card.
+- **Echo Lark:** +1 power for each different Villain you play.
+- **Duskglider:** once per turn, discard a Jab to draw a card. Tap **Swap Jab**.
+- **Gilded Ace:** +1 power for each Defense card you play; draw a card when you block an attack.
 
 ## Adding your own cards from photos
 
