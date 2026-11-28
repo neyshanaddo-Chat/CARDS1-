@@ -104,6 +104,27 @@ h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)
 .card.afford{box-shadow:0 0 0 2px var(--accent)}
 .card.boss{border-color:var(--accent)}
 .back{flex:0 0 auto;width:22vw;max-width:110px;aspect-ratio:2/3;border-radius:10px;background:url('cards/art/card-back.svg') center/cover;position:relative;box-shadow:3px 3px 0 #0006, 6px 6px 0 #0003}
+.handstack{position:relative;display:block;width:100%;height:150px;border:0;background:none;box-shadow:none;padding:0;cursor:pointer}
+.handstack .hs{position:absolute;left:50%;top:10px;width:84px;aspect-ratio:2/3;margin-left:-42px;border-radius:9px;background:#0d0f13 url('cards/art/card-back.svg') center/cover;box-shadow:0 0 0 2px #000,3px 4px 0 #0008;transform-origin:50% 120%;transform:translateX(var(--x)) rotate(var(--r));transition:transform .2s}
+.handstack:active .hs{transform:translateX(calc(var(--x)*1.3)) rotate(calc(var(--r)*1.3))}
+.handstack b{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:13px;color:var(--accent)}
+#handfan{position:fixed;inset:0;z-index:90;background:#000c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;opacity:0;transition:opacity .18s;padding:16px}
+#handfan.open{opacity:1}
+#handfan .fanwrap{position:relative;width:100%;max-width:520px;height:min(62vh,420px)}
+#handfan .fancard{position:absolute;left:50%;top:6%;width:min(36vw,160px);margin-left:calc(min(36vw,160px) / -2);transform-origin:50% 100%;transform:translateY(40vh) rotate(0);transition:transform .35s cubic-bezier(.2,.9,.3,1.2);transition-delay:var(--d)}
+#handfan.open .fancard{transform:translateX(var(--x)) translateY(var(--y)) rotate(var(--r))}
+#handfan .fancard .card{width:100%;max-width:none;cursor:pointer}
+#handfan .fancard:active{z-index:50!important}
+#handfan .fanhint{margin:0;color:var(--muted);font-size:13px}
+#handfan .fanbtns{display:flex;gap:10px;width:min(92vw,420px)}#handfan .fanbtns button{flex:1}
+.actpop{position:fixed;left:50%;top:22%;z-index:95;transform:translate(-50%,-30px) scale(.6);opacity:0;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;animation:actin .28s cubic-bezier(.2,.9,.3,1.3) forwards}
+.actpop .actcard .card{width:130px;max-width:none;box-shadow:0 10px 30px #000,0 0 0 3px var(--accent)}
+.actpop.defeats .actcard .card{box-shadow:0 10px 30px #000,0 0 0 3px #ff5a6e}
+.actpop .actlabel{background:#000;border:2px solid var(--accent);color:#fff;font-weight:800;border-radius:999px;padding:6px 14px;font-size:14px;white-space:nowrap;box-shadow:3px 3px 0 #000}
+.actpop.turn{top:40%}.actpop.turn .actlabel{font-size:26px;padding:12px 26px;background:var(--accent);color:#000;border-color:#000}
+.actpop.out{animation:actout .25s ease-in forwards}
+@keyframes actin{to{transform:translate(-50%,0) scale(1);opacity:1}}
+@keyframes actout{from{transform:translate(-50%,0) scale(1);opacity:1}to{transform:translate(-50%,60px) scale(.5);opacity:0}}
 .counters{flex:0 0 auto;display:flex;flex-direction:column;gap:8px;justify-content:center;padding:0 4px}
 .ctr{width:62px;height:62px;border-radius:50%;border:3px solid #000;background:var(--panel2);box-shadow:3px 3px 0 #000;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;text-align:center}
 .ctr b{font-family:'CardCond',system-ui,sans-serif;font-weight:800;font-size:22px;color:var(--accent)}.ctr.vil b{color:#ff5a6e}
@@ -272,7 +293,7 @@ function connect(){
     const v = JSON.parse(e.data);
     if (v.defsVersion !== defsVersion) await loadDefs();
     if (S && S.seat >= 0 && v.seat < 0 && token) { token=''; try{localStorage.removeItem('hdb-token');}catch{} if (view==='game') view='home'; }
-    const prevS = S; S = v; render(); try { onUpdate(prevS, v); } catch {} try { firstReveal(v); } catch {}
+    const prevS = S; S = v; render(); try { onUpdate(prevS, v); } catch {} try { firstReveal(v); } catch {} try { showActions(prevS, v); } catch {}
     const o = S.offers && S.offers[0];
     if (o && S.turn === S.seat && o.id !== shownOffer) offerSheet();
   };
@@ -571,6 +592,7 @@ async function joinGame(solo, opts={}){
 }
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
+  {v:'2026-11-28-16', items:['See what the other player or computer does: each card they play, buy or defeat pops up','Your hand stays face down until you tap it, then fans out like the logo','"Your turn!" pops up when it is your go','The computer plays a little slower so you can follow it']},
   {v:'2026-11-28-15', items:['Clearer button names: Card Studio, Host game, Join game, Pass & Play, Resume game, Leave game','Cards are a little taller, with a grey box behind what each card does','Card Studio works in the phone version, with an Upload a card image button and your photos','Make any Apes Together Strong card from the picker at the top of Card Studio','Villains left and cards left show as two small circles']},
   {v:'2026-11-28-14', items:['Game page: the card list now opens with a See cards button']},
   {v:'2026-11-28-13', items:['Card calculator for the real cards: count your power each turn and add up final scores']},
@@ -683,6 +705,45 @@ function cardHTML(id, opts={}){
 // ---------- sheet (tap a card for details + actions) ----------
 function openSheet(html){ const s=$('#sheet'); s.innerHTML=html; s.classList.add('open'); }
 function closeSheet(){ $('#sheet').classList.remove('open'); }
+// Your hand: face down until you tap it, then fanned out and overlapping like the logo. Tap a card to read it and play it.
+function openHand(){
+  if (!S || !S.hand || !S.hand.length) return;
+  const n = S.hand.length, spread = Math.min(8, 36 / Math.max(1, n - 1)), w = Math.min(52, 210 / Math.max(1, n - 1));
+  const d = document.createElement('div'); d.id = 'handfan';
+  d.innerHTML = `<div class="fanwrap">${S.hand.map((c, i) => { const k = i - (n - 1) / 2; return `<div class="fancard" style="--r:${k * spread}deg;--x:${k * w}px;--y:${Math.abs(k) * Math.abs(k) * 3}px;--d:${i * 45}ms;z-index:${i + 1}" onclick="event.stopPropagation();closeHand();cardSheet('hand','${c.uid}','${esc(c.id)}')">${cardHTML(c.id, {})}</div>`; }).join('')}</div>
+    <p class="fanhint">${S.turn === S.seat ? 'Tap a card to see it and play it' : 'Tap a card to read it'}</p>
+    <div class="fanbtns">${S.turn === S.seat ? `<button onclick="closeHand();act('playAll')">Play all</button>` : ''}<button class="primary" onclick="closeHand()">Hide cards</button></div>`;
+  d.onclick = e => { if (e.target === d) closeHand(); };
+  const old = document.getElementById('handfan'); if (old) old.remove();
+  document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('open'));
+}
+function closeHand(){ const d = document.getElementById('handfan'); if (d) d.remove(); }
+// What the other player (or the computer) just did: their card pops up in the middle of the screen for a moment.
+const ACTQ = []; let actBusy = false;
+function showActions(prev, v){
+  if (!prev || !prev.log || v.phase !== 'playing' || v.seat < 0 || v.logN == null || prev.logN == null) return;
+  const fresh = Math.min(v.logN - prev.logN, (v.log || []).length); if (fresh <= 0) return;
+  const op = v.players[1 - v.seat]; if (!op) return;
+  const byName = {}; for (const c of Object.values(DEFS)) byName[c.name] = c.id;
+  for (const line of v.log.slice(-fresh)) {
+    if (!line.startsWith(op.name + ' ')) continue;
+    const m = line.slice(op.name.length + 1).match(/^(plays|buys|DEFEATS|destroys|gains|borrows) (.+?)(?: again| from| into| and| \(|!|\.|$)/);
+    const id = m && byName[m[2]];
+    if (id) ACTQ.push({ id, text: `${op.name} ${m[1] === 'DEFEATS' ? 'defeats' : m[1]} ${m[2]}`, kind: m[1].toLowerCase() });
+  }
+  while (ACTQ.length > 6) ACTQ.shift();
+  if (prev.turn !== v.turn && v.turn === v.seat) ACTQ.push({ id: null, text: 'Your turn!', kind: 'turn' });
+  nextAction();
+}
+function nextAction(){
+  if (actBusy || !ACTQ.length || document.hidden) return;
+  actBusy = true; const a = ACTQ.shift();
+  const d = document.createElement('div'); d.className = 'actpop ' + a.kind;
+  d.innerHTML = `${a.id ? `<div class="actcard">${cardHTML(a.id, {})}</div>` : ''}<div class="actlabel">${esc(a.text)}</div>`;
+  document.body.appendChild(d);
+  setTimeout(() => d.classList.add('out'), ACTQ.length ? 750 : 1100);
+  setTimeout(() => { d.remove(); actBusy = false; nextAction(); }, ACTQ.length ? 1000 : 1400);
+}
 function cardSheet(where, uid, id){
   const c = d(id), myTurn = S.turn === S.seat;
   const btns = [];
@@ -976,7 +1037,7 @@ function renderGame(){
     ${me.ongoing && me.ongoing.length?`<h2>In front of you (every turn)</h2><div class="scroll">${me.ongoing.map(c=>cardHTML(c.id,{size:'sm',attrs:tap('view',c.uid,c.id)})).join('')}</div>`:''}
     ${me.played.length?`<h2>You played</h2><div class="scroll">${me.played.map(c=>cardHTML(c.id,{size:'sm',attrs:tap('view',c.uid,c.id)})).join('')}</div>`:''}
     <h2>Your hand (${S.hand.length})</h2>
-    <div class="scroll">${S.hand.map(c=>cardHTML(c.id,{attrs:tap('hand',c.uid,c.id)})).join('')||'<span class="muted">No cards in hand</span>'}</div>
+    ${S.hand.length ? `<button class="handstack" onclick="openHand()" aria-label="Show my hand">${S.hand.slice(0,7).map((c,i,a)=>`<span class="hs" style="--r:${(i-(a.length-1)/2)*9}deg;--x:${(i-(a.length-1)/2)*18}px"></span>`).join('')}<b>Tap to see your ${S.hand.length} card${S.hand.length>1?'s':''}</b></button>` : '<span class="muted">No cards in hand</span>'}
 
     <h2>What happened</h2>
     <div class="panel log">${S.log.slice().reverse().map(l=>`<div>${esc(l)}</div>`).join('')}</div>

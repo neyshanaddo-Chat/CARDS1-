@@ -93,6 +93,7 @@ function save() {
 }
 function log(msg) {
   game.log.push(msg);
+  game.logN = (game.logN || 0) + 1; // running count, so phones can tell which lines are new
   if (game.log.length > 80) game.log.splice(0, game.log.length - 80);
 }
 
@@ -798,6 +799,7 @@ function viewFor(token) {
     learned: { games: learned.games, buys: learned.buys },
     accounts: accounts.map(x => ({ id: x.id, name: x.name, owner: x.device ? String(x.device).slice(0, 8) : null })),
     log: game.log.slice(-40),
+    logN: game.logN || 0,
     defsVersion: defsVersion,
     players: game.players.map((p, i) => ({
       name: p.name,
@@ -859,7 +861,7 @@ function scheduleBot() {
   if (!b) return;
   if (!(game.phase === 'playing' && game.players[game.turn] === b)) return;
   const reveal = game.turnNumber === 1 && game.startedAt ? Math.max(0, game.startedAt + 4500 - Date.now()) : 0; // let the who-goes-first reveal finish
-  botTimer = setTimeout(() => { botTimer = null; try { botStep(b); } catch (e) { console.error('Bot:', e.message); try { actInner(b.token, { type: 'endTurn' }); } catch {} } broadcast(); scheduleBot(); }, Math.max(650, reveal));
+  botTimer = setTimeout(() => { botTimer = null; try { botStep(b); } catch (e) { console.error('Bot:', e.message); try { actInner(b.token, { type: 'endTurn' }); } catch {} } broadcast(); scheduleBot(); }, Math.max(950, reveal)); // slow enough to watch each move
 }
 function botStep(p) {
   if (!(game.phase === 'playing' && game.players[game.turn] === p)) return;
