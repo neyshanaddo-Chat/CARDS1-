@@ -384,9 +384,94 @@ function renderHome(){
   $('#app').innerHTML = `${topbar('')}<div class="home">${BRAND()}
     <p class="muted" style="margin:0 0 10px">${myAccount()?'Hi '+esc(myAccount().name)+'!':'A deck building game'}</p>
     <button class="primary big" onclick="goPlay()">${inGame?'Continue game':'Play'}</button>
-    ${isOwner()?`<button class="big" onclick="goCreate()">Create</button>`:''}</div>`;
+    ${isOwner()?`<button class="big" onclick="goCreate()">Create</button>`:''}
+    <button class="big sub" onclick="view='calc';render()">🧮 Card calculator<small>For playing with the real cards: power each turn and final scores</small></button></div>`;
 }
 function goPlay(){ if (S.seat >= 0) { view='game'; return render(); } view = myAccount() ? 'players' : 'who'; render(); }
+// Card calculator for playing with the physical cards: a power counter for your turn, and end-of-game scores.
+let CALC = (() => { try { return JSON.parse(ls('hdb-calc')) || null; } catch { return null; } })() || {};
+CALC = { tab: 'power', power: 0, adds: [], names: ['', ''], score: [{}, {}], who: 0, step: 0, ...CALC };
+const calcSave = () => { try { localStorage.setItem('hdb-calc', JSON.stringify(CALC)); } catch {} };
+// Final score: a step-by-step check of every card that changes VP, then the printed VP on everything else.
+const VP_GROUPS = [
+  ['heroes','vpHeroes','Worth 1 VP for each different Hero you own','How many different Heroes do you own?'],
+  ['villains','vpVillains','Worth 1 VP for each different Villain you own','How many different Villains do you own?'],
+  ['rings','vpRings','Worth 1 VP for each Power Ring you own (count this one too)',null],
+  ['per7','vpPer7','Worth 1 VP for every 7 cards you own','How many cards do you own in total?'],
+];
+function calcSteps(){
+  const all = Object.values(DEFS || {});
+  const steps = [{ k:'weak', q:'How many Weakness cards do you have?', note:'Each one is −1 VP.' }];
+  for (const [k, flag, note, follow] of VP_GROUPS) {
+    const cards = all.filter(c => c[flag]).map(c => c.name);
+    if (cards.length) steps.push({ k, q:`Do you have ${cards.length > 1 ? 'any of these' : 'this card'}? How many?`, cards, note, follow });
+  }
+  steps.push({ k:'printed', q:'Now add up the VP printed on all your other cards.', note:'Super-Villains, Heroes, Villains, Gear and so on. Leave out the cards above.', big:true });
+  return steps;
+}
+function calcTotal(i){
+  const a = CALC.score[i] || {}, n = k => Number(a[k]) || 0;
+  return -n('weak') + n('heroes') * n('heroesX') + n('villains') * n('villainsX') + n('rings') * n('rings') + n('per7') * Math.floor(n('per7X') / 7) + n('printed');
+}
+function calcLines(i){
+  const a = CALC.score[i] || {}, n = k => Number(a[k]) || 0, out = [];
+  if (n('weak')) out.push(`Weaknesses: −${n('weak')}`);
+  if (n('heroes')) out.push(`Different-Hero cards: ${n('heroes')} × ${n('heroesX')}`);
+  if (n('villains')) out.push(`Different-Villain cards: ${n('villains')} × ${n('villainsX')}`);
+  if (n('rings')) out.push(`Power Rings: ${n('rings')} × ${n('rings')}`);
+  if (n('per7')) out.push(`Every-7-cards: ${n('per7')} × ${Math.floor(n('per7X') / 7)}`);
+  out.push(`Printed VP: ${n('printed')}`);
+  return out;
+}
+
+function calcAdd(n){ CALC.power = Math.max(0, CALC.power + n); CALC.adds.push(n); CALC.adds = CALC.adds.slice(-30); calcSave(); buzz && buzz(15); renderCalc(); }
+function calcUndo(){ const n = CALC.adds.pop(); if (n != null) CALC.power = Math.max(0, CALC.power - n); calcSave(); renderCalc(); }
+function calcNewTurn(){ CALC.power = 0; CALC.adds = []; calcSave(); renderCalc(); }
+function calcStep(i, k, d){ const row = CALC.score[i]; row[k] = Math.max(0, (Number(row[k]) || 0) + d); calcSave(); renderCalc(); }
+function calcGo(d){ const n = calcSteps().length; let st = CALC.step + d, w = CALC.who; if (st >= n) { w++; st = 0; } if (st < 0) { if (w > 0) { w--; st = n - 1; } else st = 0; } CALC.who = w; CALC.step = st; calcSave(); renderCalc(); }
+function calcName(i, v){ CALC.names[i] = String(v).slice(0, 20); calcSave(); }
+function calcClear(){ if (!confirm('Clear both scores and start again?')) return; CALC.score = [{}, {}]; CALC.who = 0; CALC.step = 0; calcSave(); renderCalc(); }
+function renderCalc(){
+  const tab = CALC.tab, me = myAccount();
+  const names = [CALC.names[0] || (me ? me.name : 'Player 1'), CALC.names[1] || 'Player 2'];
+  const bub = 'min-width:44px;height:44px;border-radius:999px;font-size:20px;font-weight:800;padding:0 12px';
+  let body;
+  if (tab === 'power') {
+    body = `<div class="panel" style="text-align:center;padding:18px 12px"><div class="muted" style="font-size:13px">Power this turn</div>
+      <div style="font-family:'CardCond',system-ui,sans-serif;font-weight:800;font-size:92px;line-height:1;color:var(--accent)">${CALC.power}</div>
+      <div class="muted" style="font-size:13px;min-height:18px">${CALC.adds.slice(-12).map(n => (n > 0 ? '+' : '') + n).join('  ')}</div></div>
+      <p class="muted" style="margin:0;font-size:13px;text-align:center">Tap the power on each card as you play it.</p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">${[1,2,3,4,5,6].map(n => `<button class="primary" style="${bub};height:64px;font-size:26px" onclick="calcAdd(${n})">+${n}</button>`).join('')}</div>
+      <div class="seg"><button onclick="calcAdd(-1)">−1</button><button onclick="calcUndo()">↶ Undo</button><button onclick="calcNewTurn()">New turn</button></div>`;
+  } else {
+    const steps = calcSteps(), t = [calcTotal(0), calcTotal(1)];
+    const stepper = (i, k, label, big) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%">${label ? `<span style="text-align:left;flex:1">${label}</span>` : ''}
+      ${big ? `<button style="${bub}" onclick="calcStep(${i},'${k}',-5)">−5</button>` : ''}<button style="${bub}" onclick="calcStep(${i},'${k}',-1)">−</button><b style="font-family:'CardCond',system-ui,sans-serif;font-size:40px;min-width:54px;text-align:center">${Number(CALC.score[i][k]) || 0}</b><button class="primary" style="${bub}" onclick="calcStep(${i},'${k}',1)">+</button>${big ? `<button class="primary" style="${bub}" onclick="calcStep(${i},'${k}',5)">+5</button>` : ''}</div>`;
+    if (CALC.who < 2) {
+      const i = CALC.who, st = steps[Math.min(CALC.step, steps.length - 1)], a = CALC.score[i];
+      body = `<input value="${esc(CALC.names[i] || '')}" placeholder="${esc(names[i])}" oninput="calcName(${i},this.value)" style="text-align:center;font-weight:700">
+        <p class="muted" style="margin:0;text-align:center;font-size:13px">${esc(names[i])} · question ${CALC.step + 1} of ${steps.length}</p>
+        <div class="panel" style="display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center;padding:16px 12px">
+          <b style="font-size:19px">${st.q}</b>
+          ${st.cards ? `<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">${st.cards.map(n => `<span style="padding:5px 10px;border-radius:999px;background:var(--panel2);border:2px solid #000;font-size:13px">${esc(n)}</span>`).join('')}</div>` : ''}
+          <span class="muted" style="font-size:13px">${st.note}</span>
+          ${stepper(i, st.k, st.cards ? 'Copies you have' : '', st.big)}
+          ${st.follow && (Number(a[st.k]) || 0) > 0 ? `<b style="font-size:16px;margin-top:6px">${st.follow}</b>${stepper(i, st.k + 'X', '', st.k === 'per7')}` : ''}
+        </div>
+        <div class="seg"><button onclick="calcGo(-1)" ${i === 0 && CALC.step === 0 ? 'disabled' : ''}>← Back</button><button class="primary" onclick="calcGo(1)">${CALC.step === steps.length - 1 ? (i === 0 ? `Next: ${esc(names[1])} →` : 'See scores →') : 'Next →'}</button></div>
+        <p class="muted" style="margin:0;text-align:center;font-size:13px">${esc(names[i])} so far: <b>${t[i]} VP</b></p>`;
+    } else {
+      const lead = t[0] === t[1] ? "It's a tie! Whoever defeated more Super-Villains wins." : `${esc(names[t[0] > t[1] ? 0 : 1])} wins by ${Math.abs(t[0] - t[1])}!`;
+      body = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center">${[0,1].map(i => `<div class="panel" style="padding:10px;${t[i] > t[1-i] ? 'background:var(--accent);color:#000' : ''}"><div style="font-size:14px;font-weight:700">${esc(names[i])}</div><div style="font-family:'CardCond',system-ui,sans-serif;font-weight:800;font-size:52px;line-height:1">${t[i]}</div><div style="font-size:12px">VP</div><div style="font-size:12px;margin-top:6px;opacity:.85">${calcLines(i).map(esc).join('<br>')}</div></div>`).join('')}</div>
+        <p style="margin:0;text-align:center;font-weight:800;font-size:20px">${lead}</p>
+        <div class="seg"><button onclick="CALC.who=0;CALC.step=0;calcSave();renderCalc()">✏ Check again</button><button onclick="calcClear()">New game</button></div>`;
+    }
+
+  }
+  $('#app').innerHTML = `${topbar('goHome()','Card calculator')}<div class="home" style="align-items:stretch">
+    <div class="seg"><button class="${tab==='power'?'primary':''}" onclick="CALC.tab='power';calcSave();renderCalc()">⚡ Turn power</button><button class="${tab==='score'?'primary':''}" onclick="CALC.tab='score';calcSave();renderCalc()">🏆 Final score</button></div>
+    ${body}</div>`;
+}
 // Player selection: its own screen, before the games.
 function renderPlayers(){
   const pick = solo => `soloPick=${solo};view='library';render()`;
@@ -470,6 +555,7 @@ async function joinGame(solo, opts={}){
 }
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
+  {v:'2026-11-28-13', items:['Card calculator for the real cards: count your power each turn and add up final scores']},
   {v:'2026-11-28-12', items:['Apes Together Strong has its own app icon: open it at /apes and Add to Home screen']},
   {v:'2026-11-28-11', items:['Player selection is its own screen now, then you pick a game','New blocky look for the Deck Builder title']},
   {v:'2026-11-28-10', items:['Who goes first? A spinning picker chooses at random when a game starts, the same on both phones']},
@@ -741,6 +827,7 @@ function render(){
   if (view === 'home') return renderHome();
   if (view === 'who') return renderWho();
   if (view === 'mode') return renderMode();
+  if (view === 'calc') return renderCalc();
   if (view === 'players') return renderPlayers();
   if (view === 'library') return renderLibrary();
   if (!myAccount() && S.seat < 0) return renderWho();
