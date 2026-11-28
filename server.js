@@ -1136,7 +1136,7 @@ function readBody(req, limit = 8 * 1024 * 1024) {
   });
 }
 const loginTries = new Map(); // wrong PIN guesses per phone, so nobody can try every PIN
-const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/maker': 'maker.html', '/maker.html': 'maker.html', '/phone': 'phone.html', '/phone.html': 'phone.html', '/apes.html': 'apes.html' };
+const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/maker': 'maker.html', '/maker.html': 'maker.html', '/phone': 'phone.html', '/phone.html': 'phone.html', '/apes.html': 'apes.html', '/phone-studio.html': 'phone-studio.html' };
 const MIME = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 
 const server = http.createServer(async (req, res) => {
