@@ -31,6 +31,8 @@ Keep the black window open while you play. Close it to stop the game. Your game 
 
 Tip: in Chrome on your phone, tap ⋮ then **Add to Home screen** to get an icon for the game.
 
+**Apes Together Strong as its own app:** open `http://<laptop address>:8080/apes` (or `apes.html` in the phone version) and tap ⋮ then **Add to Home screen**. It gets its own ape icon and opens straight to Apes Together Strong.
+
 ### Laptop hosting on a phone hotspot (no wifi around)
 
 1. Turn on the hotspot on one phone (Settings > Connections > Mobile Hotspot and Tethering on Samsung).

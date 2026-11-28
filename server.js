@@ -1136,13 +1136,17 @@ function readBody(req, limit = 8 * 1024 * 1024) {
   });
 }
 const loginTries = new Map(); // wrong PIN guesses per phone, so nobody can try every PIN
-const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/maker': 'maker.html', '/maker.html': 'maker.html', '/phone': 'phone.html', '/phone.html': 'phone.html' };
+const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/maker': 'maker.html', '/maker.html': 'maker.html', '/phone': 'phone.html', '/phone.html': 'phone.html', '/apes.html': 'apes.html' };
 const MIME = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   try {
+    // Apes Together Strong as its own installable app: the same game page with its own name and icon.
+    if (req.method === 'GET' && p === '/apes') return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8').replace('href="/manifest.webmanifest"', 'href="/apes.webmanifest"').replace('href="/icon.svg"', 'href="/apes-icon.svg"').replace('<title>Deck Builder</title>', '<title>Apes Together Strong</title>'), 'text/html; charset=utf-8');
+    if (req.method === 'GET' && p === '/apes.webmanifest') return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', 'apes.webmanifest')), 'application/manifest+json');
+    if (req.method === 'GET' && p === '/apes-icon.svg') return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', 'apes-icon.svg')), 'image/svg+xml');
     if (req.method === 'GET' && PAGES[p]) return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', PAGES[p])), 'text/html; charset=utf-8');
     if (req.method === 'POST' && p === '/api/login') {
       const ip = req.socket.remoteAddress || '';

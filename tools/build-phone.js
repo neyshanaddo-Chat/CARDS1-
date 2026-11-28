@@ -45,4 +45,10 @@ ${body}
 </html>
 `;
 fs.writeFileSync(path.join(ROOT, 'public', 'phone.html'), out);
+// Apes Together Strong as its own installable app: the same page with its own name, icon and manifest.
+const apes = out.replace('href="phone.webmanifest"', 'href="apes-phone.webmanifest"')
+  .replace(`href="${uri('public/icon.svg')}"`, `href="${uri('public/apes-icon.svg')}"`)
+  .replace('<title>Deck Builder</title>', '<title>Apes Together Strong</title>')
+  .replace('<body>\n', '<body>\n<script>window.__APES__ = true;</script>\n');
+fs.writeFileSync(path.join(ROOT, 'public', 'apes.html'), apes);
 console.log('Wrote public/phone.html (' + Math.round(out.length / 1024) + ' KB)');
