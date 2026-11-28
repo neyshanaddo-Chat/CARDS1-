@@ -6,15 +6,14 @@ One computer at home runs the game. Both phones open it in Chrome. Nobody outsid
 ## First time setup (Windows laptop, about 10 minutes)
 
 1. **Install Node.js** (free, one time). Go to https://nodejs.org, download the **LTS** version, and click Next through the installer.
-2. **Get the game files.** On this GitHub page, click the green **Code** button, then **Download ZIP**. Right-click the ZIP in Downloads and choose **Extract All**.
+2. **Get the game files.** Download https://github.com/neyshanaddo-Chat/CARDS1-/archive/refs/heads/home-deck-builder.zip (the newest version). Right-click the ZIP in Downloads and choose **Extract All**.
 3. **Start the game.** Open the extracted folder and double-click **start-game.bat**.
    A black window opens and shows an address like `http://192.168.1.23:8080` and a **PIN**.
 4. **Allow it on your home network.** The first time, Windows asks if Node.js can use the network. Tick **Private networks** and click **Allow**. (Leave Public unticked.)
 5. **Open it on both phones.** Make sure both phones are on the same wifi as the laptop. In Chrome, type the address from the black window, then enter the PIN.
-6. After the loading screen, tap **Play**, pick who you are (**Lochlan**, **Neyshan** or **Daniel**; tap ✎ to change a name), then:
-   - **1 Player** to play against the computer, or
-   - **2 Players** to play with a friend. Your friend does the same on their phone and picks 2 Players too.
-   Then tap **Start game**. **Create** on the home screen opens the card maker.
+6. Pick your name (**Lochlan**, **Neyshan** or **Daniel**). Each phone keeps its own name.
+7. **Your friend joins without the PIN:** on Neyshan's phone open ⚙ Settings > **Show wifi QR code**. Your friend (on the same wifi) scans it with their camera. Each code works once, for 10 minutes.
+8. Tap **Play**, pick **1 Player** or **2 Players** at the top, then **Apes Together Strong**, then a mode (Agent mode, Classic, Standard or Custom). For 2 players, your friend does the same and joins your game. Then tap **Start game**.
 
 The **⚙ Settings** button (top right) has Home, your player name, colour themes, How to play and Clear seats.
 
