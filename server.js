@@ -785,6 +785,7 @@ function viewFor(token) {
     bossCount: game.bossCount,
     solo: !!game.solo,
     botMode: game.botMode || 'agent',
+    botLevel: game.botLevel || 'medium',
     learned: { games: learned.games, buys: learned.buys },
     accounts: accounts.map(x => ({ id: x.id, name: x.name, owner: x.device ? String(x.device).slice(0, 8) : null })),
     log: game.log.slice(-40),
@@ -843,6 +844,7 @@ setInterval(() => { for (const c of clients) c.res.write(': ping\n\n'); }, 20000
 // ---------- computer opponent (1 player mode) ----------
 const BOT_NAME = 'Rival';
 let botTimer = null;
+const botName = () => (game.botMode || 'agent') === 'agent' ? 'Agent' : `Rival (${({ easy: 'Easy', medium: 'Medium', hard: 'Hard' })[game.botLevel || 'medium']})`;
 function scheduleBot() {
   if (botTimer) return;
   const b = game.players.find(p => p.bot);
@@ -854,11 +856,20 @@ function botStep(p) {
   if (!(game.phase === 'playing' && game.players[game.turn] === p)) return;
   if (p.character === 'duskglider' && !p.fx.abilityUsed && p.hand.some(c => c.id === STARTER_POWER)) return actInner(p.token, { type: 'ability' });
   if (p.hand.length) return actInner(p.token, { type: 'play', uid: p.hand[0].uid });
-  const junk = p.removals > 0 && [...p.hand, ...p.discard].find(c => c.id === STARTER_BLANK || c.id === WOUND);
+  const level = (game.botMode || 'agent') === 'agent' ? 'hard' : (game.botLevel || 'medium');
+  const junk = level !== 'easy' && p.removals > 0 && [...p.hand, ...p.discard].find(c => c.id === STARTER_BLANK || c.id === WOUND);
   if (junk) return actInner(p.token, { type: 'remove', uid: junk.uid });
   const boss = game.bosses[0];
   if (boss && !game.bossHidden && p.power >= (Number(def(boss.id).cost) || 0)) return actInner(p.token, { type: 'buy', from: 'boss' });
   const opts = game.lineup.filter(c => !c.borrowedBy && cost(c) > 0 && cost(c) <= p.power).sort((x, y) => cost(y) - cost(x));
+  if (level === 'easy') { // Easy: buys a random card it can afford, sometimes nothing
+    if (opts.length && Math.random() < 0.7) return actInner(p.token, { type: 'buy', from: 'lineup', uid: opts[Math.floor(Math.random() * opts.length)].uid });
+    return actInner(p.token, { type: 'endTurn' });
+  }
+  if (opts.length && (game.botMode || 'agent') !== 'agent' && level === 'hard') { // Hard: weighs victory points too
+    const val = c => cost(c) + 1.5 * (Number(def(c.id).vp) || 0);
+    opts.sort((x, y) => val(y) - val(x));
+  }
   if (opts.length && (game.botMode || 'agent') === 'agent') {
     // Agent mode: like the cards you buy most when you could afford them, and the cards that end up in winning decks.
     const score = c => { const k = learned.cards[c.id] || { seen: 0, bought: 0, won: 0, lost: 0 }; return cost(c) + 4 * (k.bought + 1) / (k.seen + 2) + 3 * (k.won + 1) / (k.won + k.lost + 2); };
@@ -925,7 +936,7 @@ function actInner(token, a) {
       const name = acc ? acc.name : (String(a.name || '').trim().slice(0, 20) || 'Player');
       if (a.solo) {
         if (game.players.length && !(game.phase === 'lobby' && game.players.every(p => p.bot))) throw new Error('A game is already set up. Open Settings and choose "Clear seats" to start a 1 player game.');
-        game = { ...freshGame(), usePlaceholders: game.usePlaceholders, bossCount: game.bossCount, deckMode: game.deckMode, counts: game.counts, botMode: game.botMode, solo: true };
+        game = { ...freshGame(), usePlaceholders: game.usePlaceholders, bossCount: game.bossCount, deckMode: game.deckMode, counts: game.counts, botMode: game.botMode, botLevel: game.botLevel, solo: true };
       } else if (game.solo) {
         if (game.phase === 'playing') throw new Error('A 1 player game is running. Open Settings and choose "Clear seats" first.');
         game = { ...freshGame(), usePlaceholders: game.usePlaceholders, bossCount: game.bossCount, deckMode: game.deckMode, counts: game.counts };
@@ -934,11 +945,12 @@ function actInner(token, a) {
       if (!game.players.length) { // the first player picks the game
         if (a.deckMode === 'pack' || a.deckMode === 'custom') game.deckMode = a.deckMode;
         if (a.botMode === 'agent' || a.botMode === 'simple') game.botMode = a.botMode;
+        if (['easy', 'medium', 'hard'].includes(a.botLevel)) game.botLevel = a.botLevel;
       }
       const t = crypto.randomBytes(12).toString('hex');
       game.players.push({ name, token: t, account: acc ? acc.id : null });
       log(`${name} sits down.`);
-      if (a.solo) { game.players.push({ name: (game.botMode || 'agent') === 'agent' ? 'Agent' : BOT_NAME, token: 'bot-' + crypto.randomBytes(8).toString('hex'), bot: true }); log('The computer sits down.'); }
+      if (a.solo) { game.players.push({ name: botName(), token: 'bot-' + crypto.randomBytes(8).toString('hex'), bot: true }); log('The computer sits down.'); }
       return { token: t };
     }
     case 'renameAccount': {
@@ -958,7 +970,9 @@ function actInner(token, a) {
       if (a.deckMode === 'pack' || a.deckMode === 'custom') game.deckMode = a.deckMode;
       if (a.count && DEFS[a.count.id]) { game.counts = game.counts || {}; game.counts[a.count.id] = Math.min(40, Math.max(0, Math.round(Number(a.count.n) || 0))); }
       if (a.resetCounts) game.counts = {};
-      if (a.botMode === 'agent' || a.botMode === 'simple') { game.botMode = a.botMode; const b = game.players.find(x => x.bot); if (b) b.name = a.botMode === 'agent' ? 'Agent' : BOT_NAME; }
+      if (['easy', 'medium', 'hard'].includes(a.botLevel)) game.botLevel = a.botLevel;
+      if (a.botMode === 'agent' || a.botMode === 'simple') game.botMode = a.botMode;
+      { const b = game.players.find(x => x.bot); if (b) b.name = botName(); }
       return {};
     case 'clearSeats':
       game = freshGame();
@@ -981,7 +995,7 @@ function actInner(token, a) {
       return {};
     }
     case 'toLobby':
-      game = { ...freshGame(game.players), usePlaceholders: game.usePlaceholders, bossCount: game.bossCount, deckMode: game.deckMode, counts: game.counts, botMode: game.botMode, solo: game.solo };
+      game = { ...freshGame(game.players), usePlaceholders: game.usePlaceholders, bossCount: game.bossCount, deckMode: game.deckMode, counts: game.counts, botMode: game.botMode, botLevel: game.botLevel, solo: game.solo };
       return {};
     case 'leave':
       if (game.phase === 'playing') throw new Error('Quit the game first.');

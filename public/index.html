@@ -304,7 +304,8 @@ function renderMode(){
     <p class="muted" style="margin:0">Playing as <b>${esc(a?a.name:'?')}</b></p>
     <div class="seg"><button class="${soloPick?'primary':''}" onclick="soloPick=true;renderMode()">1 Player</button><button class="${soloPick?'':'primary'}" onclick="soloPick=false;renderMode()">2 Players</button></div>
     ${soloPick ? m('Agent mode',`The computer learns from your moves · ${std} card main deck`,{botMode:'agent',deckMode:'pack'},true)
-      + m('Classic computer',`A simple computer that buys the priciest card · ${std} cards`,{botMode:'simple',deckMode:'pack'})
+      + `<div class="panel" style="width:100%;box-sizing:border-box"><b>Classic computer</b><div class="muted" style="font-size:13px;margin:2px 0 8px">Pick how tough it is · ${std} cards</div>
+        <div class="seg">${['easy','medium','hard'].map(l=>`<button onclick='joinGame(true, ${JSON.stringify({botMode:'simple',botLevel:l,deckMode:'pack'})})'>${l[0].toUpperCase()+l.slice(1)}</button>`).join('')}</div></div>`
       + m('Custom game',`Against Agent mode, you choose the card numbers · ${cus} cards now`,{botMode:'agent',deckMode:'custom'})
       : friendWaiting ? `<p class="muted" style="margin:0">${esc(S.players[0].name)} has set up a game.</p>`+m('Join the game','Play with your friend on the same wifi',{},true)
       : m('Standard game',`Cards in the same numbers as your real pack · ${std} card main deck`,{deckMode:'pack'},true)
@@ -321,6 +322,7 @@ async function joinGame(solo, opts={}){
 }
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
+  {v:'2026-11-28-5', items:['Classic computer: Easy, Medium and Hard']},
   {v:'2026-11-28-4', items:['Agent mode: the computer learns from your moves','Names now Lochlan, Neyshan and Daniel','Back from a game setup goes to the previous screen','Games library with a DC section','Apes Together Strong: pick players and mode on one page, see every card','Profile pictures: real dog breeds (German Shepherd, English Bulldog, Rottweiler and more) with cigars','Wifi invite QR code in Settings (Neyshan only)','Rules match the official rulebook: next Super-Villain flips at end of turn; ties go to most Super-Villains']},
   {v:'2026-11-28-3', items:['Renamed to Deck Builder, with a new playing-card icon','Pitch black background, brighter colours, green highlights','Back button and Settings in a top bar on every page','First open asks for your name; each phone keeps its own name','Dev mode: send change requests and see updates here']},
   {v:'2026-11-28-2', items:['Loading screen, Play or Create, 1 or 2 players','Player names and colour themes']},
@@ -518,9 +520,10 @@ ${!S.solo && !full ? `<p class="muted" style="margin:0">Your friend opens the ga
         <h2 style="margin-top:0">Computer</h2>
         <div class="row" style="gap:6px;margin-bottom:8px">
           <button class="${S.botMode!=='simple'?'primary':''}" style="flex:1" onclick="act('settings',{botMode:'agent'})">Agent mode</button>
-          <button class="${S.botMode==='simple'?'primary':''}" style="flex:1" onclick="act('settings',{botMode:'simple'})">Simple</button>
+          <button class="${S.botMode==='simple'?'primary':''}" style="flex:1" onclick="act('settings',{botMode:'simple'})">Classic</button>
         </div>
-        <p class="muted" style="margin:0;font-size:13px">${S.botMode==='simple'?'The computer always buys the most expensive card it can.':`Agent mode learns from your moves: it copies the cards you like to buy and favours cards that win games. So far it has watched ${S.learned?S.learned.buys:0} buys over ${S.learned?S.learned.games:0} finished games.`}</p>
+        ${S.botMode==='simple'?`<div class="seg" style="margin-bottom:8px">${['easy','medium','hard'].map(l=>`<button class="${(S.botLevel||'medium')===l?'primary':''}" onclick="act('settings',{botLevel:'${l}'})">${l[0].toUpperCase()+l.slice(1)}</button>`).join('')}</div>`:''}
+        <p class="muted" style="margin:0;font-size:13px">${S.botMode==='simple'?({easy:'Easy: buys random cards and sometimes nothing.',medium:'Medium: buys the most expensive card it can.',hard:'Hard: buys the strongest cards, weighs points, and clears out weak cards.'})[S.botLevel||'medium']:`Agent mode learns from your moves: it copies the cards you like to buy and favours cards that win games. So far it has watched ${S.learned?S.learned.buys:0} buys over ${S.learned?S.learned.games:0} finished games.`}</p>
       </div>`:''}
     ${seated ? `<div class="panel">
         <h2 style="margin-top:0">Card counts</h2>
