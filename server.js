@@ -1029,6 +1029,23 @@ function actInner(token, a) {
 
 // ---------- custom cards ----------
 const CARD_TYPES = ['Hero', 'Villain', 'Power', 'Gear', 'Place', 'Boss'];
+// Effect pick list for the card editor (cards/effects.json). Each pick sets a flag the game engine already understands.
+const EFFECTS = readJson(path.join(CARDS_DIR, 'effects.json'), []);
+function fillN(v, n) { return v === '{n}' ? n : (v && typeof v === 'object' && !Array.isArray(v)) ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, fillN(b, n)])) : v; }
+function applyEffects(card, picks) {
+  const texts = [], kept = [];
+  for (const pk of Array.isArray(picks) ? picks.slice(0, 12) : []) {
+    const e = EFFECTS.find(x => x.id === String(pk && pk.id));
+    if (!e || card[e.k] !== undefined) continue; // one setting per flag
+    const n = e.nums ? Math.min(e.nums[1], Math.max(e.nums[0], Math.round(Number(pk.n) || e.nums[0]))) : null;
+    card[e.k] = fillN(e.v, n);
+    if (e.text) texts.push(e.text.split('{n}').join(n));
+    kept.push(e.nums ? { id: e.id, n } : { id: e.id });
+  }
+  if (card.type === 'Place') card.ongoing = true;
+  card.fx = kept;
+  return texts;
+}
 function saveCustomCard(body) {
   const c = body.card || {};
   const list = readJson(CUSTOM_CARDS, []);
@@ -1048,17 +1065,31 @@ function saveCustomCard(body) {
     vp: num(c.vp, -5, 20),
     count: num(c.count, 1, 10),
     text: String(c.text || '').slice(0, 200),
+    note: String(c.note || c.text || '').slice(0, 200),
     fullArt: !!c.fullArt,
+    design: c.design && typeof c.design === 'object' ? JSON.parse(JSON.stringify(c.design).slice(0, 2000)) : null,
     image: existing ? existing.image : null,
   };
+  const fxText = applyEffects(card, c.effects);
+  card.text = [...fxText, card.note].filter(Boolean).join(' ').slice(0, 600);
+  // The original photo (kept so the card can be re-edited, and listed in My photos).
+  const keepRaw = card.design && typeof card.design.rawImage === 'string' && /^cards\/images\/[\w.-]+$/.test(card.design.rawImage) ? card.design.rawImage : null;
+  if (card.design) card.design.rawImage = keepRaw;
+  if (body.rawData) {
+    const r = /^data:image\/(jpeg|png|webp);base64,(.+)$/.exec(body.rawData);
+    if (!r) throw new Error('Photo must be a JPEG, PNG or WebP image.');
+    const rf = `${id}-${Date.now()}-photo.${r[1] === 'jpeg' ? 'jpg' : r[1]}`;
+    fs.writeFileSync(path.join(IMAGES_DIR, rf), Buffer.from(r[2], 'base64'));
+    card.design = card.design || {}; card.design.rawImage = 'cards/images/' + rf;
+  }
   if (body.imageData) {
     const m = /^data:image\/(jpeg|png|webp);base64,(.+)$/.exec(body.imageData);
     if (!m) throw new Error('Photo must be a JPEG, PNG or WebP image.');
-    const file = `${id}-${Date.now()}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`;
+    const file = `${id}-${Date.now()}${card.design ? '-art' : ''}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`;
     fs.writeFileSync(path.join(IMAGES_DIR, file), Buffer.from(m[2], 'base64'));
     card.image = 'cards/images/' + file;
   }
-  if (existing) Object.assign(existing, card); else list.push(card);
+  if (existing) list[list.indexOf(existing)] = card; else list.push(card); // replace, so removed effects are really gone
   fs.writeFileSync(CUSTOM_CARDS, JSON.stringify(list, null, 2));
   DEFS = { ...DEFS, ...loadDefs() };
   defsVersion++;
@@ -1154,9 +1185,10 @@ const server = http.createServer(async (req, res) => {
         return send(res, 400, { error: e.message });
       }
     }
+    if (req.method === 'GET' && p === '/api/effects') return send(res, 200, { effects: EFFECTS });
     if (req.method === 'GET' && p === '/api/photos') {
       if (!isOwnerDevice(url.searchParams.get('device'))) return send(res, 403, { error: 'Only the owner can see uploaded photos.' });
-      let files = []; try { files = fs.readdirSync(IMAGES_DIR).filter(f => MIME[path.extname(f).toLowerCase()]); } catch {}
+      let files = []; try { files = fs.readdirSync(IMAGES_DIR).filter(f => MIME[path.extname(f).toLowerCase()] && !/-art\./.test(f)); } catch {}
       files = files.map(f => ({ f, t: fs.statSync(path.join(IMAGES_DIR, f)).mtimeMs })).sort((x, y) => y.t - x.t).map(x => x.f);
       return send(res, 200, { photos: files.map(f => '/cards/images/' + encodeURIComponent(f)) });
     }

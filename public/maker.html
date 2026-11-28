@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#14121c">
-<title>Card Maker</title>
+<title>Create</title>
 <style>
 [data-theme=ocean]{--bg:#0b1a26;--panel:#13283a;--panel2:#1d3a52;--muted:#9fbfd4;--accent:#4fd1ff}
 [data-theme=forest]{--bg:#0e1a11;--panel:#17291b;--panel2:#223b28;--muted:#a3c2a6;--accent:#8be36a}
@@ -151,7 +151,7 @@ async function load(){
   if(!o.owner){ $('#app').innerHTML=`<div class="row" style="justify-content:space-between"><h1>Create</h1><button onclick="location.href='/'">Home</button></div><p class="muted">Create is only available on Neyshan's phone.</p>`; return; }
   const ph=await fetch('/api/photos?device='+encodeURIComponent(DEVICE)).then(r=>r.json()).catch(()=>({}));
   PHOTOS=ph.photos||[];
-  view(); showPhotos();
+  view();
 }
 // All photos you've uploaded, newest first. Tap one to open it full size.
 function showPhotos(){
@@ -181,70 +181,186 @@ function cardHTML(c,img){
    <div class="fx">${fx(c).map(esc).join('<br>')}</div></div>${+c.vp?`<div class="vp ${+c.vp<0?'neg':''}">${c.vp} VP</div>`:''}</div>`;
 }
 
+// ================= Card editor =================
+// Templates are ready-made starting points; every pick sets real game rules (see cards/effects.json on the laptop).
+let EFFECTS=[], picks=[], design=null, rawPhoto=null, rawImg=null, artURL=null;
+const TYPES=[['Hero','Hero'],['Villain','Villain'],['Power','Super Power'],['Gear','Equipment'],['Place','Location'],['Boss','Super-Villain']];
+const PATTERNS=['none','stripes','dots','halftone','rays','grid','zigzag','hex'];
+const EMBLEMS=['bolt','star','shield','diamond','ring','flame','claw','crown','none'];
+const TEMPLATES=[
+  {t:'Brawler',type:'Hero',cost:3,power:2,vp:1,d:['#2f7cf6','#0c1a3a','#ffd23f','rays','bolt']},
+  {t:'Scout',type:'Hero',cost:3,power:1,draw:1,vp:1,d:['#1fb5a8','#06231f','#e8fff9','stripes','star']},
+  {t:'Team Captain',type:'Hero',cost:5,power:2,vp:1,fx:[['cond:{"need":"Hero","power":"{n}"}',2]],d:['#d8362f','#2a0909','#f4d35e','rays','shield']},
+  {t:'Bruiser',type:'Villain',cost:4,power:2,vp:1,fx:[['cond:{"need":"Villain","power":"{n}"}',1]],d:['#7a2be0','#12051f','#b6ff3b','halftone','claw']},
+  {t:'Saboteur',type:'Villain',cost:5,power:2,vp:1,fx:[['attackKind:"randomDiscard"']],d:['#3a3f47','#0b0c0f','#ff4d6d','zigzag','diamond']},
+  {t:'Power Surge',type:'Power',cost:6,power:3,attack:1,vp:2,d:['#ef4b3f','#2b0705','#ffcf3d','rays','flame']},
+  {t:'Shield Gadget',type:'Gear',cost:3,power:1,defense:true,vp:1,fx:[['defenseBonus:"draw"']],d:['#7f8a99','#1b1f25','#4fd1ff','hex','shield']},
+  {t:'Cleaner',type:'Gear',cost:4,power:2,vp:1,fx:[['destroyHand:"may"']],d:['#5b6470','#121418','#2bff88','grid','diamond']},
+  {t:'Collector',type:'Hero',cost:5,draw:1,vp:0,fx:[['vpHeroes:true']],d:['#e0a526','#2a1c04','#ffffff','dots','crown']},
+  {t:'Power Ring',type:'Gear',cost:6,power:2,vp:1,fx:[['ring:true'],['vpRings:true']],d:['#2bd96b','#03170b','#eaffef','rays','ring']},
+  {t:'Hideout',type:'Place',cost:5,vp:1,fx:[['reveal:"Hero"']],d:['#2fae6d','#06170e','#d6ffe8','grid','star']},
+  {t:'Super-Villain',type:'Boss',cost:10,power:4,vp:6,fx:[['appear:"discardTwo"']],d:['#16121f','#3b0d18','#ff3b5c','halftone','claw']},
+];
+const blank=()=>({name:'',type:'Hero',cost:3,power:1,draw:0,attack:0,defense:false,remove:0,vp:1,count:1,note:'',fullArt:false});
+const newDesign=d=>({art:'hero',c1:d?d[0]:'#2f7cf6',c2:d?d[1]:'#0c1a3a',c3:d?d[2]:'#ffd23f',pattern:d?d[3]:'rays',emblem:d?d[4]:'bolt',cape:true,mask:true,skin:'#c68642'});
+const effById=id=>EFFECTS.find(e=>e.id===id);
+const fxText=()=>picks.map(p=>{const e=effById(p.id);return e&&e.text?e.text.split('{n}').join(p.n):''}).filter(Boolean);
+
 function view(){
+  if(!EFFECTS.length){ fetch('/api/effects').then(r=>r.json()).then(j=>{EFFECTS=j.effects||[];view();}); return; }
   const mine=Object.values(DEFS).filter(c=>c.custom&&!c.deleted);
-  const c=editing||{name:'',type:'Hero',cost:3,power:1,draw:0,attack:0,defense:false,remove:0,vp:1,count:1,text:'',fullArt:true};
-  const num=(k,label,min,max)=>`<label>${label}<select id="${k}">${Array.from({length:max-min+1},(_,i)=>i+min).map(n=>`<option ${n==c[k]?'selected':''}>${n}</option>`).join('')}</select></label>`;
+  const c=editing||blank(); if(!design) design=c.design?{...newDesign(),...c.design}:newDesign();
+  const num=(k,label,min,max)=>`<label>${label}<select id="${k}">${Array.from({length:max-min+1},(_,i)=>i+min).map(n=>`<option ${n==(c[k]||0)?'selected':''}>${n}</option>`).join('')}</select></label>`;
+  const groups=[...new Set(EFFECTS.map(e=>e.group))];
+  const builtins=Object.values(DEFS).filter(x=>!x.custom&&!x.deleted&&!x.placeholder&&x.type!=='Character');
+  const chip=(on,click,label)=>`<button class="${on?'primary':''}" style="border-radius:999px;padding:8px 12px" onclick="${click}">${label}</button>`;
   $('#app').innerHTML=`
-  <div class="row" style="justify-content:space-between"><h1>Card Maker</h1><button onclick="location.href='/'">Home</button></div>
-  <p class="muted">Take a photo of one of your cards (or any picture), then fill in what it does. Saved cards are shuffled into the main deck, or the boss pile if you choose Boss.</p>
+  <div class="row" style="justify-content:space-between"><h1>Create</h1><button onclick="location.href='/'">Home</button></div>
   <div class="panel">
-    <h2 style="margin-top:0">${editing?'Edit card':'New card'}</h2>
-    <div class="row" style="align-items:flex-start;gap:14px;flex-wrap:wrap">
-      <div id="preview"></div>
-      <div style="flex:1;min-width:200px">
-        <label>Photo</label>
-        <input type="file" id="file" accept="image/*" capture="environment" style="padding:8px">
-        <label class="check" style="margin-top:12px"><input type="checkbox" id="fullArt" ${c.fullArt?'checked':''}> Photo is the whole card</label>
-        <p class="muted" style="font-size:12px;margin:4px 0 0">Tick this for photos of real cards. Untick to use the photo as artwork with the name and effects drawn on.</p>
-      </div>
-    </div>
-    <label>Name</label><input id="name" maxlength="40" value="${esc(c.name)}" placeholder="e.g. Midnight Falcon">
-    <div class="two">
-      <label>Type<select id="type">${['Hero','Villain','Power','Gear','Place','Boss'].map(t=>`<option value="${t}" ${t===c.type?'selected':''}>${t==='Power'?'Super Power':t}</option>`).join('')}</select></label>
-      ${num('count','How many copies',1,10)}
-    </div>
+    <h2 style="margin-top:0">${editing&&editing.id?'Edit card':'New card'}</h2>
+    <label>Start from a template</label>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${TEMPLATES.map((t,i)=>`<button style="border-radius:999px;padding:8px 12px" onclick="useTemplate(${i})">${esc(t.t)}</button>`).join('')}</div>
+    <label>Or rebuild a card from the game</label>
+    <select id="copyFrom" onchange="copyCard(this.value)"><option value="">Pick a card to copy…</option>${TYPES.map(([t,n])=>`<optgroup label="${n}">${builtins.filter(x=>x.type===t).sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}</select>
+    <div class="row" style="align-items:flex-start;gap:14px;flex-wrap:wrap;margin-top:12px"><div id="preview"></div>
+      <div style="flex:1;min-width:190px">
+        <label>Name</label><input id="name" maxlength="40" value="${esc(c.name)}" placeholder="e.g. Midnight Falcon">
+        <div class="two"><label>Type<select id="type">${TYPES.map(([t,n])=>`<option value="${t}" ${t===c.type?'selected':''}>${n}</option>`).join('')}</select></label>${num('count','Copies',1,10)}</div>
+      </div></div>
+    <h2>What it does</h2>
     <div class="three">${num('cost','Cost',0,20)}${num('vp','Points (VP)',-5,20)}${num('power','+Power',0,10)}</div>
-    <div class="three">${num('draw','Draw cards',0,5)}${num('attack','Attack (Wounds)',0,3)}${num('remove','Remove cards',0,3)}</div>
-    <label class="check" style="margin-top:12px"><input type="checkbox" id="defense" ${c.defense?'checked':''}> Defense (blocks attacks while in hand)</label>
-    <label>Extra text (just for show)</label><input id="text" maxlength="200" value="${esc(c.text||'')}" placeholder="Optional">
+    <div class="three">${num('draw','Draw cards',0,5)}${num('attack','Attack: Weakness',0,3)}${num('remove','Destroy cards',0,3)}</div>
+    <label class="check" style="margin-top:12px"><input type="checkbox" id="defense" ${c.defense?'checked':''}> Defense (discard to block an attack)</label>
+    <label>Effects (${picks.length}) · these work in the game</label>
+    <div id="picks" style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${picks.map((p,i)=>{const e=effById(p.id);if(!e)return'';
+      return `<div class="row" style="background:var(--panel2);border:2px solid #000;border-radius:14px;padding:8px 10px;gap:8px"><span style="flex:1;font-size:13px">${esc(e.label)}${e.needs==='defense'&&!c.defense?' <i class="muted">(tick Defense)</i>':''}</span>
+        ${e.nums?`<select style="width:70px;padding:6px" onchange="picks[${i}].n=+this.value;preview()">${Array.from({length:e.nums[1]-e.nums[0]+1},(_,k)=>k+e.nums[0]).map(n=>`<option ${n==p.n?'selected':''}>${n}</option>`).join('')}</select>`:''}
+        <button style="padding:6px 10px" onclick="picks.splice(${i},1);keep();view()">✕</button></div>`}).join('')}</div>
+    <select id="addfx" style="margin-top:6px" onchange="addPick(this.value)"><option value="">+ Add an effect…</option>${groups.map(g=>`<optgroup label="${esc(g)}">${EFFECTS.filter(e=>e.group===g).map(e=>`<option value='${esc(e.id)}'>${esc(e.label)}</option>`).join('')}</optgroup>`).join('')}</select>
+    <label>Extra text (shown on the card, no game effect)</label><input id="note" maxlength="200" value="${esc(c.note||'')}" placeholder="Optional">
+
+    <h2>Look</h2>
+    <div class="row" style="flex-wrap:wrap;gap:6px">${chip(design.art==='hero',"setD('art','hero')",'🦸 Hero creator')}${chip(design.art==='emblem',"setD('art','emblem')",'⭐ Emblem')}${chip(design.art==='photo',"setD('art','photo')",'📷 Photo')}</div>
+    ${design.art==='photo'?`<label>Photo</label><input type="file" id="file" accept="image/*" style="padding:8px">
+      <label class="check" style="margin-top:10px"><input type="checkbox" id="fullArt" ${c.fullArt?'checked':''}> The photo is the whole card (a photo of a real card)</label>`:''}
+    <label>Colours: primary, secondary, third</label>
+    <div class="three">${['c1','c2','c3'].map((k,i)=>`<input type="color" value="${esc(design[k])}" style="height:48px;padding:4px" aria-label="${['Primary','Secondary','Third'][i]} colour" oninput="setD('${k}',this.value,true)">`).join('')}</div>
+    <label>Pattern</label><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${PATTERNS.map(p=>chip(design.pattern===p,`setD('pattern','${p}')`,p[0].toUpperCase()+p.slice(1))).join('')}</div>
+    ${design.art!=='photo'?`<label>Emblem</label><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${EMBLEMS.map(p=>chip(design.emblem===p,`setD('emblem','${p}')`,p[0].toUpperCase()+p.slice(1))).join('')}</div>`:''}
+    ${design.art==='hero'?`<div class="row" style="gap:6px;margin-top:10px">${chip(design.cape,"setD('cape',!design.cape)",'Cape '+(design.cape?'on':'off'))}${chip(design.mask,"setD('mask',!design.mask)",'Mask '+(design.mask?'on':'off'))}</div>
+      <label>Skin</label><div class="row" style="gap:8px;margin-top:6px">${['#f6d3b3','#e0ac69','#c68642','#8d5524','#5c3a1e','#7fd1c7','#9a8cff'].map(k=>`<button aria-label="Skin tone" onclick="setD('skin','${k}')" style="width:40px;height:40px;padding:0;border-radius:50%;background:${k};${design.skin===k?'outline:3px solid var(--accent);outline-offset:2px':''}"></button>`).join('')}</div>`:''}
     <p></p>
-    <div class="row"><button class="primary" style="flex:1" onclick="saveCard()">Save card</button>${editing?'<button onclick="editing=null;photo=null;view()">Cancel</button>':''}</div>
+    <div class="row"><button class="primary" style="flex:1" onclick="saveCard()">Save card</button>${editing?'<button onclick="resetEditor()">Cancel</button>':''}</div>
     <p class="err" id="err"></p>
   </div>
   <h2>Your cards (${mine.length} kinds, ${mine.reduce((s,c)=>s+(+c.count||1),0)} cards)</h2>
-  <div class="list">${mine.map(c=>`<div class="item">${cardHTML(c,c.image)}<div style="flex:1"><b>${esc(c.name)}</b><div class="muted" style="font-size:13px">${esc(c.type==='Power'?'Super Power':c.type)} · cost ${c.cost} · ${c.vp} VP · ×${c.count}</div>
-    <div class="row" style="margin-top:8px"><button onclick="edit('${c.id}')">Edit</button><button class="danger" onclick="del('${c.id}')">Delete</button></div></div></div>`).join('')||'<p class="muted">No cards yet.</p>'}</div>`;
-  for(const id of ['name','type','count','cost','vp','power','draw','attack','remove','text','fullArt','defense']) $('#'+id).addEventListener('input',preview);
-  $('#file').addEventListener('change',e=>readPhoto(e.target.files[0]));
-  preview();
+  <div class="list">${mine.map(c=>`<div class="item">${cardHTML(c,c.image)}<div style="flex:1"><b>${esc(c.name)}</b><div class="muted" style="font-size:13px">${esc((TYPES.find(t=>t[0]===c.type)||[0,c.type])[1])} · cost ${c.cost} · ${c.vp} VP · ×${c.count}</div>
+    <div class="row" style="margin-top:8px"><button onclick="edit('${c.id}')">Edit</button><button onclick="edit('${c.id}',true)">Copy</button><button class="danger" onclick="del('${c.id}')">Delete</button></div></div></div>`).join('')||'<p class="muted">No cards yet.</p>'}</div>`;
+  for(const id of ['name','type','count','cost','vp','power','draw','attack','remove','note','defense','fullArt']) { const el=$('#'+id); if(el) el.addEventListener('input',()=>{keep();preview();}); }
+  const f=$('#file'); if(f) f.addEventListener('change',e=>readPhoto(e.target.files[0]));
+  if(rawImg===null && design.rawImage){ const im=new Image(); im.onload=()=>{rawImg=im;preview();}; im.src='/'+design.rawImage; rawImg=false; }
+  preview(); if(PHOTOS) showPhotos();
 }
+function keep(){ if(!$('#name')) return; editing={...(editing||{}),...form()}; }
+function setD(k,v,soft){ keep(); design[k]=v; if(soft) preview(); else view(); }
+function addPick(id){ const e=effById(id); if(!e) return; keep(); if(picks.some(p=>effById(p.id).k===e.k)) { picks=picks.filter(p=>effById(p.id).k!==e.k); }
+  picks.push(e.nums?{id,n:e.nums[0]}:{id}); view(); }
+function resetEditor(){ editing=null; photo=null; rawPhoto=null; rawImg=null; design=null; picks=[]; view(); }
+function useTemplate(i){ const t=TEMPLATES[i]; resetEditor(); editing={...blank(),name:t.t,type:t.type,cost:t.cost,power:t.power||0,draw:t.draw||0,attack:t.attack||0,defense:!!t.defense,vp:t.vp,count:1};
+  picks=(t.fx||[]).map(([id,n])=>n?{id,n}:{id}); design=newDesign(t.d); view(); }
+// Rebuild a game card: copy its numbers and translate its rules into effect picks.
+function matchPick(e,card){
+  const want=e.v, have=card[e.k]; if(have===undefined) return null;
+  if(!e.nums) return JSON.stringify(want)===JSON.stringify(have)?{id:e.id}:null;
+  if(want==='{n}') return typeof have==='number'?{id:e.id,n:have}:null;
+  if(typeof want==='object'&&typeof have==='object'){ let n=null; for(const [a,b] of Object.entries(want)){ if(b==='{n}'){ if(typeof have[a]!=='number') return null; n=have[a]; } else if(JSON.stringify(b)!==JSON.stringify(have[a])) return null; }
+    if(Object.keys(have).length!==Object.keys(want).length) return null; return {id:e.id,n}; }
+  return null;
+}
+function copyCard(id){ const x=DEFS[id]; if(!x) return; resetEditor();
+  editing={...blank(),name:x.name+' (copy)',type:x.type,cost:+x.cost||0,power:+x.power||0,draw:+x.draw||0,attack:+x.attack||0,defense:!!x.defense,remove:+x.remove||0,vp:+x.vp||0,count:+x.count||1};
+  picks=EFFECTS.map(e=>matchPick(e,x)).filter(Boolean);
+  const col={Hero:'#2f7cf6',Villain:'#9b3df0',Power:'#ef4b3f',Gear:'#7f8a99',Place:'#2fae6d',Boss:'#3b0d18'}[x.type]||'#2f7cf6';
+  design=newDesign([col,'#0b0c10','#ffffff','rays','star']);
+  if(x.image){ design.art='photo'; const im=new Image(); im.onload=()=>{rawImg=im;preview();}; im.src='/'+x.image; rawImg=false; }
+  view(); scrollTo(0,0); }
 function form(){const g=id=>$('#'+id);return{id:editing&&editing.id,name:g('name').value,type:g('type').value,count:+g('count').value,cost:+g('cost').value,vp:+g('vp').value,
-  power:+g('power').value,draw:+g('draw').value,attack:+g('attack').value,remove:+g('remove').value,defense:g('defense').checked,text:g('text').value,fullArt:g('fullArt').checked};}
-function preview(){ $('#preview').innerHTML=cardHTML(form(),photo||(editing&&editing.image)); }
+  power:+g('power').value,draw:+g('draw').value,attack:+g('attack').value,remove:+g('remove').value,defense:g('defense').checked,note:g('note').value,fullArt:g('fullArt')?g('fullArt').checked:false};}
 
-// Shrink the photo on the phone before sending, so it uploads fast.
+// ---- card art: colours, pattern, then a hero figure, an emblem or your photo ----
+function emblemPath(x,name,cx,cy,r,col){
+  x.save(); x.translate(cx,cy); x.scale(r/50,r/50); x.fillStyle=col; x.strokeStyle='rgba(0,0,0,.55)'; x.lineWidth=4; x.beginPath();
+  const P={bolt:'M8,-48 L-26,6 L-2,6 L-12,48 L28,-10 L4,-10 Z',star:'M0,-50 L12,-15 L48,-15 L19,7 L30,42 L0,21 L-30,42 L-19,7 L-48,-15 L-12,-15 Z',
+    shield:'M0,-48 L40,-34 Q40,22 0,48 Q-40,22 -40,-34 Z',diamond:'M0,-50 L36,0 L0,50 L-36,0 Z',flame:'M0,-50 C30,-20 40,10 22,36 C14,48 -14,48 -22,36 C-38,12 -14,-6 -8,-22 C-2,-6 6,-2 8,-10 C12,-24 4,-36 0,-50 Z',
+    claw:'M-36,40 L-20,-30 L-12,-30 L-22,40 Z M-8,40 L4,-46 L12,-46 L6,40 Z M20,40 L30,-30 L38,-30 L34,40 Z',crown:'M-44,30 L-44,-26 L-22,4 L0,-40 L22,4 L44,-26 L44,30 Z'}[name];
+  if(name==='ring'){ x.arc(0,0,42,0,7); x.arc(0,0,24,0,7,true); x.fill('evenodd'); x.stroke(); }
+  else if(P){ const p=new Path2D(P); x.fill(p); x.stroke(p); }
+  x.restore();
+}
+function shade(hex,f){ const n=parseInt(hex.slice(1),16); let r=n>>16,g=n>>8&255,b=n&255; const m=v=>Math.max(0,Math.min(255,Math.round(f<0?v*(1+f):v+(255-v)*f)));
+  return '#'+[m(r),m(g),m(b)].map(v=>v.toString(16).padStart(2,'0')).join(''); }
+function drawArt(){
+  const W=600,H=840,cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d'); const d=design;
+  const g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,d.c1); g.addColorStop(1,d.c2); x.fillStyle=g; x.fillRect(0,0,W,H);
+  x.save(); x.globalAlpha=.26; x.fillStyle=d.c3; x.strokeStyle=d.c3; x.lineWidth=10;
+  if(d.pattern==='stripes') for(let i=-H;i<W;i+=46){ x.beginPath(); x.moveTo(i,H); x.lineTo(i+H,0); x.stroke(); }
+  if(d.pattern==='dots') for(let y=20;y<H;y+=40) for(let i=(y/40%2)*20+20;i<W;i+=40){ x.beginPath(); x.arc(i,y,7,0,7); x.fill(); }
+  if(d.pattern==='halftone') for(let y=12;y<H;y+=24) for(let i=12;i<W;i+=24){ const r=10*(y/H); x.beginPath(); x.arc(i,y,r,0,7); x.fill(); }
+  if(d.pattern==='rays'){ for(let a=0;a<36;a+=2){ x.beginPath(); x.moveTo(W/2,H*0.42); x.arc(W/2,H*0.42,1200,a*Math.PI/18,(a+1)*Math.PI/18); x.fill(); } }
+  if(d.pattern==='grid'){ x.lineWidth=3; for(let i=0;i<W;i+=40){x.beginPath();x.moveTo(i,0);x.lineTo(i,H);x.stroke();} for(let y=0;y<H;y+=40){x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke();} }
+  if(d.pattern==='zigzag'){ x.lineWidth=8; for(let y=0;y<H+40;y+=50){ x.beginPath(); for(let i=0;i<=W;i+=30) x.lineTo(i,y+((i/30)%2?18:0)); x.stroke(); } }
+  if(d.pattern==='hex'){ x.lineWidth=3; const s=28; for(let y=0;y<H+s;y+=s*1.5) for(let i=0;i<W+s*2;i+=s*1.732){ const ox=i+((y/(s*1.5))%2?s*0.866:0); x.beginPath(); for(let k=0;k<6;k++){ const a=Math.PI/3*k+Math.PI/6; x.lineTo(ox+s*Math.cos(a),y+s*Math.sin(a)); } x.closePath(); x.stroke(); } }
+  x.restore();
+  if(d.art==='photo'){
+    if(rawImg){ const full=$('#fullArt')&&$('#fullArt').checked; const pad=full?0:34, w=W-pad*2, h=H-pad*2, s=Math.max(w/rawImg.width,h/rawImg.height);
+      x.save(); if(!full){ x.beginPath(); x.roundRect(pad,pad,w,h,26); x.clip(); } x.drawImage(rawImg,pad+(w-rawImg.width*s)/2,pad+(h-rawImg.height*s)/2,rawImg.width*s,rawImg.height*s); x.restore();
+      if(!full){ x.lineWidth=10; x.strokeStyle=d.c3; x.beginPath(); x.roundRect(pad,pad,w,h,26); x.stroke(); } }
+    else { x.fillStyle='rgba(0,0,0,.35)'; x.font='bold 64px system-ui'; x.textAlign='center'; x.fillText('📷',W/2,H/2); }
+  } else if(d.art==='hero'){
+    const skin=d.skin||'#c68642', suit=shade(d.c1,-0.15), dark=shade(d.c2,-0.3);
+    if(d.cape){ x.fillStyle=shade(d.c3,-0.35); x.beginPath(); x.moveTo(170,330); x.quadraticCurveTo(80,620,60,H); x.lineTo(W-60,H); x.quadraticCurveTo(W-80,620,W-170,330); x.closePath(); x.fill(); }
+    x.fillStyle=suit; x.beginPath(); x.moveTo(110,H); x.quadraticCurveTo(120,420,300,380); x.quadraticCurveTo(480,420,490,H); x.closePath(); x.fill();
+    const sg=x.createLinearGradient(110,380,490,H); sg.addColorStop(0,'rgba(255,255,255,.22)'); sg.addColorStop(.6,'rgba(255,255,255,0)'); sg.addColorStop(1,'rgba(0,0,0,.35)'); x.fillStyle=sg; x.fill();
+    x.fillStyle=dark; x.fillRect(262,330,76,70);
+    x.fillStyle=skin; x.beginPath(); x.ellipse(300,265,78,98,0,0,7); x.fill();
+    x.fillStyle=shade(d.c2,-0.5); x.beginPath(); x.ellipse(300,190,84,52,0,Math.PI,0); x.fill();
+    if(d.mask){ x.fillStyle=d.c3; x.beginPath(); x.moveTo(222,245); x.quadraticCurveTo(300,215,378,245); x.lineTo(372,282); x.quadraticCurveTo(300,262,228,282); x.closePath(); x.fill(); }
+    x.fillStyle='#fff'; x.beginPath(); x.ellipse(268,258,13,6,-0.12,0,7); x.ellipse(332,258,13,6,0.12,0,7); x.fill();
+    x.strokeStyle='rgba(0,0,0,.6)'; x.lineWidth=4; x.beginPath(); x.moveTo(280,318); x.quadraticCurveTo(300,326,320,316); x.stroke();
+    if(d.emblem!=='none'){ x.fillStyle=d.c2; x.strokeStyle=d.c3; x.lineWidth=8; x.beginPath(); x.arc(300,540,70,0,7); x.fill(); x.stroke(); emblemPath(x,d.emblem,300,540,52,d.c3); }
+  } else if(d.emblem!=='none'){
+    x.fillStyle='rgba(0,0,0,.35)'; x.beginPath(); x.arc(300,410,190,0,7); x.fill(); x.lineWidth=12; x.strokeStyle=d.c3; x.stroke(); emblemPath(x,d.emblem,300,410,140,d.c3);
+  }
+  const v=x.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.75); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,.55)'); x.fillStyle=v; x.fillRect(0,0,W,H);
+  return cv.toDataURL('image/jpeg',0.86);
+}
+function preview(){ const c={...form(),text:[...fxText(),$('#note').value].filter(Boolean).join(' ')};
+  if(design.art==='photo'&&!rawImg&&editing&&editing.image&&!design.rawImage){ $('#preview').innerHTML=cardHTML(c,editing.image); artURL=null; return; }
+  artURL=drawArt(); $('#preview').innerHTML=cardHTML({...c,fullArt:c.fullArt&&design.art==='photo'},artURL); }
 function readPhoto(file){
   if(!file) return;
   const img=new Image();
-  img.onload=()=>{
-    const max=900, s=Math.min(1,max/Math.max(img.width,img.height));
+  img.onload=()=>{ const max=900, s=Math.min(1,max/Math.max(img.width,img.height));
     const cv=document.createElement('canvas'); cv.width=Math.round(img.width*s); cv.height=Math.round(img.height*s);
-    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
-    photo=cv.toDataURL('image/jpeg',0.85); URL.revokeObjectURL(img.src); preview();
-  };
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); rawPhoto=cv.toDataURL('image/jpeg',0.85);
+    const im=new Image(); im.onload=()=>{rawImg=im;preview();}; im.src=rawPhoto; URL.revokeObjectURL(img.src); };
   img.onerror=()=>{$('#err').textContent='Could not read that photo. Try another one.'};
   img.src=URL.createObjectURL(file);
 }
 async function saveCard(){
-  const card=form(); if(!card.name.trim()) return $('#err').textContent='Give the card a name.';
+  const card={...form(),effects:picks,design:{...design}}; if(!card.name.trim()) return $('#err').textContent='Give the card a name.';
+  if(card.fullArt&&design.art!=='photo') card.fullArt=false;
   $('#err').textContent='Saving…';
-  const r=await fetch('/api/cards',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({card,imageData:photo,device:DEVICE})});
+  const body={card,device:DEVICE}; if(artURL) body.imageData=artURL; if(rawPhoto) body.rawData=rawPhoto;
+  const r=await fetch('/api/cards',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));
   if(!r.ok) return $('#err').textContent=j.error||'Could not save.';
-  editing=null; photo=null; load();
+  resetEditor(); load();
 }
-function edit(id){ editing={...DEFS[id]}; photo=null; view(); scrollTo(0,0); }
+function edit(id,copy){ const x=DEFS[id]; resetEditor(); editing={...x,note:x.note!==undefined?x.note:x.text}; if(copy){ editing.id=null; editing.name=x.name+' (copy)'; }
+  picks=(x.fx||[]).map(p=>({...p})); design=x.design?{...newDesign(),...x.design}:{...newDesign(),art:'photo'};
+  if(!x.design&&x.image){ const im=new Image(); im.onload=()=>{rawImg=im;preview();}; im.src='/'+x.image; rawImg=false; }
+  view(); scrollTo(0,0); }
 async function del(id){
   if(!confirm('Delete this card? It will not be used in new games.')) return;
   await fetch('/api/cards/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,device:DEVICE})}); load();
