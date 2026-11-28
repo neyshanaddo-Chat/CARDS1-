@@ -1,4 +1,4 @@
-// Home Deck Builder: a private two-player deck building game for your home wifi.
+// Deck Builder: a private two-player deck building game for your home wifi.
 // No installs needed beyond Node.js. Run:  node server.js
 const http = require('http');
 const fs = require('fs');
@@ -68,6 +68,7 @@ let game = readJson(SAVE_PATH, null) || freshGame();
 // Player accounts (picked on the Play screen; each can be renamed).
 const ACCOUNTS_PATH = path.join(path.dirname ? path.dirname(SAVE_PATH) : '.', 'accounts.json');
 let accounts = readJson(ACCOUNTS_PATH, null) || [{ id: 'lochlan', name: 'Lochlan' }, { id: 'neesh', name: 'Neesh' }, { id: 'dan', name: 'Dan' }];
+const DEV_PATH = path.join(path.dirname ? path.dirname(SAVE_PATH) : '.', 'dev-requests.json');
 function saveAccounts() { try { fs.writeFileSync(ACCOUNTS_PATH, JSON.stringify(accounts, null, 1)); } catch (e) { console.error('Could not save accounts:', e.message); } }
 function save() {
   try { fs.writeFileSync(SAVE_PATH + '.tmp', JSON.stringify(game)); fs.renameSync(SAVE_PATH + '.tmp', SAVE_PATH); } catch (e) { console.error('Could not save game:', e.message); }
@@ -762,7 +763,7 @@ function viewFor(token) {
     counts: game.counts || {},
     bossCount: game.bossCount,
     solo: !!game.solo,
-    accounts,
+    accounts: accounts.map(x => ({ id: x.id, name: x.name, owner: x.device ? String(x.device).slice(0, 8) : null })),
     log: game.log.slice(-40),
     defsVersion: defsVersion,
     players: game.players.map((p, i) => ({
@@ -847,9 +848,41 @@ function actInner(token, a) {
   const seat = game.players.findIndex(p => p.token === token);
   const me = game.players[seat];
   switch (a.type) {
+    case 'claimAccount': {
+      const acc = accounts.find(x => x.id === a.id);
+      const dev = String(a.device || '');
+      if (!acc || !dev) throw new Error('Pick a name first.');
+      if (acc.device && acc.device !== dev) throw new Error(`${acc.name} is already used on another phone.`);
+      for (const x of accounts) if (x !== acc && x.device === dev) delete x.device; // one name per phone
+      acc.device = dev; saveAccounts();
+      return {};
+    }
+    case 'createAccount': {
+      const name = String(a.name || '').trim().slice(0, 20);
+      const dev = String(a.device || '');
+      if (!name || !dev) throw new Error('Type a name first.');
+      if (accounts.some(x => x.name.toLowerCase() === name.toLowerCase())) throw new Error('That name is taken. Pick it from the list or try another.');
+      for (const x of accounts) if (x.device === dev) delete x.device;
+      const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 20) + '-' + crypto.randomBytes(2).toString('hex');
+      accounts.push({ id, name, device: dev }); saveAccounts();
+      return { id };
+    }
+    case 'devRequest': {
+      const text = String(a.text || '').trim().slice(0, 2000);
+      if (!text) throw new Error('Type the change first.');
+      const list = readJson(DEV_PATH, []); list.push({ text, from: String(a.from || '').slice(0, 20), at: new Date().toISOString() });
+      try { fs.writeFileSync(DEV_PATH, JSON.stringify(list, null, 1)); } catch (e) { console.error('Could not save dev request:', e.message); }
+      return {};
+    }
+    case 'releaseAccount': {
+      const acc = accounts.find(x => x.id === a.id);
+      if (acc) { delete acc.device; saveAccounts(); }
+      return {};
+    }
     case 'join': {
       if (me) return { token };
       const acc = accounts.find(x => x.id === a.account);
+      if (acc && acc.device && acc.device !== String(a.device || '')) throw new Error(`${acc.name} belongs to another phone. Play as your own name.`);
       const already = acc && game.players.find(p => p.account === acc.id && !p.bot);
       if (already) return { token: already.token }; // same person on another device
       const name = acc ? acc.name : (String(a.name || '').trim().slice(0, 20) || 'Player');
@@ -871,6 +904,7 @@ function actInner(token, a) {
       const acc = accounts.find(x => x.id === a.id);
       const name = String(a.name || '').trim().slice(0, 20);
       if (!acc || !name) throw new Error('Type a name first.');
+      if (acc.device && acc.device !== String(a.device || '')) throw new Error('You can only change your own name.');
       if (accounts.some(x => x !== acc && x.name.toLowerCase() === name.toLowerCase())) throw new Error('Someone already has that name.');
       acc.name = name; saveAccounts();
       for (const p of game.players) if (p.account === acc.id) p.name = name;

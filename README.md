@@ -1,4 +1,4 @@
-# CARDS1! Home Deck Builder
+# CARDS1! Deck Builder
 
 A private two-player deck building card game you play on your phones, over your own home wifi.
 One computer at home runs the game. Both phones open it in Chrome. Nobody outside your wifi can reach it, and a PIN keeps out anyone else on the wifi.

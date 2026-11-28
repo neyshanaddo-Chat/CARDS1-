@@ -6,3 +6,4 @@ cards/images/*
 !cards/images/.gitkeep
 node_modules/
 accounts.json
+dev-requests.json
