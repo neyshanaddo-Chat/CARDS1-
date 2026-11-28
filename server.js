@@ -93,6 +93,7 @@ function save() {
 }
 function log(msg) {
   game.log.push(msg);
+  game.logN = (game.logN || 0) + 1; // running count, so phones can tell which lines are new
   if (game.log.length > 80) game.log.splice(0, game.log.length - 80);
 }
 
@@ -167,8 +168,11 @@ function startGame() {
     draw(np, 5);
     return np;
   });
+  // Who goes first is random; every phone plays the same reveal (gameId) before turn 1.
   game.turn = crypto.randomInt(0, 2);
   game.turnNumber = 1;
+  game.gameId = crypto.randomBytes(4).toString('hex');
+  game.startedAt = Date.now();
   log(`New game! ${game.players[game.turn].name} goes first.`);
   log(`First Super-Villain: ${def(game.bosses[0].id).name}.`);
 }
@@ -795,6 +799,7 @@ function viewFor(token) {
     learned: { games: learned.games, buys: learned.buys },
     accounts: accounts.map(x => ({ id: x.id, name: x.name, owner: x.device ? String(x.device).slice(0, 8) : null })),
     log: game.log.slice(-40),
+    logN: game.logN || 0,
     defsVersion: defsVersion,
     players: game.players.map((p, i) => ({
       name: p.name,
@@ -816,6 +821,7 @@ function viewFor(token) {
   Object.assign(v, {
     turn: game.turn,
     turnNumber: game.turnNumber,
+    gameId: game.gameId || null,
     lineup: game.lineup,
     boss: game.bossHidden ? null : (game.bosses[0] || null),
     bossHidden: !!game.bossHidden,
@@ -854,7 +860,8 @@ function scheduleBot() {
   const b = game.players.find(p => p.bot);
   if (!b) return;
   if (!(game.phase === 'playing' && game.players[game.turn] === b)) return;
-  botTimer = setTimeout(() => { botTimer = null; try { botStep(b); } catch (e) { console.error('Bot:', e.message); try { actInner(b.token, { type: 'endTurn' }); } catch {} } broadcast(); scheduleBot(); }, 650);
+  const reveal = game.turnNumber === 1 && game.startedAt ? Math.max(0, game.startedAt + 4500 - Date.now()) : 0; // let the who-goes-first reveal finish
+  botTimer = setTimeout(() => { botTimer = null; try { botStep(b); } catch (e) { console.error('Bot:', e.message); try { actInner(b.token, { type: 'endTurn' }); } catch {} } broadcast(); scheduleBot(); }, Math.max(950, reveal)); // slow enough to watch each move
 }
 function botStep(p) {
   if (!(game.phase === 'playing' && game.players[game.turn] === p)) return;
@@ -1131,13 +1138,17 @@ function readBody(req, limit = 8 * 1024 * 1024) {
   });
 }
 const loginTries = new Map(); // wrong PIN guesses per phone, so nobody can try every PIN
-const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/maker': 'maker.html', '/maker.html': 'maker.html', '/phone': 'phone.html', '/phone.html': 'phone.html' };
+const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/maker': 'maker.html', '/maker.html': 'maker.html', '/phone': 'phone.html', '/phone.html': 'phone.html', '/apes.html': 'apes.html', '/phone-studio.html': 'phone-studio.html' };
 const MIME = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   try {
+    // Apes Together Strong as its own installable app: the same game page with its own name and icon.
+    if (req.method === 'GET' && p === '/apes') return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8').replace('href="/manifest.webmanifest"', 'href="/apes.webmanifest"').replace('href="/icon.svg"', 'href="/apes-icon.svg"').replace('<title>Deck Builder</title>', '<title>Apes Together Strong</title>'), 'text/html; charset=utf-8');
+    if (req.method === 'GET' && p === '/apes.webmanifest') return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', 'apes.webmanifest')), 'application/manifest+json');
+    if (req.method === 'GET' && p === '/apes-icon.svg') return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', 'apes-icon.svg')), 'image/svg+xml');
     if (req.method === 'GET' && PAGES[p]) return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', PAGES[p])), 'text/html; charset=utf-8');
     if (req.method === 'POST' && p === '/api/login') {
       const ip = req.socket.remoteAddress || '';

@@ -9,7 +9,7 @@ const noClose = s => s.split('</' + 'script').join('<\\/script');
 
 // Game rules: the same code the laptop server runs.
 const server = read('server.js');
-const logic = server.slice(server.indexOf('// ---------- card definitions'), server.indexOf('// ---------- custom cards'));
+const logic = server.slice(server.indexOf('// ---------- card definitions'), server.indexOf('// ---------- HTTP')); // rules plus Card Studio saving
 if (logic.length < 1000) throw new Error('Could not find the game logic in server.js');
 
 // Cards, with their art built in so nothing has to be downloaded.
@@ -34,6 +34,7 @@ const out = `<!doctype html>
 // ---- Deck Builder, phone version. Built by tools/build-phone.js; edit the source files, not this one. ----
 (function () {
 const CARDS_JSON = ${JSON.stringify(JSON.stringify(cards))};
+const EFFECTS_JSON = ${JSON.stringify(read('cards/effects.json'))};
 ${noClose(engine)}
 })();
 </script>
@@ -45,4 +46,23 @@ ${body}
 </html>
 `;
 fs.writeFileSync(path.join(ROOT, 'public', 'phone.html'), out);
+// Apes Together Strong as its own installable app: the same page with its own name, icon and manifest.
+const apes = out.replace('href="phone.webmanifest"', 'href="apes-phone.webmanifest"')
+  .replace(`href="${uri('public/icon.svg')}"`, `href="${uri('public/apes-icon.svg')}"`)
+  .replace('<title>Deck Builder</title>', '<title>Apes Together Strong</title>')
+  .replace('<body>\n', '<body>\n<script>window.__APES__ = true;</script>\n');
+fs.writeFileSync(path.join(ROOT, 'public', 'apes.html'), apes);
+// Card Studio on the phone: the card maker page with the same in-phone game engine underneath.
+const maker = read('public/maker.html');
+const engineScript = `<script>
+(function () {
+const CARDS_JSON = ${JSON.stringify(JSON.stringify(cards))};
+const EFFECTS_JSON = ${JSON.stringify(read('cards/effects.json'))};
+${noClose(engine)}
+})();
+window.__HOME__ = 'phone.html';
+</script>`;
+const studio = maker.replace('<body>', '<body>\n' + engineScript)
+  .split("url('cards/art/card-back.svg')").join(`url('${uri('cards/art/card-back.svg')}')`);
+fs.writeFileSync(path.join(ROOT, 'public', 'phone-studio.html'), studio);
 console.log('Wrote public/phone.html (' + Math.round(out.length / 1024) + ' KB)');

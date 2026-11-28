@@ -61,13 +61,13 @@
 
   // Host: show my code, then scan my friend's reply.
   window.hostSheet = async () => {
-    panel('<b style="font-size:18px">Host a game</b><p class="muted">Getting ready… allow the camera so you can scan your friend\'s reply.</p>');
+    panel('<b style="font-size:18px">Host game</b><p class="muted">Getting ready… allow the camera so you can scan your friend\'s reply.</p>');
     try { if (scanSupported()) await getCam(); } catch {}
     let code; try { code = await NET.hostOffer(); } catch (e) { return panel(`<b>Could not start hosting</b><p class="err">${esc(e.message)}</p><button onclick="phoneClose()">Close</button>`); }
     window.__hostCode = code; try { localStorage.removeItem('hdb-reply'); } catch {}
     NET.onStatus = s => { if (s === 'connected') { closeAll(); toast('Your friend is connected! Pick a game and they can join.', true); render(); } if (s === 'closed') toast("Your friend's phone disconnected"); };
     panel(`<b style="font-size:18px">1. Your friend scans this</b>
-      <p class="muted" style="margin:0;font-size:14px">Both phones on the same hotspot or wifi. On their phone: Play, 2 Players, then <b>Join a friend's phone</b>.</p>
+      <p class="muted" style="margin:0;font-size:14px">Both phones on the same hotspot or wifi. On their phone: Play, 2 Players, then <b>Join game</b>.</p>
       <div style="background:#fff;padding:10px;border-radius:12px;width:min(78vw,320px)">${qrSVG(asLink('j', code)).replace('<svg ', '<svg style="width:100%;height:auto" ')}</div>
       <p class="muted" style="margin:0;font-size:13px">They can use their normal camera: it opens the game and joins.</p>
       <button class="primary" style="width:100%" onclick="hostScan()">2. Scan your friend's reply code</button>
@@ -84,14 +84,14 @@
 
   // Join: scan the host's code, then show my reply code.
   window.joinSheet = () => {
-    panel(`<b style="font-size:18px">Join a friend's phone</b><p class="muted" style="margin:0;font-size:14px">On your friend's phone: Play, 2 Players, <b>Host a game</b>. Then scan their code.</p><div id="scanbox" style="width:100%"></div>${pasteBox("Can't scan? Paste a code", 'joinUse')}<button style="width:100%" onclick="phoneClose()">Cancel</button>`);
+    panel(`<b style="font-size:18px">Join game</b><p class="muted" style="margin:0;font-size:14px">On your friend's phone: Play, 2 Players, <b>Host game</b>. Then scan their code.</p><div id="scanbox" style="width:100%"></div>${pasteBox("Can't scan? Paste a code", 'joinUse')}<button style="width:100%" onclick="phoneClose()">Cancel</button>`);
     scanInto(document.getElementById('scanbox'), joinUse);
   };
   window.joinUse = async code => {
     code = fromText(code); stopCam();
     let reply; try { reply = await NET.guestAnswer(code); } catch (e) { return panel(`<b>That code didn't work</b><p class="err">${esc(e.message)}</p><button class="primary" onclick="joinSheet()">Try again</button><button onclick="phoneClose()">Cancel</button>`); }
     NET.onStatus = s => {
-      if (s === 'connected') { closeAll(); NET.send({ t: 'hello', name: myAccount() ? myAccount().name : '' }); token = ''; S = null; view = 'home'; connect(); setTimeout(() => { if (S) { view = myAccount() ? 'library' : 'who'; render(); } }, 400); toast("Connected to your friend's phone!", true); }
+      if (s === 'connected') { closeAll(); NET.send({ t: 'hello', name: myAccount() ? myAccount().name : '' }); token = ''; S = null; view = 'home'; connect(); soloPick = false; setTimeout(() => { if (S) { view = myAccount() ? 'library' : 'who'; render(); } }, 400); toast("Connected to your friend's phone!", true); }
       if (s === 'closed') { toast('Disconnected from your friend\'s phone'); token = ''; S = null; view = 'home'; connect(); }
     };
     panel(`<b style="font-size:18px">Show this to your friend</b><p class="muted" style="margin:0;font-size:14px">They scan this with their normal camera (or <b>Scan your friend's reply code</b> in the game).</p>
@@ -104,7 +104,7 @@
   // Pass the phone: two players share this phone and take turns.
   window.passSheet = () => {
     const me = myAccount(); const others = (S.accounts || []).filter(a => !me || a.id !== me.id);
-    panel(`<b style="font-size:18px">Pass the phone</b><p class="muted" style="margin:0;font-size:14px">You both play on this phone. When it's their turn, hand it over. Your cards stay hidden until they tap.</p>
+    panel(`<b style="font-size:18px">Pass &amp; Play</b><p class="muted" style="margin:0;font-size:14px">You both play on this phone. When it's their turn, hand it over. Your cards stay hidden until they tap.</p>
       <b style="align-self:flex-start">Who is playing with you?</b>
       ${others.map(a => `<button class="big" style="width:100%" onclick="passStart('${esc(a.id)}')">${esc(a.name)}</button>`).join('')}
       <button style="width:100%" onclick="phoneClose()">Cancel</button>`);
@@ -147,9 +147,9 @@
       add(`<div class="panel" style="text-align:center">📶 Playing on ${esc(NET.peerName || "your friend")}'s phone</div><button class="big sub" onclick="disconnectFriend()">Disconnect<small>Go back to playing on your own phone</small></button>`);
     } else if (!soloPick) {
       add(`<h2 style="margin:10px 0 0">Play with someone next to you</h2>
-        <button class="big sub" onclick="hostSheet()">📡 Host a game<small>Your phone runs the game. Your friend scans your code.</small></button>
-        <button class="big sub" onclick="joinSheet()">📷 Join a friend's phone<small>Scan the code on your friend's Host screen</small></button>
-        <button class="big sub" onclick="passSheet()">🤝 Pass the phone<small>Two players on this one phone</small></button>
+        <button class="big sub" onclick="hostSheet()">📡 Host game<small>Your phone runs the game. Your friend scans your code.</small></button>
+        <button class="big sub" onclick="joinSheet()">📷 Join game<small>Scan the code on your friend's Host screen</small></button>
+        <button class="big sub" onclick="passSheet()">🤝 Pass &amp; Play<small>Two players take turns on this one phone</small></button>
         <p class="muted" style="margin:0;font-size:13px">Host and Join work on a phone hotspot or the same wifi, no internet needed.${NET.dc && NET.dc.readyState === 'open' ? ' <b>Friend connected ✓</b>' : ''}</p>`);
     }
   };
@@ -165,10 +165,10 @@
     if (hash[1] === 'r') {
       try { localStorage.setItem('hdb-reply', code); } catch {}
       window.__replyRelay = true;
-      setTimeout(() => panel(`<div style="font-size:48px">✅</div><b style="font-size:18px">Got your friend's reply</b><p class="muted" style="margin:0">Go back to the Chrome tab where you tapped <b>Host a game</b>. It connects by itself.</p><p class="muted" style="margin:0;font-size:13px">You can close this tab.</p><button style="width:100%" onclick="window.close();phoneClose()">Close</button>`), 1500);
+      setTimeout(() => panel(`<div style="font-size:48px">✅</div><b style="font-size:18px">Got your friend's reply</b><p class="muted" style="margin:0">Go back to the Chrome tab where you tapped <b>Host game</b>. It connects by itself.</p><p class="muted" style="margin:0;font-size:13px">You can close this tab.</p><button style="width:100%" onclick="window.close();phoneClose()">Close</button>`), 1500);
     } else setTimeout(() => joinUse(code), 1500);
   }
-  // Create (card maker) needs the laptop version.
-  window.goCreate = goCreate = () => toast('Create runs on the laptop version for now.');
+  // Card Studio: the phone version has its own copy of the card maker.
+  window.goCreate = goCreate = () => { location.href = 'phone-studio.html'; };
   if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

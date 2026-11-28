@@ -1,6 +1,6 @@
 // Keeps the phone version working with no internet: serve the saved copy, update it in the background.
 const CACHE = 'deck-builder-phone';
-const FILES = ['phone.html', 'phone.webmanifest', 'icon.svg'];
+const FILES = ['phone.html', 'phone.webmanifest', 'icon.svg', 'apes.html', 'apes-phone.webmanifest', 'apes-icon.svg', 'phone-studio.html'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', e => {

@@ -3,15 +3,33 @@
 // NET.mode is 'local' (this phone runs the game) or 'guest' (this phone plays on a friend's phone over WebRTC).
 const BASE_CARDS = 'base', CUSTOM_CARDS = 'custom', SAVE_PATH = 'save';
 const fs = {
-  readFileSync(p) { if (p === BASE_CARDS) return CARDS_JSON; const v = (() => { try { return localStorage.getItem('hdb-fs:' + p); } catch { return null; } })(); if (v == null) throw new Error('none'); return v; },
-  writeFileSync(p, d) { if (/(save|accounts\.json|learned\.json)(\.tmp)?$/.test(p)) try { localStorage.setItem('hdb-fs:' + p, d); } catch {} },
+  readFileSync(p) { if (p === BASE_CARDS) return CARDS_JSON; if (/effects\.json$/.test(p)) return EFFECTS_JSON; const v = (() => { try { return localStorage.getItem('hdb-fs:' + p); } catch { return null; } })(); if (v == null) throw new Error('none'); return v; },
+  writeFileSync(p, d) { if (d && d.b64) { const e = (path.extname(p).slice(1) || 'jpg'); IMGS[path.basename(p)] = 'data:image/' + (e === 'jpg' ? 'jpeg' : e) + ';base64,' + d.b64; return; } if (/(save|accounts\.json|learned\.json|custom)(\.tmp)?$/.test(p)) try { localStorage.setItem('hdb-fs:' + p, d); } catch {} },
   renameSync(a, b) { try { const v = localStorage.getItem('hdb-fs:' + a); if (v != null) { localStorage.setItem('hdb-fs:' + b, v); localStorage.removeItem('hdb-fs:' + a); } } catch {} },
   existsSync() { return false; }, mkdirSync() {}, readdirSync() { return []; },
 };
 const path = { join: (...a) => a.join('/'), dirname: p => { const i = String(p).lastIndexOf('/'); return i < 0 ? '.' : String(p).slice(0, i); }, basename: p => String(p).split('/').pop(), extname: p => (String(p).match(/\.[^.]*$/) || [''])[0] };
 const crypto = { randomInt: (a, b) => a + Math.floor(Math.random() * (b - a)), randomBytes: n => { const h = Array.from({ length: n }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join(''); return { toString: e => e === 'base64url' ? btoa(h).replace(/[+/=]/g, '').slice(0, Math.ceil(n * 4 / 3)) : h }; } };
 const IMAGES_DIR = '', CARDS_DIR = '';
+// Card images made in Card Studio are kept inside the card itself (data: links), since there's no laptop to store files.
+const IMGS = {};
+const Buffer = { from: (s, enc) => ({ b64: String(s) }), isBuffer: () => false };
 /*LOGIC*/
+function phoneSaveCard(body) {
+  const card = saveCustomCard(body);
+  const list = readJson(CUSTOM_CARDS, []);
+  const fix = u => (typeof u === 'string' && u.startsWith('cards/images/') && IMGS[u.slice(13)]) || u;
+  for (const c of list) { c.image = fix(c.image); if (c.design && c.design.rawImage) c.design.rawImage = fix(c.design.rawImage); }
+  try { localStorage.setItem('hdb-fs:' + CUSTOM_CARDS, JSON.stringify(list)); } catch (e) { throw new Error('The phone is out of space for card pictures. Delete a card or use a smaller photo.'); }
+  for (const k in IMGS) delete IMGS[k];
+  DEFS = { ...DEFS, ...loadDefs() };
+  return list.find(c => c.id === card.id) || card;
+}
+function phonePhotos() {
+  const out = [];
+  for (const c of readJson(CUSTOM_CARDS, []).slice().reverse()) { if (c.deleted) continue; if (c.design && c.design.rawImage) out.push(c.design.rawImage); else if (!c.design && c.image) out.push(c.image); }
+  return [...new Set(out)];
+}
 window.ENGINE = { act: (t, a) => act(t, a), broadcast: () => broadcast(), clients, viewFor: t => viewFor(t), game: () => game, defs: () => DEFS, defsVersion: () => defsVersion };
 
 window.NET = { mode: 'local', pc: null, dc: null, seq: 0, pending: new Map(), sub: null, hostDefsVersion: null, remote: null, peerName: '' };
@@ -19,6 +37,12 @@ const realFetch = window.fetch ? window.fetch.bind(window) : null;
 window.fetch = async (url, opt = {}) => {
   const body = opt.body ? JSON.parse(opt.body) : {};
   const res = (code, j) => ({ ok: code < 300, status: code, json: async () => j });
+  const own = () => { if (!isOwnerDevice(body.device)) throw new Error('Only the owner can make cards.'); };
+  const local = f => { try { const j = f(); broadcast(); return res(200, { ok: true, ...j }); } catch (e) { return res(400, { error: e.message }); } };
+  if (NET.mode !== 'guest' && opt.method === 'POST' && url === '/api/cards') return local(() => { own(); return { card: phoneSaveCard(body) }; });
+  if (NET.mode !== 'guest' && url === '/api/cards/delete') return local(() => { own(); deleteCustomCard(String(body.id)); return {}; });
+  if (url === '/api/effects') return res(200, { effects: EFFECTS });
+  if (String(url).startsWith('/api/photos')) { const dev = decodeURIComponent((String(url).split('device=')[1] || '')); return isOwnerDevice(dev) ? res(200, { photos: phonePhotos() }) : res(403, { error: 'Only the owner can see uploaded photos.' }); }
   if (String(url).startsWith('/api/cards')) return res(200, { version: NET.mode === 'guest' && NET.hostDefsVersion != null ? NET.hostDefsVersion : defsVersion, cards: DEFS });
   if (url === '/api/action') {
     if (NET.mode === 'guest') return NET.request(body).then(r => res(r.ok ? 200 : 400, r.j));

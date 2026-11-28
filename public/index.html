@@ -64,6 +64,10 @@ input,select{font:inherit;padding:12px;border-radius:16px;border:1px solid var(-
 .wrap{max-width:560px;margin:0 auto;padding:12px 12px 0}
 .center{display:flex;flex-direction:column;gap:12px;padding:24px 16px;max-width:420px;margin:0 auto}
 h1{font-size:26px;margin:8px 0 4px;letter-spacing:.5px}
+.apeLogo svg{width:132px;height:132px;display:block;border-radius:28px}
+/* Deck Builder title: chunky condensed capitals with a stacked 3D block shadow */
+h1.brand{font-family:'CardCond','Arial Narrow',system-ui,sans-serif;font-weight:800;font-size:44px;line-height:1;text-transform:uppercase;letter-spacing:2px;color:#fff;-webkit-text-stroke:1.5px #000;paint-order:stroke fill;margin:10px 0 8px;
+  text-shadow:1px 1px 0 var(--accent),2px 2px 0 var(--accent),3px 3px 0 var(--accent),4px 4px 0 color-mix(in srgb,var(--accent) 60%,#000),5px 5px 0 color-mix(in srgb,var(--accent) 60%,#000),6px 6px 0 #000,8px 9px 10px #0009;transform:rotate(-2deg)}
 h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:14px 0 6px;font-weight:700}
 .muted{color:var(--muted)}
 .err{color:var(--danger);min-height:1.2em}
@@ -78,7 +82,7 @@ h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)
 .dot.on{background:var(--ok)}
 
 /* cards */
-.card{position:relative;flex:0 0 auto;width:30vw;max-width:150px;aspect-ratio:5/7;border-radius:10px;overflow:hidden;
+.card{position:relative;flex:0 0 auto;width:30vw;max-width:150px;aspect-ratio:2/3;border-radius:10px;overflow:hidden;
   background:var(--c,#444);border:2px solid rgba(255,255,255,.15);scroll-snap-align:start;display:flex;flex-direction:column;color:#fff;cursor:pointer}
 .card.sm{width:22vw;max-width:110px;font-size:11px}
 .card.sm .fx,.card.sm .type{display:none}
@@ -99,7 +103,32 @@ h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)
 .card.cant{filter:grayscale(.6) brightness(.7)}
 .card.afford{box-shadow:0 0 0 2px var(--accent)}
 .card.boss{border-color:var(--accent)}
-.back{flex:0 0 auto;width:22vw;max-width:110px;aspect-ratio:5/7;border-radius:10px;background:url('cards/art/card-back.svg') center/cover;position:relative;box-shadow:3px 3px 0 #0006, 6px 6px 0 #0003}
+.back{flex:0 0 auto;width:22vw;max-width:110px;aspect-ratio:2/3;border-radius:10px;background:url('cards/art/card-back.svg') center/cover;position:relative;box-shadow:3px 3px 0 #0006, 6px 6px 0 #0003}
+.handstack{position:relative;display:block;width:100%;height:150px;border:0;background:none;box-shadow:none;padding:0;cursor:pointer}
+.handstack .hs{position:absolute;left:50%;top:10px;width:84px;aspect-ratio:2/3;margin-left:-42px;border-radius:9px;background:#0d0f13 url('cards/art/card-back.svg') center/cover;box-shadow:0 0 0 2px #000,3px 4px 0 #0008;transform-origin:50% 120%;transform:translateX(var(--x)) rotate(var(--r));transition:transform .2s}
+.handstack:active .hs{transform:translateX(calc(var(--x)*1.3)) rotate(calc(var(--r)*1.3))}
+.handstack b{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:13px;color:var(--accent)}
+#handfan{position:fixed;inset:0;z-index:90;background:#000c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;opacity:0;transition:opacity .18s;padding:16px}
+#handfan.open{opacity:1}
+#handfan .fanwrap{position:relative;width:100%;max-width:520px;height:min(62vh,420px)}
+#handfan .fancard{position:absolute;left:50%;top:6%;width:min(36vw,160px);margin-left:calc(min(36vw,160px) / -2);transform-origin:50% 100%;transform:translateY(40vh) rotate(0);transition:transform .35s cubic-bezier(.2,.9,.3,1.2);transition-delay:var(--d)}
+#handfan.open .fancard{transform:translateX(var(--x)) translateY(var(--y)) rotate(var(--r))}
+#handfan .fancard .card{width:100%;max-width:none;cursor:pointer}
+#handfan .fancard:active{z-index:50!important}
+#handfan .fanhint{margin:0;color:var(--muted);font-size:13px}
+#handfan .fanbtns{display:flex;gap:10px;width:min(92vw,420px)}#handfan .fanbtns button{flex:1}
+.actpop{position:fixed;left:50%;top:22%;z-index:95;transform:translate(-50%,-30px) scale(.6);opacity:0;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;animation:actin .28s cubic-bezier(.2,.9,.3,1.3) forwards}
+.actpop .actcard .card{width:130px;max-width:none;box-shadow:0 10px 30px #000,0 0 0 3px var(--accent)}
+.actpop.defeats .actcard .card{box-shadow:0 10px 30px #000,0 0 0 3px #ff5a6e}
+.actpop .actlabel{background:#000;border:2px solid var(--accent);color:#fff;font-weight:800;border-radius:999px;padding:6px 14px;font-size:14px;white-space:nowrap;box-shadow:3px 3px 0 #000}
+.actpop.turn{top:40%}.actpop.turn .actlabel{font-size:26px;padding:12px 26px;background:var(--accent);color:#000;border-color:#000}
+.actpop.out{animation:actout .25s ease-in forwards}
+@keyframes actin{to{transform:translate(-50%,0) scale(1);opacity:1}}
+@keyframes actout{from{transform:translate(-50%,0) scale(1);opacity:1}to{transform:translate(-50%,60px) scale(.5);opacity:0}}
+.counters{flex:0 0 auto;display:flex;flex-direction:column;gap:8px;justify-content:center;padding:0 4px}
+.ctr{width:62px;height:62px;border-radius:50%;border:3px solid #000;background:var(--panel2);box-shadow:3px 3px 0 #000;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;text-align:center}
+.ctr b{font-family:'CardCond',system-ui,sans-serif;font-weight:800;font-size:22px;color:var(--accent)}.ctr.vil b{color:#ff5a6e}
+.ctr small{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-top:1px}
 .back span{position:absolute;left:6px;bottom:6px;right:6px;background:#000b;border-radius:6px;font-size:11px;text-align:center;padding:2px;color:#fff}
 .charbar{display:flex;gap:10px;align-items:center;background:var(--panel);border-radius:14px;padding:8px;margin-top:10px}
 .charbar .card{width:64px;font-size:8px}
@@ -117,7 +146,7 @@ h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)
   .center{max-width:640px}
   .picker .card{width:150px}
 }
-.pile{flex:0 0 auto;width:19vw;max-width:96px;aspect-ratio:5/7;border-radius:10px;border:2px dashed #4a4463;display:grid;place-items:center;text-align:center;font-size:11px;line-height:1.25;color:var(--muted);padding:4px}
+.pile{flex:0 0 auto;width:19vw;max-width:96px;aspect-ratio:2/3;border-radius:10px;border:2px dashed #4a4463;display:grid;place-items:center;text-align:center;font-size:11px;line-height:1.25;color:var(--muted);padding:4px}
 
 /* you */
 .power{font-size:40px;font-weight:900;color:var(--accent);line-height:1}
@@ -176,6 +205,10 @@ h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)
 .card .type::before,.card .type::after{content:'';height:1px;flex:1;background:linear-gradient(90deg,transparent,var(--k))}
 .card .type::after{background:linear-gradient(90deg,var(--k),transparent)}
 .card .fx{padding:0;min-height:0;font-weight:600;font-size:.7em;line-height:1.18;color:#dfe4ec;text-align:center}
+/* grey box behind what the card does, fading out at the edges into the card */
+.card .fx{position:relative;isolation:isolate;color:#f1f3f7;padding:.3em .35em}
+.card .fx::before{content:'';position:absolute;inset:-.45em -.55em;z-index:-1;background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(104,108,120,.92) 0%,rgba(92,96,108,.78) 55%,rgba(80,84,96,0) 100%)}
+.card .fx:empty::before{display:none}
 .card .vp{position:absolute;z-index:4;right:.4em;bottom:.4em;background:var(--steel);color:#0b0c10;border-radius:4px;padding:.08em .38em;font-weight:800;font-size:.66em;letter-spacing:.04em;box-shadow:0 1px 3px #000a}
 .card:not(.sm) .plate{padding-bottom:1.45em}
 .card .vp.neg{background:linear-gradient(135deg,#ff8a8a,#8a1020 60%,#ff6a6a);color:#fff}
@@ -242,10 +275,18 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 
 function toast(msg, ok){ const t=$('#toast'); t.textContent=msg; t.style.background = ok ? 'var(--ok)' : ''; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',3000); }
 
+// Anything not ready yet says so, instead of doing nothing.
+function underDev(what){
+  openSheet(`<div class="panel" style="width:min(92vw,380px);text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center">
+    <div style="font-size:52px">🚧</div><b style="font-size:20px">Under development</b>
+    <p class="muted" style="margin:0">${what ? esc(what) + ' is' : 'This is'} still being built. Check back after the next update.</p>
+    <button class="primary" style="width:100%" onclick="closeSheet()">OK</button></div>`);
+}
 async function api(path, body){
   const r = await fetch(path, {method: body ? 'POST' : 'GET', headers: {'Content-Type':'application/json'}, body: body ? JSON.stringify(body) : undefined});
   const j = await r.json().catch(()=>({}));
   if (r.status === 401) { showLogin(j.error); throw new Error(j.error); }
+  if (r.status === 404) { underDev(); throw new Error('Under development'); }
   if (!r.ok) { toast(j.error || 'Something went wrong'); throw new Error(j.error); }
   return j;
 }
@@ -260,7 +301,7 @@ function connect(){
     const v = JSON.parse(e.data);
     if (v.defsVersion !== defsVersion) await loadDefs();
     if (S && S.seat >= 0 && v.seat < 0 && token) { token=''; try{localStorage.removeItem('hdb-token');}catch{} if (view==='game') view='home'; }
-    const prevS = S; S = v; render(); try { onUpdate(prevS, v); } catch {}
+    const prevS = S; S = v; render(); try { onUpdate(prevS, v); } catch {} try { firstReveal(v); } catch {} try { showActions(prevS, v); } catch {}
     const o = S.offers && S.offers[0];
     if (o && S.turn === S.seat && o.id !== shownOffer) offerSheet();
   };
@@ -276,14 +317,45 @@ applyTheme(ls('hdb-theme'));
 const THEMES = [['','Black',['#000000','#1c1c22','#2bff88']],['ocean','Ocean',['#0b1a26','#1d3a52','#4fd1ff']],['forest','Forest',['#0e1a11','#223b28','#8be36a']],['ember','Ember',['#1c0f0c','#3d241b','#ff8a3d']],['royal','Royal',['#120d24','#2b2150','#c58cff']],['daylight','Daylight',['#f3efe6','#e6e0d3','#f2a516']]];
 
 // Original art: an ape with both arms raised over its head, fists pressed together.
-const APE = `<svg class="ape" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><circle cx="60" cy="60" r="58" fill="#0f2a1c" stroke="#2bff88" stroke-width="3"/>
-<path d="M38 70 C30 52 34 30 50 18" stroke="#3b2a20" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M82 70 C90 52 86 30 70 18" stroke="#3b2a20" stroke-width="13" fill="none" stroke-linecap="round"/>
-<circle cx="53" cy="16" r="9" fill="#4a3628"/><circle cx="67" cy="16" r="9" fill="#4a3628"/><path d="M48 12h24" stroke="#2a1d15" stroke-width="2"/>
-<ellipse cx="60" cy="96" rx="27" ry="22" fill="#3b2a20"/><ellipse cx="60" cy="100" rx="15" ry="13" fill="#6b5040"/>
-<circle cx="60" cy="62" r="20" fill="#3b2a20"/><circle cx="41" cy="62" r="5" fill="#3b2a20"/><circle cx="79" cy="62" r="5" fill="#3b2a20"/>
-<ellipse cx="60" cy="68" rx="13" ry="10" fill="#8a6a55"/><path d="M47 57 Q60 50 73 57" stroke="#2a1d15" stroke-width="3" fill="none"/>
-<circle cx="53" cy="59" r="2.6" fill="#fff"/><circle cx="67" cy="59" r="2.6" fill="#fff"/><circle cx="53" cy="59" r="1.3" fill="#000"/><circle cx="67" cy="59" r="1.3" fill="#000"/>
-<circle cx="57" cy="66" r="1.4" fill="#2a1d15"/><circle cx="63" cy="66" r="1.4" fill="#2a1d15"/><path d="M54 72 Q60 75 66 72" stroke="#2a1d15" stroke-width="2" fill="none"/></svg>`;
+const APE = `<svg class="ape" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<radialGradient id="bg" cx="50%" cy="42%" r="65%"><stop offset="0" stop-color="#1c5a37"/><stop offset=".6" stop-color="#0c2617"/><stop offset="1" stop-color="#030806"/></radialGradient>
+<radialGradient id="fur" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#5a4232"/><stop offset="1" stop-color="#2b1e16"/></radialGradient>
+<radialGradient id="face" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#a88670"/><stop offset="1" stop-color="#7a5c49"/></radialGradient>
+</defs>
+<rect width="512" height="512" rx="104" fill="url(#bg)"/>
+<g stroke="#2bff88" stroke-width="5" opacity=".35" fill="none"><path d="M256 40 L256 92"/><path d="M150 62 L178 110"/><path d="M362 62 L334 110"/><path d="M78 130 L124 158"/><path d="M434 130 L388 158"/></g>
+<!-- arms up, fists together -->
+<g stroke="#000" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">
+<path d="M150 410 C84 320 96 196 214 128" fill="none" stroke-width="62"/>
+<path d="M362 410 C428 320 416 196 298 128" fill="none" stroke-width="62"/>
+</g>
+<g stroke-linecap="round" fill="none"><path d="M150 410 C84 320 96 196 214 128" stroke="url(#fur)" stroke-width="44"/><path d="M362 410 C428 320 416 196 298 128" stroke="url(#fur)" stroke-width="44"/>
+<path d="M120 330 C110 290 112 250 128 214" stroke="#6b5040" stroke-width="5" opacity=".6"/><path d="M392 330 C402 290 400 250 384 214" stroke="#6b5040" stroke-width="5" opacity=".6"/></g>
+<g stroke="#000" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">
+<rect x="190" y="88" width="68" height="74" rx="24" fill="#4a3628"/>
+<rect x="254" y="88" width="68" height="74" rx="24" fill="#4a3628"/>
+</g>
+<g stroke="#1b120c" stroke-width="5" stroke-linecap="round"><path d="M204 112h40M204 130h40M268 112h40M268 130h40"/></g>
+<!-- body -->
+<path d="M120 512 C120 400 170 352 256 352 C342 352 392 400 392 512 Z" fill="url(#fur)" stroke="#000" stroke-width="10"/>
+<ellipse cx="256" cy="456" rx="74" ry="62" fill="#6b5040"/>
+<path d="M216 430 Q256 446 296 430" stroke="#4a3628" stroke-width="6" fill="none" stroke-linecap="round"/>
+<!-- head -->
+<g stroke="#000" stroke-width="10">
+<circle cx="180" cy="266" r="22" fill="#3b2a20"/><circle cx="332" cy="266" r="22" fill="#3b2a20"/>
+<circle cx="256" cy="262" r="84" fill="url(#fur)"/>
+</g>
+<circle cx="180" cy="266" r="10" fill="#7a5c49"/><circle cx="332" cy="266" r="10" fill="#7a5c49"/>
+<path d="M200 214 Q256 186 312 214" stroke="#1b120c" stroke-width="14" fill="none" stroke-linecap="round"/>
+<ellipse cx="256" cy="286" rx="66" ry="54" fill="url(#face)" stroke="#000" stroke-width="6"/>
+<circle cx="226" cy="238" r="13" fill="#fff"/><circle cx="286" cy="238" r="13" fill="#fff"/>
+<circle cx="229" cy="240" r="7" fill="#000"/><circle cx="283" cy="240" r="7" fill="#000"/>
+<circle cx="231" cy="237" r="2.5" fill="#fff"/><circle cx="285" cy="237" r="2.5" fill="#fff"/>
+<ellipse cx="243" cy="276" rx="7" ry="5" fill="#2a1d15"/><ellipse cx="269" cy="276" rx="7" ry="5" fill="#2a1d15"/>
+<path d="M222 304 Q256 326 290 304" stroke="#2a1d15" stroke-width="7" fill="none" stroke-linecap="round"/>
+<rect x="14" y="14" width="484" height="484" rx="94" fill="none" stroke="#2bff88" stroke-width="10"/>
+</svg>`;
 // Profile pictures: real dog breeds with a cigar. Each starting player has a set breed; new names get one from their name.
 const DOG_BREEDS = {
   shepherd:  { name:'German Shepherd', fur:'#b9803f', dark:'#22180f', muzzle:'#2e2119', ear:'erect', w:0.95, saddle:true },
@@ -333,7 +405,11 @@ ${b.jowl?`<path d="M${X(74)} 132 Q${X(76)} 152 100 150 Q${X(124)} 152 ${X(126)} 
 <path d="M176 118 q10 -10 0 -20 q-10 -10 2 -22 M184 112 q6 -8 -1 -16" stroke="#d7dce3" stroke-width="2.6" fill="none" opacity=".55" stroke-linecap="round"/>
 </svg></span>`;
 }
-function renderLoading(){ $('#app').innerHTML = `<div class="loading">${ICON}<h1>Deck Builder</h1><div class="bar"><i></i></div></div>`; }
+// Apes Together Strong can be installed as its own app (/apes, or apes.html on the phone version): same game, its own icon and title.
+const APES_APP = window.__APES__ === true || /\/apes(\.html)?$/.test(location.pathname);
+if (APES_APP) document.title = 'Apes Together Strong';
+const BRAND = () => APES_APP ? `<span class="apeLogo">${APE}</span><h1 class="brand" style="font-size:clamp(24px,8vw,36px)">Apes Together Strong</h1>` : `${ICON}<h1 class="brand">Deck Builder</h1>`;
+function renderLoading(){ $('#app').innerHTML = `<div class="loading">${BRAND()}<div class="bar"><i></i></div></div>`; }
 let deviceId = ls('hdb-device');
 if (!deviceId) { deviceId = 'd' + Math.random().toString(36).slice(2) + Date.now().toString(36); try{localStorage.setItem('hdb-device', deviceId);}catch{} }
 const isMine = acc => acc && acc.owner === deviceId.slice(0, 8);
@@ -342,21 +418,113 @@ function myAccount(){ const acc = S && (S.accounts||[]).find(x=>x.id===account);
 const topbar = (back, title='') => `<div class="topbar">${back?`<button onclick="${back}" aria-label="Back">← Back</button>`:'<span></span>'}<b>${title}</b><span class="row" style="gap:6px">${devOn()?`<button onclick="devSheet()" aria-label="Dev mode">🛠</button>`:''}<button onclick="settingsSheet()" aria-label="Settings">⚙</button></span></div>`;
 function renderHome(){
   const inGame = S.seat >= 0 && S.phase !== 'lobby';
-  $('#app').innerHTML = `${topbar('')}<div class="home">${ICON}<h1>Deck Builder</h1>
+  $('#app').innerHTML = `${topbar('')}<div class="home">${BRAND()}
     <p class="muted" style="margin:0 0 10px">${myAccount()?'Hi '+esc(myAccount().name)+'!':'A deck building game'}</p>
-    <button class="primary big" onclick="goPlay()">${inGame?'Continue game':'Play'}</button>
-    ${isOwner()?`<button class="big" onclick="goCreate()">Create</button>`:''}</div>`;
+    <button class="primary big" onclick="goPlay()">${inGame?'▶ Resume game':'Play'}</button>
+    ${isOwner()?`<button class="big sub" onclick="goCreate()">🎨 Card Studio<small>Create and edit your own cards</small></button>`:''}
+    <button class="big sub" onclick="view='calc';render()">🧮 Card calculator<small>For playing with the real cards: power each turn and final scores</small></button></div>`;
 }
-function goPlay(){ if (S.seat >= 0) { view='game'; return render(); } view = myAccount() ? 'library' : 'who'; render(); }
+function goPlay(){ if (S.seat >= 0) { view='game'; return render(); } view = myAccount() ? 'players' : 'who'; render(); }
+// Card calculator for playing with the physical cards: a power counter for your turn, and end-of-game scores.
+let CALC = (() => { try { return JSON.parse(ls('hdb-calc')) || null; } catch { return null; } })() || {};
+CALC = { tab: 'power', power: 0, adds: [], names: ['', ''], score: [{}, {}], who: 0, step: 0, ...CALC };
+const calcSave = () => { try { localStorage.setItem('hdb-calc', JSON.stringify(CALC)); } catch {} };
+// Final score: a step-by-step check of every card that changes VP, then the printed VP on everything else.
+const VP_GROUPS = [
+  ['heroes','vpHeroes','Worth 1 VP for each different Hero you own','How many different Heroes do you own?'],
+  ['villains','vpVillains','Worth 1 VP for each different Villain you own','How many different Villains do you own?'],
+  ['rings','vpRings','Worth 1 VP for each Power Ring you own (count this one too)',null],
+  ['per7','vpPer7','Worth 1 VP for every 7 cards you own','How many cards do you own in total?'],
+];
+function calcSteps(){
+  const all = Object.values(DEFS || {});
+  const steps = [{ k:'weak', q:'How many Weakness cards do you have?', note:'Each one is −1 VP.' }];
+  for (const [k, flag, note, follow] of VP_GROUPS) {
+    const cards = all.filter(c => c[flag]).map(c => c.name);
+    if (cards.length) steps.push({ k, q:`Do you have ${cards.length > 1 ? 'any of these' : 'this card'}? How many?`, cards, note, follow });
+  }
+  steps.push({ k:'printed', q:'Now add up the VP printed on all your other cards.', note:'Super-Villains, Heroes, Villains, Gear and so on. Leave out the cards above.', big:true });
+  return steps;
+}
+function calcTotal(i){
+  const a = CALC.score[i] || {}, n = k => Number(a[k]) || 0;
+  return -n('weak') + n('heroes') * n('heroesX') + n('villains') * n('villainsX') + n('rings') * n('rings') + n('per7') * Math.floor(n('per7X') / 7) + n('printed');
+}
+function calcLines(i){
+  const a = CALC.score[i] || {}, n = k => Number(a[k]) || 0, out = [];
+  if (n('weak')) out.push(`Weaknesses: −${n('weak')}`);
+  if (n('heroes')) out.push(`Different-Hero cards: ${n('heroes')} × ${n('heroesX')}`);
+  if (n('villains')) out.push(`Different-Villain cards: ${n('villains')} × ${n('villainsX')}`);
+  if (n('rings')) out.push(`Power Rings: ${n('rings')} × ${n('rings')}`);
+  if (n('per7')) out.push(`Every-7-cards: ${n('per7')} × ${Math.floor(n('per7X') / 7)}`);
+  out.push(`Printed VP: ${n('printed')}`);
+  return out;
+}
+
+function calcAdd(n){ CALC.power = Math.max(0, CALC.power + n); CALC.adds.push(n); CALC.adds = CALC.adds.slice(-30); calcSave(); buzz && buzz(15); renderCalc(); }
+function calcUndo(){ const n = CALC.adds.pop(); if (n != null) CALC.power = Math.max(0, CALC.power - n); calcSave(); renderCalc(); }
+function calcNewTurn(){ CALC.power = 0; CALC.adds = []; calcSave(); renderCalc(); }
+function calcStep(i, k, d){ const row = CALC.score[i]; row[k] = Math.max(0, (Number(row[k]) || 0) + d); calcSave(); renderCalc(); }
+function calcGo(d){ const n = calcSteps().length; let st = CALC.step + d, w = CALC.who; if (st >= n) { w++; st = 0; } if (st < 0) { if (w > 0) { w--; st = n - 1; } else st = 0; } CALC.who = w; CALC.step = st; calcSave(); renderCalc(); }
+function calcName(i, v){ CALC.names[i] = String(v).slice(0, 20); calcSave(); }
+function calcClear(){ if (!confirm('Clear both scores and start again?')) return; CALC.score = [{}, {}]; CALC.who = 0; CALC.step = 0; calcSave(); renderCalc(); }
+function renderCalc(){
+  const tab = CALC.tab, me = myAccount();
+  const names = [CALC.names[0] || (me ? me.name : 'Player 1'), CALC.names[1] || 'Player 2'];
+  const bub = 'min-width:44px;height:44px;border-radius:999px;font-size:20px;font-weight:800;padding:0 12px';
+  let body;
+  if (tab === 'power') {
+    body = `<div class="panel" style="text-align:center;padding:18px 12px"><div class="muted" style="font-size:13px">Power this turn</div>
+      <div style="font-family:'CardCond',system-ui,sans-serif;font-weight:800;font-size:92px;line-height:1;color:var(--accent)">${CALC.power}</div>
+      <div class="muted" style="font-size:13px;min-height:18px">${CALC.adds.slice(-12).map(n => (n > 0 ? '+' : '') + n).join('  ')}</div></div>
+      <p class="muted" style="margin:0;font-size:13px;text-align:center">Tap the power on each card as you play it.</p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">${[1,2,3,4,5,6].map(n => `<button class="primary" style="${bub};height:64px;font-size:26px" onclick="calcAdd(${n})">+${n}</button>`).join('')}</div>
+      <div class="seg"><button onclick="calcAdd(-1)">−1</button><button onclick="calcUndo()">↶ Undo</button><button onclick="calcNewTurn()">New turn</button></div>`;
+  } else {
+    const steps = calcSteps(), t = [calcTotal(0), calcTotal(1)];
+    const stepper = (i, k, label, big) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%">${label ? `<span style="text-align:left;flex:1">${label}</span>` : ''}
+      ${big ? `<button style="${bub}" onclick="calcStep(${i},'${k}',-5)">−5</button>` : ''}<button style="${bub}" onclick="calcStep(${i},'${k}',-1)">−</button><b style="font-family:'CardCond',system-ui,sans-serif;font-size:40px;min-width:54px;text-align:center">${Number(CALC.score[i][k]) || 0}</b><button class="primary" style="${bub}" onclick="calcStep(${i},'${k}',1)">+</button>${big ? `<button class="primary" style="${bub}" onclick="calcStep(${i},'${k}',5)">+5</button>` : ''}</div>`;
+    if (CALC.who < 2) {
+      const i = CALC.who, st = steps[Math.min(CALC.step, steps.length - 1)], a = CALC.score[i];
+      body = `<input value="${esc(CALC.names[i] || '')}" placeholder="${esc(names[i])}" oninput="calcName(${i},this.value)" style="text-align:center;font-weight:700">
+        <p class="muted" style="margin:0;text-align:center;font-size:13px">${esc(names[i])} · question ${CALC.step + 1} of ${steps.length}</p>
+        <div class="panel" style="display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center;padding:16px 12px">
+          <b style="font-size:19px">${st.q}</b>
+          ${st.cards ? `<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">${st.cards.map(n => `<span style="padding:5px 10px;border-radius:999px;background:var(--panel2);border:2px solid #000;font-size:13px">${esc(n)}</span>`).join('')}</div>` : ''}
+          <span class="muted" style="font-size:13px">${st.note}</span>
+          ${stepper(i, st.k, st.cards ? 'Copies you have' : '', st.big)}
+          ${st.follow && (Number(a[st.k]) || 0) > 0 ? `<b style="font-size:16px;margin-top:6px">${st.follow}</b>${stepper(i, st.k + 'X', '', st.k === 'per7')}` : ''}
+        </div>
+        <div class="seg"><button onclick="calcGo(-1)" ${i === 0 && CALC.step === 0 ? 'disabled' : ''}>← Back</button><button class="primary" onclick="calcGo(1)">${CALC.step === steps.length - 1 ? (i === 0 ? `Next: ${esc(names[1])} →` : 'See scores →') : 'Next →'}</button></div>
+        <p class="muted" style="margin:0;text-align:center;font-size:13px">${esc(names[i])} so far: <b>${t[i]} VP</b></p>`;
+    } else {
+      const lead = t[0] === t[1] ? "It's a tie! Whoever defeated more Super-Villains wins." : `${esc(names[t[0] > t[1] ? 0 : 1])} wins by ${Math.abs(t[0] - t[1])}!`;
+      body = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center">${[0,1].map(i => `<div class="panel" style="padding:10px;${t[i] > t[1-i] ? 'background:var(--accent);color:#000' : ''}"><div style="font-size:14px;font-weight:700">${esc(names[i])}</div><div style="font-family:'CardCond',system-ui,sans-serif;font-weight:800;font-size:52px;line-height:1">${t[i]}</div><div style="font-size:12px">VP</div><div style="font-size:12px;margin-top:6px;opacity:.85">${calcLines(i).map(esc).join('<br>')}</div></div>`).join('')}</div>
+        <p style="margin:0;text-align:center;font-weight:800;font-size:20px">${lead}</p>
+        <div class="seg"><button onclick="CALC.who=0;CALC.step=0;calcSave();renderCalc()">✏ Check again</button><button onclick="calcClear()">New game</button></div>`;
+    }
+
+  }
+  $('#app').innerHTML = `${topbar('goHome()','Card calculator')}<div class="home" style="align-items:stretch">
+    <div class="seg"><button class="${tab==='power'?'primary':''}" onclick="CALC.tab='power';calcSave();renderCalc()">⚡ Turn power</button><button class="${tab==='score'?'primary':''}" onclick="CALC.tab='score';calcSave();renderCalc()">🏆 Final score</button></div>
+    ${body}</div>`;
+}
+// Player selection: its own screen, before the games.
+function renderPlayers(){
+  const pick = solo => `soloPick=${solo};view='library';render()`;
+  $('#app').innerHTML = `${topbar('goHome()','Player selection')}<div class="home" style="align-items:stretch">
+    <h2 style="margin:6px 0 0;text-align:center">How many players?</h2>
+    <button class="big sub ${soloPick?'primary':''}" onclick="${pick(true)}"><span class="gbtn"><span style="font-size:38px">🙋</span><span>1 Player<small>You against the computer</small></span></span></button>
+    <button class="big sub ${soloPick?'':'primary'}" onclick="${pick(false)}"><span class="gbtn"><span style="font-size:38px">🤜🤛</span><span>2 Players<small>You and a friend</small></span></span></button></div>`;
+}
 // Game library: games grouped in sections. More games can be added to LIBRARY later.
-const LIBRARY = [{ section: 'DC', games: [{ id: 'apes', name: 'Apes Together Strong', sub: 'Heroes Unite', players: [1, 2], ready: true, icon: () => APE }] }];
+const LIBRARY = [{ section: 'Based on DC Deck Builder', games: [{ id: 'apes', name: 'Apes Together Strong', sub: 'Heroes Unite', players: [1, 2], ready: true, icon: () => APE }] }];
 function renderLibrary(){
-  $('#app').innerHTML = `${topbar('goHome()','Games')}<div class="home" style="align-items:stretch">
-    <div class="seg"><button class="${soloPick?'primary':''}" onclick="soloPick=true;renderLibrary()">1 Player</button><button class="${soloPick?'':'primary'}" onclick="soloPick=false;renderLibrary()">2 Players</button></div>
-    <p class="muted" style="margin:0;font-size:13px;text-align:center">Showing games for ${soloPick?'1 player':'2 players'}.</p>
-    ${LIBRARY.map(sec=>{const gs=sec.games.filter(g=>g.players.includes(soloPick?1:2));return gs.length?`<h2 style="margin:6px 0 0">${esc(sec.section)}</h2>${gs.map(g=>`<button class="big sub ${g.ready?'primary':''}" ${g.ready?'':'disabled'} onclick="view='mode';render()"><span class="gbtn">${g.icon?g.icon():''}<span>${esc(g.name)}<small>${esc(g.sub)}</small></span></span></button>`).join('')}`:''}).join('')}
-    <p class="muted" style="margin:6px 0 0;font-size:13px">More games can be added here later.</p>
-    ${isOwner()?`<button class="big sub" onclick="inviteSheet()">📱 Connect<small>Show a QR code so a friend on your wifi can join</small></button>`:''}</div>`;
+  $('#app').innerHTML = `${topbar("view='players';render()",'Games')}<div class="home" style="align-items:stretch">
+    <p class="muted" style="margin:0;font-size:13px;text-align:center">Games for ${soloPick?'1 player':'2 players'}. <a href="#" onclick="view='players';render();return false" style="color:var(--accent)">Change</a></p>
+    ${LIBRARY.map(sec=>{const gs=sec.games.filter(g=>g.players.includes(soloPick?1:2));return gs.length?`<h2 style="margin:6px 0 0">${esc(sec.section)}</h2>${gs.map(g=>`<button class="big sub ${g.ready?'primary':''}" onclick="${g.ready?`view='mode';render()`:`underDev('${esc(g.name)}')`}"><span class="gbtn">${g.icon?g.icon():''}<span>${esc(g.name)}<small>${esc(g.sub)}</small></span></span></button>`).join('')}`:''}).join('')}
+    <button class="big sub" onclick="underDev('More games')">➕ More games<small>🚧 Under development</small></button>
+    ${isOwner()?`<button class="big sub" onclick="inviteSheet()">📶 Wifi invite<small>Show a QR code so a friend on your wifi can join</small></button>`:''}</div>`;
 }
 const isOwner = () => { const a = myAccount(); return !!(a && a.id === 'neesh'); };
 function goCreate(){ location.href='/maker'; }
@@ -391,16 +559,24 @@ const packCount = c => c.placeholder ? 0 : (c.count === undefined ? 1 : c.count)
 const mainDeck = c => !['Starter','Weakness','Boss'].includes(c.type) && !['jab','slip-up','haymaker','wound'].includes(c.id);
 function modeTotal(custom){ return countable().filter(mainDeck).reduce((t,c)=>t+(custom && S.counts && S.counts[c.id]!==undefined ? S.counts[c.id] : packCount(c)),0); }
 // The game's page: pick players and a mode on one screen, and see every card in the game.
+// All the cards in the game, grouped by type (opened with See cards on the game page).
+function cardGrid(){
+  const groups = [['Heroes',c=>c.type==='Hero'],['Villains',c=>c.type==='Villain'],['Super Powers',c=>c.type==='Power'],['Equipment',c=>c.type==='Gear'],['Locations',c=>c.type==='Place'],['Super-Villains',c=>c.type==='Boss'],['Starting cards and piles',c=>['Starter','Weakness'].includes(c.type)||['jab','slip-up','haymaker','wound'].includes(c.id)],['Characters',c=>c.type==='Character']];
+  const all = Object.values(DEFS).filter(c=>!c.deleted && !c.placeholder);
+  const seen = new Set();
+  const grid = groups.map(([t,f])=>{ const l=all.filter(c=>!seen.has(c.id)&&f(c)); l.forEach(c=>seen.add(c.id)); return l.length?`<h2 style="margin:10px 0 6px">${t} <span class="muted" style="font-size:13px">(${l.length})</span></h2><div class="allcards">${l.map(c=>`<div class="cw">${cardHTML(c.id,{attrs:`onclick="openSheetCard('${c.id}')"`})}${c.type==='Character'?'':`<span class="n">×${packCount(c)}</span>`}</div>`).join('')}</div>`:''; }).join('');
+  return { grid, count: all.length };
+}
+function renderCards(){
+  const { grid, count } = cardGrid();
+  $('#app').innerHTML = `${topbar("view='mode';render()",'All the cards')}<div class="home"><div style="width:100%"><p class="muted" style="margin:0;font-size:13px;text-align:center">${count} cards in Apes Together Strong. Tap a card to read it. ×N is how many are in a standard game.</p>${grid}</div></div>`;
+}
 function renderMode(){
   const a=myAccount();
   if (!S.players.length || S.solo) {} // fresh setup
   const friendWaiting = S.players.length && !S.solo && S.phase === 'lobby' && S.seat < 0;
   const m = (title, sub, args, primary) => `<button class="big sub ${primary?'primary':''}" onclick='joinGame(${soloPick}, ${JSON.stringify(args)})'>${title}<small>${sub}</small></button>`;
   const std = modeTotal(false), cus = modeTotal(true);
-  const groups = [['Heroes',c=>c.type==='Hero'],['Villains',c=>c.type==='Villain'],['Super Powers',c=>c.type==='Power'],['Equipment',c=>c.type==='Gear'],['Locations',c=>c.type==='Place'],['Super-Villains',c=>c.type==='Boss'],['Starting cards and piles',c=>['Starter','Weakness'].includes(c.type)||['jab','slip-up','haymaker','wound'].includes(c.id)],['Characters',c=>c.type==='Character']];
-  const all = Object.values(DEFS).filter(c=>!c.deleted && !c.placeholder);
-  const seen = new Set();
-  const grid = groups.map(([t,f])=>{ const l=all.filter(c=>!seen.has(c.id)&&f(c)); l.forEach(c=>seen.add(c.id)); return l.length?`<h2 style="margin:10px 0 6px">${t} <span class="muted" style="font-size:13px">(${l.length})</span></h2><div class="allcards">${l.map(c=>`<div class="cw">${cardHTML(c.id,{attrs:`onclick="openSheetCard('${c.id}')"`})}${c.type==='Character'?'':`<span class="n">×${packCount(c)}</span>`}</div>`).join('')}</div>`:''; }).join('');
   $('#app').innerHTML = `${topbar("view='library';render()",'')}<div class="home">
     ${APE}<h1 style="margin:4px 0 0;text-align:center">Apes Together Strong</h1><p style="margin:0;color:var(--accent);font-weight:800">Heroes Unite</p>
     <p class="muted" style="margin:0">Playing as <b>${esc(a?a.name:'?')}</b></p>
@@ -416,7 +592,7 @@ function renderMode(){
       <div class="row spread"><span>Agent, Classic and Standard</span><b>${std} cards</b></div>
       <div class="row spread"><span>Custom (your numbers)</span><b>${cus} cards</b></div>
       <p class="muted" style="margin:6px 0 0;font-size:13px">Main deck only. Every player also starts with 10 cards, plus the Kick and Weakness piles and the Super-Villains.</p></div>
-    <div style="width:100%"><h2 style="margin:4px 0 0">All the cards</h2><p class="muted" style="margin:0;font-size:13px">Tap a card to read it. ×N is how many are in a standard game.</p>${grid}</div>
+    <button class="big sub" onclick="view='cards';render();scrollTo(0,0)">🃏 See cards<small>Every card in Apes Together Strong</small></button>
   </div>`;
 }
 async function joinGame(solo, opts={}){
@@ -424,6 +600,14 @@ async function joinGame(solo, opts={}){
 }
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
+  {v:'2026-11-28-17', items:['Anything not ready yet shows an Under development message']},
+  {v:'2026-11-28-16', items:['See what the other player or computer does: each card they play, buy or defeat pops up','Your hand stays face down until you tap it, then fans out like the logo','"Your turn!" pops up when it is your go','The computer plays a little slower so you can follow it']},
+  {v:'2026-11-28-15', items:['Clearer button names: Card Studio, Host game, Join game, Pass & Play, Resume game, Leave game','Cards are a little taller, with a grey box behind what each card does','Card Studio works in the phone version, with an Upload a card image button and your photos','Make any Apes Together Strong card from the picker at the top of Card Studio','Villains left and cards left show as two small circles']},
+  {v:'2026-11-28-14', items:['Game page: the card list now opens with a See cards button']},
+  {v:'2026-11-28-13', items:['Card calculator for the real cards: count your power each turn and add up final scores']},
+  {v:'2026-11-28-12', items:['Apes Together Strong has its own app icon: open it at /apes and Add to Home screen']},
+  {v:'2026-11-28-11', items:['Player selection is its own screen now, then you pick a game','New blocky look for the Deck Builder title']},
+  {v:'2026-11-28-10', items:['Who goes first? A spinning picker chooses at random when a game starts, the same on both phones']},
   {v:'2026-11-28-9', items:['Phone version: the whole game runs on your phone, no laptop needed, works offline','Host a game / Join a friend\'s phone: connect two phones by scanning QR codes, over a hotspot or wifi','Pass the phone: two players on one phone, with a cover screen between turns']},
   {v:'2026-11-28-8', items:['New card art, gunmetal card frames and card back, tap a card to flip it','Create: card editor with templates, edit and copy','Rebuild any game card by picking its effects (85 effects that work in games)','Hero creator: colours, patterns, emblems, cape, mask and skin tone']},
   {v:'2026-11-28-7', items:['Create shows only on Neyshan\'s phone, with all uploaded photos','Connect button on the Games page shows the join QR code']},
@@ -481,7 +665,7 @@ async function boot(){
 // ---------- login ----------
 function showLogin(msg){
   $('#app').innerHTML = `<div class="center">
-    <h1>Deck Builder</h1>
+    <h1 class="brand">Deck Builder</h1>
     <p class="muted">Enter the PIN shown on the host computer.</p>
     <input id="pin" inputmode="numeric" maxlength="8" placeholder="PIN" autofocus>
     <button class="primary" onclick="login()">Enter</button>
@@ -530,6 +714,45 @@ function cardHTML(id, opts={}){
 // ---------- sheet (tap a card for details + actions) ----------
 function openSheet(html){ const s=$('#sheet'); s.innerHTML=html; s.classList.add('open'); }
 function closeSheet(){ $('#sheet').classList.remove('open'); }
+// Your hand: face down until you tap it, then fanned out and overlapping like the logo. Tap a card to read it and play it.
+function openHand(){
+  if (!S || !S.hand || !S.hand.length) return;
+  const n = S.hand.length, spread = Math.min(8, 36 / Math.max(1, n - 1)), w = Math.min(52, 210 / Math.max(1, n - 1));
+  const d = document.createElement('div'); d.id = 'handfan';
+  d.innerHTML = `<div class="fanwrap">${S.hand.map((c, i) => { const k = i - (n - 1) / 2; return `<div class="fancard" style="--r:${k * spread}deg;--x:${k * w}px;--y:${Math.abs(k) * Math.abs(k) * 3}px;--d:${i * 45}ms;z-index:${i + 1}" onclick="event.stopPropagation();closeHand();cardSheet('hand','${c.uid}','${esc(c.id)}')">${cardHTML(c.id, {})}</div>`; }).join('')}</div>
+    <p class="fanhint">${S.turn === S.seat ? 'Tap a card to see it and play it' : 'Tap a card to read it'}</p>
+    <div class="fanbtns">${S.turn === S.seat ? `<button onclick="closeHand();act('playAll')">Play all</button>` : ''}<button class="primary" onclick="closeHand()">Hide cards</button></div>`;
+  d.onclick = e => { if (e.target === d) closeHand(); };
+  const old = document.getElementById('handfan'); if (old) old.remove();
+  document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('open'));
+}
+function closeHand(){ const d = document.getElementById('handfan'); if (d) d.remove(); }
+// What the other player (or the computer) just did: their card pops up in the middle of the screen for a moment.
+const ACTQ = []; let actBusy = false;
+function showActions(prev, v){
+  if (!prev || !prev.log || v.phase !== 'playing' || v.seat < 0 || v.logN == null || prev.logN == null) return;
+  const fresh = Math.min(v.logN - prev.logN, (v.log || []).length); if (fresh <= 0) return;
+  const op = v.players[1 - v.seat]; if (!op) return;
+  const byName = {}; for (const c of Object.values(DEFS)) byName[c.name] = c.id;
+  for (const line of v.log.slice(-fresh)) {
+    if (!line.startsWith(op.name + ' ')) continue;
+    const m = line.slice(op.name.length + 1).match(/^(plays|buys|DEFEATS|destroys|gains|borrows) (.+?)(?: again| from| into| and| \(|!|\.|$)/);
+    const id = m && byName[m[2]];
+    if (id) ACTQ.push({ id, text: `${op.name} ${m[1] === 'DEFEATS' ? 'defeats' : m[1]} ${m[2]}`, kind: m[1].toLowerCase() });
+  }
+  while (ACTQ.length > 6) ACTQ.shift();
+  if (prev.turn !== v.turn && v.turn === v.seat) ACTQ.push({ id: null, text: 'Your turn!', kind: 'turn' });
+  nextAction();
+}
+function nextAction(){
+  if (actBusy || !ACTQ.length || document.hidden) return;
+  actBusy = true; const a = ACTQ.shift();
+  const d = document.createElement('div'); d.className = 'actpop ' + a.kind;
+  d.innerHTML = `${a.id ? `<div class="actcard">${cardHTML(a.id, {})}</div>` : ''}<div class="actlabel">${esc(a.text)}</div>`;
+  document.body.appendChild(d);
+  setTimeout(() => d.classList.add('out'), ACTQ.length ? 750 : 1100);
+  setTimeout(() => { d.remove(); actBusy = false; nextAction(); }, ACTQ.length ? 1000 : 1400);
+}
 function cardSheet(where, uid, id){
   const c = d(id), myTurn = S.turn === S.seat;
   const btns = [];
@@ -607,6 +830,26 @@ function recordGame(v){
   try { localStorage.setItem('hdb-stats', JSON.stringify(st)); } catch {}
   beep(won?'win':'lose'); buzz(won?[60,40,60,40,120]:200);
 }
+// Who goes first: a spinning picker between the two players, shown once per game on each phone.
+function firstReveal(v){
+  if (v.phase !== 'playing' || v.turnNumber !== 1 || !v.gameId || v.seat < 0 || ls('hdb-revealed') === v.gameId) return;
+  try { localStorage.setItem('hdb-revealed', v.gameId); } catch {}
+  const names = v.players.map(p => p.bot ? (p.name || 'Computer') : p.name);
+  const win = v.turn, d = document.createElement('div'); d.id = 'firstpick';
+  d.style.cssText = 'position:fixed;inset:0;z-index:120;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center';
+  const face = p => p.bot ? '<div style="font-size:48px;line-height:72px">🤖</div>' : (typeof dogAvatar === 'function' && p.account ? dogAvatar(p.account) : '<div style="font-size:48px;line-height:72px">🙂</div>');
+  d.innerHTML = `<style>#firstpick .fp .avatar{width:72px;height:72px;display:block}#firstpick .fp svg{width:100%;height:100%;display:block}</style><h2 style="margin:0">Who goes first?</h2><div style="display:flex;gap:14px;width:min(92vw,420px)">${v.players.map((p, i) => `<div class="fp" style="flex:1;padding:14px 8px;border-radius:22px;border:3px solid #000;background:var(--panel2);box-shadow:4px 4px 0 #000;transition:transform .12s,background .12s;display:flex;flex-direction:column;align-items:center;gap:8px"><div style="width:72px;height:72px;border-radius:50%;overflow:hidden">${face(p)}</div><b style="font-size:18px">${esc(names[i])}</b></div>`).join('')}</div><p class="muted" id="fpmsg" style="margin:0;min-height:28px;font-size:20px">🎲</p>`;
+  document.body.appendChild(d);
+  const boxes = [...d.querySelectorAll('.fp')];
+  const show = i => boxes.forEach((b, k) => { b.style.background = k === i ? 'var(--accent)' : 'var(--panel2)'; b.style.color = k === i ? '#000' : ''; b.style.transform = k === i ? 'scale(1.08)' : 'scale(.96)'; });
+  // Spin: fast then slower, landing on the player the game picked.
+  const steps = 14 + ((14 + win) % 2 === 0 ? 0 : 1); let i = 0, delay = 70;
+  const tick = () => { show(i % 2); beep && beep('buy'); if (i >= steps) return land(); i++; delay *= 1.13; setTimeout(tick, delay); };
+  const land = () => { show(win); buzz && buzz(60); const m = d.querySelector('#fpmsg'); m.innerHTML = `<b style="color:var(--accent);font-size:24px">${esc(names[win])} goes first!</b>`; boxes[win].animate([{ transform: 'scale(1.08)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1.08)' }], { duration: 450 });
+    setTimeout(() => d.remove(), 1700); };
+  d.onclick = () => { if (i >= steps) d.remove(); };
+  tick();
+}
 function onUpdate(prev, v){
   if (!prev || v.seat < 0) return;
   if (prev.phase !== 'over' && v.phase === 'over') return recordGame(v);
@@ -649,7 +892,7 @@ function settingsSheet(){
     <h2>More</h2>
     <button onclick="closeSheet();rulesSheet()">How to play</button>
     ${isOwner()?`<button onclick="goCreate()">Card maker (Create)</button>`:''}
-    ${inGame?`<button onclick="if(confirm('End this game and go back to the lobby?')){closeSheet();act('toLobby')}">Quit game, back to lobby</button>`:''}
+    ${inGame?`<button onclick="if(confirm('End this game and go back to the lobby?')){closeSheet();act('toLobby')}">🚪 Leave game</button>`:''}
     <button class="danger" onclick="if(confirm('Remove all players and reset everything?')){closeSheet();act('clearSeats');view='home';}">Clear seats</button></div>`);
 }
 function rulesSheet(){
@@ -672,6 +915,9 @@ function render(){
   if (view === 'home') return renderHome();
   if (view === 'who') return renderWho();
   if (view === 'mode') return renderMode();
+  if (view === 'calc') return renderCalc();
+  if (view === 'cards') return renderCards();
+  if (view === 'players') return renderPlayers();
   if (view === 'library') return renderLibrary();
   if (!myAccount() && S.seat < 0) return renderWho();
   if (S.seat < 0 && S.phase === 'lobby') return renderMode();
@@ -781,9 +1027,8 @@ function renderGame(){
     <h2>Super-Villain & piles</h2>
     <div class="scroll">
       ${S.bossHidden?`<div class="card sm back"><span>Face down until the end of the turn</span></div>`:''}${S.boss?cardHTML(S.boss.id,{size:'sm',cls:can(d(S.boss.id).cost)?'afford':'',attrs:tap('boss',S.boss.uid,S.boss.id)}):''}
-      <div class="back"><span>${S.bossesLeft} Super-Villain${S.bossesLeft===1?'':'s'} left</span></div>
+      <div class="counters"><div class="ctr vil" title="Super-Villains left"><b>${S.bossesLeft}</b><small>Villains<br>left</small></div><div class="ctr" title="Cards left in the main deck"><b>${S.mainLeft}</b><small>Cards<br>left</small></div></div>
       ${S.kickLeft>0?cardHTML('haymaker',{size:'sm',cls:can(kick.cost)?'afford':'',attrs:tap('kick','','haymaker')}):''}
-      <div class="back"><span>Main deck ${S.mainLeft}</span></div>
       <div class="pile">${S.kickLeft} Kicks<br>${S.woundsLeft} Weakness</div>
     </div>
 
@@ -801,7 +1046,7 @@ function renderGame(){
     ${me.ongoing && me.ongoing.length?`<h2>In front of you (every turn)</h2><div class="scroll">${me.ongoing.map(c=>cardHTML(c.id,{size:'sm',attrs:tap('view',c.uid,c.id)})).join('')}</div>`:''}
     ${me.played.length?`<h2>You played</h2><div class="scroll">${me.played.map(c=>cardHTML(c.id,{size:'sm',attrs:tap('view',c.uid,c.id)})).join('')}</div>`:''}
     <h2>Your hand (${S.hand.length})</h2>
-    <div class="scroll">${S.hand.map(c=>cardHTML(c.id,{attrs:tap('hand',c.uid,c.id)})).join('')||'<span class="muted">No cards in hand</span>'}</div>
+    ${S.hand.length ? `<button class="handstack" onclick="openHand()" aria-label="Show my hand">${S.hand.slice(0,7).map((c,i,a)=>`<span class="hs" style="--r:${(i-(a.length-1)/2)*9}deg;--x:${(i-(a.length-1)/2)*18}px"></span>`).join('')}<b>Tap to see your ${S.hand.length} card${S.hand.length>1?'s':''}</b></button>` : '<span class="muted">No cards in hand</span>'}
 
     <h2>What happened</h2>
     <div class="panel log">${S.log.slice().reverse().map(l=>`<div>${esc(l)}</div>`).join('')}</div>

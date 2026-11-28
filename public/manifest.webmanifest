@@ -1,2 +1,3 @@
-{"name":"Deck Builder","short_name":"Deck Builder","start_url":"/","display":"standalone","background_color":"#000000","theme_color":"#000000",
- "icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{"id":"/","name":"Deck Builder","short_name":"Deck Builder","start_url":"/","display":"standalone","background_color":"#000000","theme_color":"#000000",
+ "icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}],
+ "shortcuts":[{"name":"Apes Together Strong","url":"/apes","icons":[{"src":"/apes-icon.svg","sizes":"any","type":"image/svg+xml"}]}]}
