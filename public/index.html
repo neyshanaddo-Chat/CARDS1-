@@ -224,7 +224,7 @@ function rulesSheet(){
   openSheet(`<div class="panel" style="width:min(92vw,520px);max-height:85vh;overflow:auto;font-size:15px">
   <b>How to play</b>
   <p>You each start with 10 cards: 7 Punches (+1 power) and 3 Vulnerabilities (do nothing). Draw 5.</p>
-  <p><b>On your turn:</b> play cards from your hand to gain power. Spend power to buy cards from the line-up of 5, buy a Haymaker, or defeat the Super-Villain. Bought cards go to your discard pile and get shuffled into your deck later.</p>
+  <p><b>On your turn:</b> play cards from your hand to gain power. Spend power to buy cards from the line-up of 5, buy a Kick, or defeat the Super-Villain. Bought cards go to your discard pile and get shuffled into your deck later.</p>
   <p><b>End turn:</b> everything you played and anything left in hand goes to your discard pile, then you draw 5. Empty line-up slots refill.</p>
   <p><b>Attacks</b> give your opponent a Weakness (-1 point) unless they have a Defense card in hand. Some Super-Villains attack both of you when they first appear.</p>
   <p><b>Remove</b> effects let you throw a weak card (like a Vulnerability or Weakness) out of your deck for good.</p>
@@ -253,8 +253,13 @@ function renderLobby(){
     ${!seated && !full ? `<input id="name" maxlength="20" placeholder="Your name" value="${esc(localStorage.getItem('hdb-name')||'')}"><button class="primary" onclick="join()">Take a seat</button>`:''}
     ${!seated && full ? `<p class="muted">Both seats are taken. If that's wrong, open ☰ and choose Clear seats.</p>`:''}
     ${seated ? `<div class="panel">
-        <label class="row"><input type="checkbox" style="width:auto" ${S.usePlaceholders?'checked':''} onchange="act('settings',{usePlaceholders:this.checked})"> Include placeholder cards</label>
-        <p class="muted" style="margin:6px 0 10px;font-size:13px">Turn this off to play with only the cards you made in the Card maker (placeholders fill in if you have fewer than 15).</p>
+        <h2 style="margin-top:0">Card counts</h2>
+        <div class="row" style="gap:6px;margin-bottom:8px">
+          <button class="${S.deckMode!=='custom'?'primary':''}" style="flex:1" onclick="act('settings',{deckMode:'pack'})">Pack counts</button>
+          <button class="${S.deckMode==='custom'?'primary':''}" style="flex:1" onclick="act('settings',{deckMode:'custom'})">Custom counts</button>
+        </div>
+        <p class="muted" style="margin:0 0 8px;font-size:13px">${S.deckMode==='custom'?'You choose how many of each card go in the game.':'Every card comes in the same numbers as your real pack.'} Main deck: <b>${deckTotal()}</b> cards.</p>
+        <button style="width:100%;margin-bottom:10px" onclick="countsSheet()">${S.deckMode==='custom'?'Change card counts':'See card counts'}</button>
         <label>Number of bosses <select onchange="act('settings',{bossCount:+this.value})">${[3,4,5,6,7,8].map(n=>`<option ${n===S.bossCount?'selected':''}>${n}</option>`).join('')}</select></label>
       </div>
       <div class="panel">
@@ -267,6 +272,30 @@ function renderLobby(){
     <button onclick="location.href='/maker'">Card maker: add your own cards</button>
   </div>`;
 }
+const countable = () => Object.values(DEFS).filter(c=>!c.deleted && c.type!=='Character');
+function countOf(c){ if (S.deckMode==='custom' && S.counts && S.counts[c.id]!==undefined) return S.counts[c.id]; return c.placeholder?0:(c.count===undefined?1:c.count); }
+function deckTotal(){ return countable().filter(c=>!['Starter','Weakness','Boss'].includes(c.type) && !['jab','slip-up','haymaker','wound'].includes(c.id)).reduce((s,c)=>s+countOf(c),0); }
+function countsSheet(){
+  const custom = S.deckMode==='custom';
+  const groups = [['Starting decks and piles', c=>['jab','slip-up','haymaker','wound'].includes(c.id)],
+    ['Main deck: Heroes', c=>c.type==='Hero'&&!c.placeholder],['Main deck: Villains', c=>c.type==='Villain'&&!c.placeholder],
+    ['Main deck: Super Powers', c=>c.type==='Power'&&c.id!=='haymaker'&&!c.placeholder],['Main deck: Equipment', c=>c.type==='Gear'&&!c.placeholder],['Main deck: Locations', c=>c.type==='Place'&&!c.placeholder],
+    ['Super-Villains', c=>c.type==='Boss'],['Placeholder cards (not in your pack)', c=>c.placeholder]];
+  const row = c => `<div class="row spread" style="padding:6px 0;border-bottom:1px solid #2e2a40;gap:8px">
+      <span style="min-width:0;flex:1"><a href="#" style="color:var(--text)" onclick="event.preventDefault();openSheetCard('${c.id}')">${esc(c.name)}</a> <span class="muted" style="font-size:12px">${c.countNote?esc(c.countNote):''}${c.cost?' · cost '+c.cost:''}</span></span>
+      ${custom?`<span class="row" style="gap:4px"><button style="padding:6px 12px" onclick="setCount('${c.id}',-1)">−</button><b style="min-width:1.6em;text-align:center">${countOf(c)}</b><button style="padding:6px 12px" onclick="setCount('${c.id}',1)">+</button></span>`:`<b>×${countOf(c)}</b>`}</div>`;
+  openSheet(`<div class="panel" style="width:min(94vw,560px);max-height:88vh;overflow:auto">
+    <div class="row spread"><b>${custom?'Custom card counts':'Card counts in your pack'}</b><button onclick="closeSheet()">Done</button></div>
+    <p class="muted" style="font-size:13px">Main deck: ${deckTotal()} cards. ${custom?'Tap − and + to change. A game uses up to the chosen number of Super-Villains.':'Switch to Custom counts in the lobby to change these.'}</p>
+    ${groups.map(([t,f])=>{const l=countable().filter(f);return l.length?`<h2>${t}</h2>${l.map(row).join('')}`:''}).join('')}
+    ${custom?`<button style="width:100%;margin-top:12px" onclick="act('settings',{resetCounts:true}).then(()=>setTimeout(countsSheet,200))">Reset to pack counts</button>`:''}
+  </div>`);
+}
+function setCount(id, delta){
+  const c = DEFS[id]; const n = Math.max(0, countOf(c) + delta);
+  act('settings',{count:{id,n}}).then(()=>setTimeout(countsSheet,150));
+}
+function openSheetCard(id){ openSheet(cardHTML(id,{size:'big'})+`<div class="actions"><button onclick="countsSheet()">Back to counts</button></div>`); }
 const chars = () => Object.values(DEFS).filter(c=>c.type==='Character');
 function pickChar(id){
   const c=d(id), other=S.players.find((p,i)=>i!==S.seat&&p.character===id);
@@ -310,7 +339,7 @@ function renderGame(){
       <div class="back"><span>${S.bossesLeft} Super-Villain${S.bossesLeft===1?'':'s'} left</span></div>
       ${S.kickLeft>0?cardHTML('haymaker',{size:'sm',cls:can(kick.cost)?'afford':'',attrs:tap('kick','','haymaker')}):''}
       <div class="back"><span>Main deck ${S.mainLeft}</span></div>
-      <div class="pile">${S.kickLeft} Haymakers<br>${S.woundsLeft} Weakness</div>
+      <div class="pile">${S.kickLeft} Kicks<br>${S.woundsLeft} Weakness</div>
     </div>
 
     <h2>Line-up</h2>
@@ -382,9 +411,20 @@ function offerSheet(){
     body = `<div class="grid" style="justify-content:center">${g.map(c=>cardHTML(c.id,{size:'sm'})).join('')||'<span class="muted">No Equipment in the line-up.</span>'}</div>
       <div class="actions" style="width:100%">${g.length?`<button class="primary" ${ans('yes')}>Take ${g.length} Equipment card${g.length>1?'s':''}</button>`:''}${instead}</div>`;
   }
-  if (o.kind==='discardToTop') body = pick(S.discard||[], 'Tap a card to put on top of your deck.') + `<div class="actions" style="width:100%"><button ${ans('skip')}>Skip</button></div>`;
+  if (o.kind==='destroyForPower') body = pick(S.hand, `Tap a card in your hand to destroy it for +${o.yes} power.`) + `<div class="actions" style="width:100%"><button ${ans('none')}>Keep my cards, take +${o.no} power</button></div>`;
+  if (o.kind==='peekOwnTop') body = `<div class="grid" style="justify-content:center">${cardHTML(o.card.id)}</div><div class="muted" style="text-align:center">The top card of your deck.</div>
+    <div class="actions" style="width:100%"><button class="danger" ${ans('destroy')}>Destroy it</button><button class="primary" ${ans('discard')}>Discard it</button></div>`;
+  if (o.kind==='borrowLineup') body = pick(S.lineup.filter(c=>['Hero','Villain'].includes(d(c.id).type)), 'Tap a Hero or Villain to borrow and play.') + `<div class="actions" style="width:100%"><button ${ans('none')}>Skip</button></div>`;
+  if (o.kind==='mainPeek2') {
+    window._sel = [];
+    body = `<div class="grid" style="justify-content:center">${o.cards.map(c=>cardHTML(c.id,{attrs:`data-uid="${c.uid}" onclick="toggleSel(this,2)"`})).join('')}</div>
+      <div class="muted" style="text-align:center">Tap the cards to add to the line-up. The rest go back on top of the main deck.</div>
+      <div class="actions" style="width:100%"><button class="primary" onclick="closeSheet();act('answer',{offer:'${o.id}',choice:(window._sel||[]).join(',')||'none'})">Done</button></div>`;
+  }
+  if (o.kind==='heroTopOrDraw') body = pick((S.discard||[]).filter(c=>d(c.id).type==='Hero'), 'Tap a Hero to put on top of your deck.') + `<div class="actions" style="width:100%"><button ${ans('draw')}>Draw a card instead</button></div>`;
+  if (o.kind==='discardToTop') body = pick((S.discard||[]).filter(c=>!o.filter||d(c.id).type===o.filter), 'Tap a card to put on top of your deck.') + `<div class="actions" style="width:100%"><button ${ans('skip')}>Skip</button></div>`;
   openSheet(`<div class="panel" style="width:min(94vw,640px);max-height:88vh;overflow:auto;display:flex;flex-direction:column;gap:12px"><b>${esc(o.source)}</b>${body}
-    ${o.kind!=='pickOne'&&o.kind!=='destroyHand'?'':'<button onclick="closeSheet()">Decide later</button>'}</div>`);
+    ${['pickOne','destroyHand','peekOwnTop'].includes(o.kind)?'<button onclick="closeSheet()">Decide later</button>':''}</div>`);
 }
 function boltSheet(){
   openSheet(cardHTML('bolt-herald',{size:'big'})+`<div class="actions"><div class="muted" style="text-align:center">Pay 4 power and take the top card of the main deck. Where should it go?</div>

@@ -29,7 +29,7 @@ Tip: in Chrome on your phone, tap ⋮ then **Add to Home screen** to get an icon
 
 - You each start with 10 cards: 7 **Punches** (+1 power) and 3 **Vulnerabilities** (do nothing). Draw 5.
 - On your turn, tap cards in your hand to play them (or **Play all**) and gain power.
-- Spend power to buy from the **line-up** of 5 cards, buy a **Haymaker** (always available), or **defeat the Super-Villain**. Bought cards go to your discard pile and get shuffled into your deck later.
+- Spend power to buy from the **line-up** of 5 cards, buy a **Kick** (always available), or **defeat the Super-Villain**. Bought cards go to your discard pile and get shuffled into your deck later.
 - **End turn:** played cards and your leftover hand go to your discard pile, and you draw 5. Empty line-up slots refill.
 - **Attack** cards give your opponent a **Weakness** (-1 point) unless they have a **Defense** card in hand. Super-Villains attack both players when they first appear.
 - **Remove** effects let you throw a weak card (Vulnerability, Wound) out of your deck for good.

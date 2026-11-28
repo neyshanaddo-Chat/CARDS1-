@@ -5,10 +5,11 @@
   "type": "Starter",
   "cost": 0,
   "vp": 0,
-  "count": 1,
+  "count": 7,
   "power": 1,
   "text": "Your basic hit.",
-  "image": "cards/art/punch.svg"
+  "image": "cards/art/punch.svg",
+  "countNote": "per player"
  },
  {
   "id": "slip-up",
@@ -16,19 +17,22 @@
   "type": "Starter",
   "cost": 0,
   "vp": 0,
-  "count": 1,
+  "count": 3,
   "text": "Does nothing. Remove it from your deck if you can.",
-  "image": "cards/art/vulnerability.svg"
+  "image": "cards/art/vulnerability.svg",
+  "countNote": "per player"
  },
  {
   "id": "haymaker",
-  "name": "Haymaker",
-  "type": "Starter",
+  "name": "Kick",
+  "type": "Power",
   "cost": 3,
   "vp": 1,
-  "count": 1,
+  "count": 16,
   "power": 2,
-  "text": "Always available to buy."
+  "text": "Always available to buy.",
+  "image": "cards/art/kick.svg",
+  "countNote": "Kick pile"
  },
  {
   "id": "wound",
@@ -36,9 +40,10 @@
   "type": "Weakness",
   "cost": 0,
   "vp": -1,
-  "count": 1,
+  "count": 20,
   "text": "Weakness cards reduce your score at the end of the game.",
-  "image": "cards/art/weakness.svg"
+  "image": "cards/art/weakness.svg",
+  "countNote": "Weakness pile"
  },
  {
   "id": "night-sparrow",
@@ -48,7 +53,8 @@
   "vp": 1,
   "count": 6,
   "power": 1,
-  "draw": 1
+  "draw": 1,
+  "placeholder": true
  },
  {
   "id": "captain-ember",
@@ -57,7 +63,8 @@
   "cost": 5,
   "vp": 2,
   "count": 4,
-  "power": 3
+  "power": 3,
+  "placeholder": true
  },
  {
   "id": "tidecaller",
@@ -66,7 +73,8 @@
   "cost": 4,
   "vp": 1,
   "count": 4,
-  "draw": 2
+  "draw": 2,
+  "placeholder": true
  },
  {
   "id": "iron-wren",
@@ -76,7 +84,8 @@
   "vp": 2,
   "count": 2,
   "power": 3,
-  "draw": 1
+  "draw": 1,
+  "placeholder": true
  },
  {
   "id": "quickstep",
@@ -85,7 +94,8 @@
   "cost": 2,
   "vp": 1,
   "count": 6,
-  "power": 1
+  "power": 1,
+  "placeholder": true
  },
  {
   "id": "lantern-monk",
@@ -95,7 +105,8 @@
   "vp": 3,
   "count": 2,
   "power": 2,
-  "draw": 2
+  "draw": 2,
+  "placeholder": true
  },
  {
   "id": "grinner",
@@ -105,7 +116,8 @@
   "vp": 1,
   "count": 6,
   "power": 1,
-  "attack": 1
+  "attack": 1,
+  "placeholder": true
  },
  {
   "id": "mister-mirror",
@@ -115,7 +127,8 @@
   "vp": 2,
   "count": 4,
   "power": 2,
-  "attack": 1
+  "attack": 1,
+  "placeholder": true
  },
  {
   "id": "rust-widow",
@@ -125,7 +138,8 @@
   "vp": 1,
   "count": 4,
   "power": 2,
-  "remove": 1
+  "remove": 1,
+  "placeholder": true
  },
  {
   "id": "blackjaw",
@@ -135,7 +149,8 @@
   "vp": 2,
   "count": 2,
   "power": 3,
-  "attack": 1
+  "attack": 1,
+  "placeholder": true
  },
  {
   "id": "static-twins",
@@ -144,7 +159,8 @@
   "cost": 2,
   "vp": 1,
   "count": 6,
-  "draw": 1
+  "draw": 1,
+  "placeholder": true
  },
  {
   "id": "thunder-fist",
@@ -153,7 +169,8 @@
   "cost": 4,
   "vp": 1,
   "count": 6,
-  "power": 3
+  "power": 3,
+  "placeholder": true
  },
  {
   "id": "updraft",
@@ -162,7 +179,8 @@
   "cost": 3,
   "vp": 1,
   "count": 6,
-  "power": 2
+  "power": 2,
+  "placeholder": true
  },
  {
   "id": "sharp-sight",
@@ -172,7 +190,8 @@
   "vp": 0,
   "count": 6,
   "draw": 1,
-  "remove": 1
+  "remove": 1,
+  "placeholder": true
  },
  {
   "id": "shockwave",
@@ -182,7 +201,8 @@
   "vp": 1,
   "count": 4,
   "power": 2,
-  "attack": 1
+  "attack": 1,
+  "placeholder": true
  },
  {
   "id": "titan-strength",
@@ -191,7 +211,8 @@
   "cost": 7,
   "vp": 2,
   "count": 2,
-  "power": 5
+  "power": 5,
+  "placeholder": true
  },
  {
   "id": "grapple-line",
@@ -200,7 +221,8 @@
   "cost": 2,
   "vp": 1,
   "count": 6,
-  "power": 1
+  "power": 1,
+  "placeholder": true
  },
  {
   "id": "force-shield",
@@ -210,7 +232,8 @@
   "vp": 1,
   "count": 6,
   "power": 1,
-  "defense": true
+  "defense": true,
+  "placeholder": true
  },
  {
   "id": "utility-pack",
@@ -220,7 +243,8 @@
   "vp": 1,
   "count": 4,
   "draw": 1,
-  "remove": 1
+  "remove": 1,
+  "placeholder": true
  },
  {
   "id": "phase-cloak",
@@ -231,7 +255,8 @@
   "count": 4,
   "power": 1,
   "draw": 1,
-  "defense": true
+  "defense": true,
+  "placeholder": true
  },
  {
   "id": "power-gauntlet",
@@ -240,7 +265,8 @@
   "cost": 6,
   "vp": 2,
   "count": 2,
-  "power": 4
+  "power": 4,
+  "placeholder": true
  },
  {
   "id": "sky-citadel",
@@ -250,7 +276,8 @@
   "vp": 1,
   "count": 2,
   "power": 2,
-  "draw": 1
+  "draw": 1,
+  "placeholder": true
  },
  {
   "id": "sunken-lab",
@@ -260,7 +287,8 @@
   "vp": 1,
   "count": 2,
   "draw": 1,
-  "remove": 1
+  "remove": 1,
+  "placeholder": true
  },
  {
   "id": "whirlwind",
@@ -285,6 +313,184 @@
   "heroToTop": true,
   "image": "cards/art/cinderhorn.svg",
   "text": "You may put a Hero from your discard pile on top of your deck."
+ },
+ {
+  "id": "swamp-brute",
+  "name": "Swamp Brute",
+  "type": "Villain",
+  "cost": 4,
+  "vp": 1,
+  "count": 2,
+  "text": "If you play or have played another Villain this turn, +1 more power.",
+  "image": "cards/art/swamp-brute.svg",
+  "power": 2,
+  "cond": {
+   "need": "Villain",
+   "power": 1
+  }
+ },
+ {
+  "id": "rage-legion",
+  "name": "Rage Legion",
+  "type": "Villain",
+  "cost": 5,
+  "vp": 1,
+  "count": 2,
+  "text": "You may destroy a card in your hand. If you do, +3 power. Otherwise, +1 power.",
+  "image": "cards/art/rage-legion.svg",
+  "destroyForPower": [
+   3,
+   1
+  ]
+ },
+ {
+  "id": "clockwork-assassin",
+  "name": "Clockwork Assassin",
+  "type": "Villain",
+  "cost": 1,
+  "vp": 1,
+  "count": 2,
+  "text": "+2 power if you play or have played a Starter this turn.",
+  "image": "cards/art/clockwork-assassin.svg",
+  "cond": {
+   "need": "Starter",
+   "power": 2
+  }
+ },
+ {
+  "id": "deepwater-usurper",
+  "name": "Deepwater Usurper",
+  "type": "Villain",
+  "cost": 3,
+  "vp": 1,
+  "count": 2,
+  "text": "If you play or have played another Villain this turn, you may destroy a card in your hand or discard pile.",
+  "image": "cards/art/deepwater-usurper.svg",
+  "power": 1,
+  "cond": {
+   "need": "Villain",
+   "remove": 1
+  }
+ },
+ {
+  "id": "mister-whimsy",
+  "name": "Mister Whimsy",
+  "type": "Villain",
+  "cost": 3,
+  "vp": 1,
+  "count": 2,
+  "text": "Look at the top card of your deck. Destroy it or discard it.",
+  "image": "cards/art/mister-whimsy.svg",
+  "power": 1,
+  "peekOwnTop": true
+ },
+ {
+  "id": "the-leech",
+  "name": "The Leech",
+  "type": "Villain",
+  "cost": 4,
+  "vp": 1,
+  "count": 2,
+  "text": "ATTACK: your foe discards a card costing 3 or more from their hand. If they do, they may put a Punch from their discard pile into their hand.",
+  "image": "cards/art/the-leech.svg",
+  "power": 2,
+  "attackKind": "discardCostly"
+ },
+ {
+  "id": "matron-malice",
+  "name": "Matron Malice",
+  "type": "Villain",
+  "cost": 5,
+  "vp": 1,
+  "count": 2,
+  "text": "Borrow a Hero or Villain from the line-up and play it. It goes back at the end of your turn.",
+  "image": "cards/art/matron-malice.svg",
+  "borrowLineup": true
+ },
+ {
+  "id": "hunter-drone",
+  "name": "Hunter Drone",
+  "type": "Villain",
+  "cost": 3,
+  "vp": 1,
+  "count": 6,
+  "text": "+2 more power for each other Hunter Drone in your discard pile.",
+  "image": "cards/art/hunter-drone.svg",
+  "power": 1,
+  "selfStack": 2
+ },
+ {
+  "id": "tally-blade",
+  "name": "Tally Blade",
+  "type": "Villain",
+  "cost": 3,
+  "vp": 1,
+  "count": 2,
+  "text": "ATTACK: your foe reveals the top card of their deck. If its cost is odd, they gain a Weakness.",
+  "image": "cards/art/tally-blade.svg",
+  "power": 2,
+  "attackKind": "oddTop"
+ },
+ {
+  "id": "doctor-quell",
+  "name": "Doctor Quell",
+  "type": "Villain",
+  "cost": 4,
+  "vp": 1,
+  "count": 2,
+  "text": "You may put a Super Power from your discard pile on top of your deck.",
+  "image": "cards/art/doctor-quell.svg",
+  "power": 2,
+  "discardToTop": "Power"
+ },
+ {
+  "id": "bound-scholar",
+  "name": "The Bound Scholar",
+  "type": "Hero",
+  "cost": 7,
+  "vp": 2,
+  "count": 1,
+  "text": "You may put a Villain from your discard pile on top of your deck.",
+  "image": "cards/art/bound-scholar.svg",
+  "power": 3,
+  "discardToTop": "Villain"
+ },
+ {
+  "id": "ringbearer-nova",
+  "name": "Ringbearer Nova",
+  "type": "Hero",
+  "cost": 7,
+  "vp": 2,
+  "count": 1,
+  "text": "+2 power for each different Power Ring in your discard pile or played this turn. If you have played three different Power Rings this turn, you win the game.",
+  "image": "cards/art/ringbearer-nova.svg",
+  "power": 3,
+  "ringPower": 2
+ },
+ {
+  "id": "thunder-paragon",
+  "name": "Thunder Paragon",
+  "type": "Hero",
+  "cost": 8,
+  "vp": 3,
+  "count": 1,
+  "text": "Reveal the top two cards of the main deck. Put any of them into the line-up and the rest back on top.",
+  "image": "cards/art/thunder-paragon.svg",
+  "power": 5,
+  "mainPeek2": true
+ },
+ {
+  "id": "hover-bot-zip",
+  "name": "Hover-Bot Zip",
+  "type": "Gear",
+  "cost": 4,
+  "vp": 1,
+  "count": 3,
+  "text": "You may put a Hero from your discard pile on top of your deck. If you do not, draw a card. DEFENSE: discard this to avoid an attack, then put a Hero from your discard pile into your hand or draw a card.",
+  "image": "cards/art/hover-bot-zip.svg",
+  "heroTopOrDraw": true,
+  "defense": true,
+  "defenseBonus": "heroOrDraw"
  },
  {
   "id": "crimson-titan",
