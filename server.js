@@ -76,6 +76,10 @@ const LEARN_PATH = path.join(path.dirname ? path.dirname(SAVE_PATH) : '.', 'lear
 let learned = readJson(LEARN_PATH, null) || { cards: {}, games: 0, buys: 0 };
 function saveLearned() { try { fs.writeFileSync(LEARN_PATH, JSON.stringify(learned)); } catch (e) { console.error('Could not save learning:', e.message); } }
 function lc(id) { return learned.cards[id] || (learned.cards[id] = { seen: 0, bought: 0, won: 0, lost: 0 }); }
+// Wifi invite QR codes: only the owner's phone can make one; each code works once, for 10 minutes.
+const OWNER_ID = 'neesh';
+const invites = new Map();
+let INVITE_BASE = null;
 function saveAccounts() { try { fs.writeFileSync(ACCOUNTS_PATH, JSON.stringify(accounts, null, 1)); } catch (e) { console.error('Could not save accounts:', e.message); } }
 function save() {
   try { fs.writeFileSync(SAVE_PATH + '.tmp', JSON.stringify(game)); fs.renameSync(SAVE_PATH + '.tmp', SAVE_PATH); } catch (e) { console.error('Could not save game:', e.message); }
@@ -675,6 +679,7 @@ function buy(p, from, uid) {
     game.kickLeft--; card = inst(KICK);
   } else if (from === 'boss') {
     if (!game.bosses.length) throw new Error('No Super-Villain left.');
+    if (game.bossHidden) throw new Error('The next Super-Villain stays face down until the end of the turn. Only one can be defeated per turn.');
     card = game.bosses[0]; cost = Number(def(card.id).cost) || 0;
     if (p.power < cost) throw new Error(`You need ${cost} power to defeat this Super-Villain.`);
     game.bosses.shift();
@@ -685,9 +690,9 @@ function buy(p, from, uid) {
   if (def(card.id).onGainRemove) { p.removals += def(card.id).onGainRemove; log(`${def(card.id).name}: ${p.name} may destroy up to ${def(card.id).onGainRemove} cards in their hand or discard pile.`); }
   if (from === 'boss') {
     if (game.bosses.length) {
-      const nb = def(game.bosses[0].id);
-      log(`A new Super-Villain appears: ${nb.name}!`);
-      appearAttack(nb);
+      // Official rule: the next Super-Villain is flipped face up at the end of the turn.
+      game.bossHidden = true;
+      log('The next Super-Villain stays face down until the end of this turn.');
     } else {
       game.endPending = true;
       log('That was the last Super-Villain. The game ends after this turn.');
@@ -719,6 +724,12 @@ function endTurn(p) {
   draw(p, 5);
   while (game.lineup.length < 5 && game.mainDeck.length) game.lineup.push(game.mainDeck.pop());
   log(`${p.name} ends their turn.`);
+  if (game.bossHidden && game.bosses.length) {
+    game.bossHidden = false;
+    const nb = def(game.bosses[0].id);
+    log(`A new Super-Villain appears: ${nb.name}!`);
+    appearAttack(nb);
+  }
   if (game.instantWinner) return finishGame(`${game.instantWinner} played three different Power Rings.`);
   if (game.endPending || game.lineup.length < 5) return finishGame(game.lineup.length < 5 ? 'The main deck ran out.' : 'All Super-Villains are defeated.');
   game.turn = 1 - game.turn;
@@ -754,7 +765,7 @@ function finishGame(reason) {
     return { name: p.name, vp, bosses, cards: cards.length };
   });
   const [a, b] = game.scores;
-  const winner = game.instantWinner || (a.vp === b.vp ? null : (a.vp > b.vp ? a.name : b.name));
+  const winner = game.instantWinner || (a.vp !== b.vp ? (a.vp > b.vp ? a.name : b.name) : a.bosses !== b.bosses ? (a.bosses > b.bosses ? a.name : b.name) : null);
   game.result = { reason, winner };
   // Agent mode learns which cards end up in winning decks.
   game.players.forEach((p, i) => { const won = winner && game.scores[i].name === winner; for (const id of new Set(ownedCards(p).map(c => c.id))) lc(id)[won ? 'won' : 'lost']++; });
@@ -799,7 +810,8 @@ function viewFor(token) {
     turn: game.turn,
     turnNumber: game.turnNumber,
     lineup: game.lineup,
-    boss: game.bosses[0] || null,
+    boss: game.bossHidden ? null : (game.bosses[0] || null),
+    bossHidden: !!game.bossHidden,
     bossesLeft: game.bosses.length,
     kickLeft: game.kickLeft,
     woundsLeft: game.woundsLeft,
@@ -845,7 +857,7 @@ function botStep(p) {
   const junk = p.removals > 0 && [...p.hand, ...p.discard].find(c => c.id === STARTER_BLANK || c.id === WOUND);
   if (junk) return actInner(p.token, { type: 'remove', uid: junk.uid });
   const boss = game.bosses[0];
-  if (boss && p.power >= (Number(def(boss.id).cost) || 0)) return actInner(p.token, { type: 'buy', from: 'boss' });
+  if (boss && !game.bossHidden && p.power >= (Number(def(boss.id).cost) || 0)) return actInner(p.token, { type: 'buy', from: 'boss' });
   const opts = game.lineup.filter(c => !c.borrowedBy && cost(c) > 0 && cost(c) <= p.power).sort((x, y) => cost(y) - cost(x));
   if (opts.length && (game.botMode || 'agent') === 'agent') {
     // Agent mode: like the cards you buy most when you could afford them, and the cards that end up in winning decks.
@@ -883,6 +895,14 @@ function actInner(token, a) {
       const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 20) + '-' + crypto.randomBytes(2).toString('hex');
       accounts.push({ id, name, device: dev }); saveAccounts();
       return { id };
+    }
+    case 'invite': {
+      const owner = accounts.find(x => x.id === OWNER_ID);
+      if (!owner || !owner.device || owner.device !== String(a.device || '')) throw new Error(`Only ${owner ? owner.name : 'the owner'}'s phone can make an invite code.`);
+      for (const [k, t] of invites) if (t < Date.now()) invites.delete(k);
+      const code = crypto.randomBytes(9).toString('base64url');
+      invites.set(code, Date.now() + 10 * 60 * 1000);
+      return { code, base: INVITE_BASE };
     }
     case 'devRequest': {
       const text = String(a.text || '').trim().slice(0, 2000);
@@ -1073,7 +1093,16 @@ const server = http.createServer(async (req, res) => {
       res.setHeader('Set-Cookie', `pin=${PIN}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000`);
       return send(res, 200, { ok: true });
     }
+    if (req.method === 'GET' && p === '/join') {
+      const code = url.searchParams.get('code') || '';
+      const t = invites.get(code);
+      invites.delete(code); // one use only
+      if (!t || t < Date.now()) return send(res, 403, '<meta name="viewport" content="width=device-width"><body style="background:#000;color:#fff;font:18px sans-serif;padding:24px">This invite has expired or was already used. Ask for a new QR code.</body>', 'text/html; charset=utf-8');
+      res.writeHead(302, { 'Set-Cookie': `pin=${PIN}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000`, Location: '/', 'Cache-Control': 'no-store' });
+      return res.end();
+    }
     if (!authed(req)) return send(res, 401, { error: 'PIN needed' });
+    if (req.method === 'GET' && p === '/qrcode.js') return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', 'qrcode.js')), 'text/javascript; charset=utf-8');
 
     if (req.method === 'GET' && p.startsWith('/cards/images/')) {
       const file = path.join(IMAGES_DIR, path.basename(p));
@@ -1136,6 +1165,7 @@ function lanAddresses() {
 
 server.listen(PORT, '0.0.0.0', () => {
   const ips = lanAddresses();
+  INVITE_BASE = ips.length ? `http://${ips[0]}:${PORT}` : null;
   console.log('');
   console.log('  ==============================================');
   console.log('   HOME DECK BUILDER is running');
