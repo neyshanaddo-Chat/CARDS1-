@@ -371,7 +371,7 @@ ${b.jowl?`<path d="M${X(74)} 132 Q${X(76)} 152 100 150 Q${X(124)} 152 ${X(126)} 
 // Apes Together Strong can be installed as its own app (/apes, or apes.html on the phone version): same game, its own icon and title.
 const APES_APP = window.__APES__ === true || /\/apes(\.html)?$/.test(location.pathname);
 if (APES_APP) document.title = 'Apes Together Strong';
-const BRAND = () => APES_APP ? `<span class="apeLogo">${APE}</span><h1 class="brand" style="font-size:36px">Apes Together Strong</h1>` : `${ICON}<h1 class="brand">Deck Builder</h1>`;
+const BRAND = () => APES_APP ? `<span class="apeLogo">${APE}</span><h1 class="brand" style="font-size:clamp(24px,8vw,36px)">Apes Together Strong</h1>` : `${ICON}<h1 class="brand">Deck Builder</h1>`;
 function renderLoading(){ $('#app').innerHTML = `<div class="loading">${BRAND()}<div class="bar"><i></i></div></div>`; }
 let deviceId = ls('hdb-device');
 if (!deviceId) { deviceId = 'd' + Math.random().toString(36).slice(2) + Date.now().toString(36); try{localStorage.setItem('hdb-device', deviceId);}catch{} }
