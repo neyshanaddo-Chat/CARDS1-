@@ -25,6 +25,10 @@
 .swatch .chips{display:flex;gap:3px}.swatch .chips span{width:16px;height:16px;border-radius:50%;border:1px solid #0003}
 .who{display:flex;align-items:center;gap:10px;width:100%}
 .who .big{flex:1;text-align:left}
+.avatar.dog{background:none;padding:0;overflow:hidden}.avatar.dog svg{width:100%;height:100%}
+.ape{width:110px;height:110px}.gbtn{display:flex;align-items:center;gap:12px;text-align:left}.gbtn .ape{width:56px;height:56px;flex:0 0 56px}
+.allcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.allcards .cw{position:relative;width:max-content;margin:0 auto}.gbtn small{display:block}.allcards .n{position:absolute;right:4px;bottom:4px;background:#000;color:var(--accent);border-radius:8px;padding:1px 7px;font-weight:900;font-size:13px}
+.seg{display:flex;gap:6px;width:100%}.seg button{flex:1}
 .avatar{flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#1b1500;display:inline-flex;align-items:center;justify-content:center;font-weight:900;margin-right:10px}
 :root{
   --bg:#000000; --panel:#0e0e10; --panel2:#1c1c22; --text:#ffffff; --muted:#b9b9c8; --accent:#2bff88; --danger:#ff3b5c; --ok:#2bff88;
@@ -170,6 +174,29 @@ const ICON = `<svg class="logo" viewBox="0 0 120 110" xmlns="http://www.w3.org/2
 function applyTheme(t){ document.documentElement.dataset.theme = t || ''; try{localStorage.setItem('hdb-theme', t||'');}catch{} }
 applyTheme(ls('hdb-theme'));
 const THEMES = [['','Black',['#000000','#1c1c22','#2bff88']],['ocean','Ocean',['#0b1a26','#1d3a52','#4fd1ff']],['forest','Forest',['#0e1a11','#223b28','#8be36a']],['ember','Ember',['#1c0f0c','#3d241b','#ff8a3d']],['royal','Royal',['#120d24','#2b2150','#c58cff']],['daylight','Daylight',['#f3efe6','#e6e0d3','#f2a516']]];
+
+// Original art: an ape with both arms raised over its head, fists pressed together.
+const APE = `<svg class="ape" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><circle cx="60" cy="60" r="58" fill="#0f2a1c" stroke="#2bff88" stroke-width="3"/>
+<path d="M38 70 C30 52 34 30 50 18" stroke="#3b2a20" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M82 70 C90 52 86 30 70 18" stroke="#3b2a20" stroke-width="13" fill="none" stroke-linecap="round"/>
+<circle cx="53" cy="16" r="9" fill="#4a3628"/><circle cx="67" cy="16" r="9" fill="#4a3628"/><path d="M48 12h24" stroke="#2a1d15" stroke-width="2"/>
+<ellipse cx="60" cy="96" rx="27" ry="22" fill="#3b2a20"/><ellipse cx="60" cy="100" rx="15" ry="13" fill="#6b5040"/>
+<circle cx="60" cy="62" r="20" fill="#3b2a20"/><circle cx="41" cy="62" r="5" fill="#3b2a20"/><circle cx="79" cy="62" r="5" fill="#3b2a20"/>
+<ellipse cx="60" cy="68" rx="13" ry="10" fill="#8a6a55"/><path d="M47 57 Q60 50 73 57" stroke="#2a1d15" stroke-width="3" fill="none"/>
+<circle cx="53" cy="59" r="2.6" fill="#fff"/><circle cx="67" cy="59" r="2.6" fill="#fff"/><circle cx="53" cy="59" r="1.3" fill="#000"/><circle cx="67" cy="59" r="1.3" fill="#000"/>
+<circle cx="57" cy="66" r="1.4" fill="#2a1d15"/><circle cx="63" cy="66" r="1.4" fill="#2a1d15"/><path d="M54 72 Q60 75 66 72" stroke="#2a1d15" stroke-width="2" fill="none"/></svg>`;
+// Profile pictures: a cartoon dog with a cigar, fur colour picked from the name.
+const DOG_FUR = [['#c8894f','#8a5a2e'],['#e6d3b3','#a88c66'],['#6b6b73','#3e3e45'],['#2b2420','#151110'],['#d9a441','#9c6f1d'],['#f2f2f2','#b8b8b8']];
+function dogAvatar(name){
+  let h=0; for (const ch of String(name||'?')) h=(h*31+ch.charCodeAt(0))>>>0;
+  const [fur,ear]=DOG_FUR[h%DOG_FUR.length];
+  return `<span class="avatar dog"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="32" fill="#12331f"/>
+<path d="M14 18 C6 24 8 40 16 42 L20 24Z" fill="${ear}"/><path d="M50 18 C58 24 56 40 48 42 L44 24Z" fill="${ear}"/>
+<ellipse cx="32" cy="32" rx="16" ry="17" fill="${fur}"/><ellipse cx="32" cy="41" rx="10" ry="8" fill="#f4e6d0"/>
+<circle cx="26" cy="29" r="2.4" fill="#000"/><circle cx="38" cy="29" r="2.4" fill="#000"/><ellipse cx="32" cy="36" rx="3.6" ry="2.6" fill="#111"/>
+<path d="M32 39 v3 M28 43 Q32 46 36 43" stroke="#111" stroke-width="1.4" fill="none"/>
+<rect x="35" y="43" width="16" height="4" rx="1.5" fill="#7a4a24" transform="rotate(-12 35 45)"/><circle cx="51" cy="40.6" r="2.2" fill="#ff6a2b"/>
+<path d="M53 37 q3 -4 0 -7 q-3 -3 1 -7" stroke="#cfd3da" stroke-width="1.6" fill="none" opacity=".8"/></svg></span>`;
+}
 function renderLoading(){ $('#app').innerHTML = `<div class="loading">${ICON}<h1>Deck Builder</h1><div class="bar"><i></i></div></div>`; }
 let deviceId = ls('hdb-device');
 if (!deviceId) { deviceId = 'd' + Math.random().toString(36).slice(2) + Date.now().toString(36); try{localStorage.setItem('hdb-device', deviceId);}catch{} }
@@ -184,7 +211,16 @@ function renderHome(){
     <button class="primary big" onclick="goPlay()">${inGame?'Continue game':'Play'}</button>
     <button class="big" onclick="goCreate()">Create</button></div>`;
 }
-function goPlay(){ if (S.seat >= 0) { view='game'; return render(); } view = myAccount() ? 'mode' : 'who'; render(); }
+function goPlay(){ if (S.seat >= 0) { view='game'; return render(); } view = myAccount() ? 'library' : 'who'; render(); }
+// Game library: games grouped in sections. More games can be added to LIBRARY later.
+const LIBRARY = [{ section: 'DC', games: [{ id: 'apes', name: 'Apes Together Strong', sub: 'Heroes Unite', players: [1, 2], ready: true, icon: () => APE }] }];
+function renderLibrary(){
+  $('#app').innerHTML = `${topbar('goHome()','Games')}<div class="home" style="align-items:stretch">
+    <div class="seg"><button class="${soloPick?'primary':''}" onclick="soloPick=true;renderLibrary()">1 Player</button><button class="${soloPick?'':'primary'}" onclick="soloPick=false;renderLibrary()">2 Players</button></div>
+    <p class="muted" style="margin:0;font-size:13px;text-align:center">Showing games for ${soloPick?'1 player':'2 players'}.</p>
+    ${LIBRARY.map(sec=>{const gs=sec.games.filter(g=>g.players.includes(soloPick?1:2));return gs.length?`<h2 style="margin:6px 0 0">${esc(sec.section)}</h2>${gs.map(g=>`<button class="big sub ${g.ready?'primary':''}" ${g.ready?'':'disabled'} onclick="view='mode';render()"><span class="gbtn">${g.icon?g.icon():''}<span>${esc(g.name)}<small>${esc(g.sub)}</small></span></span></button>`).join('')}`:''}).join('')}
+    <p class="muted" style="margin:6px 0 0;font-size:13px">More games can be added here later.</p></div>`;
+}
 function goCreate(){ location.href='/maker'; }
 function goHome(){ closeSheet(); view = myAccount() ? 'home' : 'who'; render(); }
 function renderWho(){
@@ -193,7 +229,7 @@ function renderWho(){
   $('#app').innerHTML = `${topbar(first?'':'goHome()')}<div class="home">${first?ICON:''}<h1>${first?'Welcome!':'Your name'}</h1>
     <p class="muted" style="margin:0">${first?'Pick your name, or create a new one. This phone will play as you.':'This phone plays as the name you pick.'}</p>
     ${list.map(x=>{const mine=isMine(x), taken=x.owner&&!mine;
-      return `<div class="who"><button class="big ${mine?'primary':''}" ${taken?'disabled':''} onclick="pickAccount('${x.id}')"><span class="avatar">${esc(x.name[0]||'?')}</span>${esc(x.name)}${taken?' <small class="muted">(on another phone)</small>':''}</button></div>`}).join('')}
+      return `<div class="who"><button class="big ${mine?'primary':''}" ${taken?'disabled':''} onclick="pickAccount('${x.id}')">${dogAvatar(x.name)}${esc(x.name)}${taken?' <small class="muted">(on another phone)</small>':''}</button></div>`}).join('')}
     <div class="row" style="width:100%"><input id="newacc" maxlength="20" placeholder="New name"><button class="primary" onclick="createAccount()">Create</button></div></div>`;
 }
 async function pickAccount(id){
@@ -212,18 +248,44 @@ function renameSheet(id){
   setTimeout(()=>{const i=$('#newname'); if(i){i.focus(); i.select();}},50);
 }
 async function doRename(id){ const name=$('#newname').value.trim(); if(!name) return toast('Type a name first'); try{ await api('/api/action',{type:'renameAccount',id,name,device:deviceId,token}); closeSheet(); toast('Name saved', true); }catch{} }
+let soloPick = true;
+const packCount = c => c.placeholder ? 0 : (c.count === undefined ? 1 : c.count);
+const mainDeck = c => !['Starter','Weakness','Boss'].includes(c.type) && !['jab','slip-up','haymaker','wound'].includes(c.id);
+function modeTotal(custom){ return countable().filter(mainDeck).reduce((t,c)=>t+(custom && S.counts && S.counts[c.id]!==undefined ? S.counts[c.id] : packCount(c)),0); }
+// The game's page: pick players and a mode on one screen, and see every card in the game.
 function renderMode(){
   const a=myAccount();
-  $('#app').innerHTML = `${topbar('goHome()','Play')}<div class="home">
+  if (!S.players.length || S.solo) {} // fresh setup
+  const friendWaiting = S.players.length && !S.solo && S.phase === 'lobby' && S.seat < 0;
+  const m = (title, sub, args, primary) => `<button class="big sub ${primary?'primary':''}" onclick='joinGame(${soloPick}, ${JSON.stringify(args)})'>${title}<small>${sub}</small></button>`;
+  const std = modeTotal(false), cus = modeTotal(true);
+  const groups = [['Heroes',c=>c.type==='Hero'],['Villains',c=>c.type==='Villain'],['Super Powers',c=>c.type==='Power'],['Equipment',c=>c.type==='Gear'],['Locations',c=>c.type==='Place'],['Super-Villains',c=>c.type==='Boss'],['Starting cards and piles',c=>['Starter','Weakness'].includes(c.type)||['jab','slip-up','haymaker','wound'].includes(c.id)],['Characters',c=>c.type==='Character']];
+  const all = Object.values(DEFS).filter(c=>!c.deleted && !c.placeholder);
+  const seen = new Set();
+  const grid = groups.map(([t,f])=>{ const l=all.filter(c=>!seen.has(c.id)&&f(c)); l.forEach(c=>seen.add(c.id)); return l.length?`<h2 style="margin:10px 0 6px">${t} <span class="muted" style="font-size:13px">(${l.length})</span></h2><div class="allcards">${l.map(c=>`<div class="cw">${cardHTML(c.id,{attrs:`onclick="openSheetCard('${c.id}')"`})}${c.type==='Character'?'':`<span class="n">×${packCount(c)}</span>`}</div>`).join('')}</div>`:''; }).join('');
+  $('#app').innerHTML = `${topbar("view='library';render()",'')}<div class="home">
+    ${APE}<h1 style="margin:4px 0 0;text-align:center">Apes Together Strong</h1><p style="margin:0;color:var(--accent);font-weight:800">Heroes Unite</p>
     <p class="muted" style="margin:0">Playing as <b>${esc(a?a.name:'?')}</b></p>
-    <button class="primary big sub" onclick="joinGame(true)">1 Player<small>Play against the computer</small></button>
-    <button class="big sub" onclick="joinGame(false)">2 Players<small>Play with a friend on the same wifi</small></button></div>`;
+    <div class="seg"><button class="${soloPick?'primary':''}" onclick="soloPick=true;renderMode()">1 Player</button><button class="${soloPick?'':'primary'}" onclick="soloPick=false;renderMode()">2 Players</button></div>
+    ${soloPick ? m('Agent mode',`The computer learns from your moves · ${std} card main deck`,{botMode:'agent',deckMode:'pack'},true)
+      + m('Classic computer',`A simple computer that buys the priciest card · ${std} cards`,{botMode:'simple',deckMode:'pack'})
+      + m('Custom game',`Against Agent mode, you choose the card numbers · ${cus} cards now`,{botMode:'agent',deckMode:'custom'})
+      : friendWaiting ? `<p class="muted" style="margin:0">${esc(S.players[0].name)} has set up a game.</p>`+m('Join the game','Play with your friend on the same wifi',{},true)
+      : m('Standard game',`Cards in the same numbers as your real pack · ${std} card main deck`,{deckMode:'pack'},true)
+      + m('Custom game',`You choose how many of each card · ${cus} cards now`,{deckMode:'custom'})}
+    <div class="panel" style="width:100%;box-sizing:border-box"><h2 style="margin-top:0">Cards in each mode</h2>
+      <div class="row spread"><span>Agent, Classic and Standard</span><b>${std} cards</b></div>
+      <div class="row spread"><span>Custom (your numbers)</span><b>${cus} cards</b></div>
+      <p class="muted" style="margin:6px 0 0;font-size:13px">Main deck only. Every player also starts with 10 cards, plus the Kick and Weakness piles and the Super-Villains.</p></div>
+    <div style="width:100%"><h2 style="margin:4px 0 0">All the cards</h2><p class="muted" style="margin:0;font-size:13px">Tap a card to read it. ×N is how many are in a standard game.</p>${grid}</div>
+  </div>`;
 }
-async function joinGame(solo){
-  try { const r = await api('/api/action',{type:'join',account,device:deviceId,solo,token}); token=r.token; try{localStorage.setItem('hdb-token',token);}catch{} view='game'; connect(); } catch {}
+async function joinGame(solo, opts={}){
+  try { const r = await api('/api/action',{type:'join',account,device:deviceId,solo,token,...opts}); token=r.token; try{localStorage.setItem('hdb-token',token);}catch{} view='game'; connect(); } catch {}
 }
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
+  {v:'2026-11-28-4', items:['Agent mode: the computer learns from your moves','Names now Lochlan, Neyshan and Daniel','Back from a game setup goes to the previous screen','Games library with a DC section','Apes Together Strong: pick players and mode on one page, see every card','Cigar-smoking dog profile pictures']},
   {v:'2026-11-28-3', items:['Renamed to Deck Builder, with a new playing-card icon','Pitch black background, brighter colours, green highlights','Back button and Settings in a top bar on every page','First open asks for your name; each phone keeps its own name','Dev mode: send change requests and see updates here']},
   {v:'2026-11-28-2', items:['Loading screen, Play or Create, 1 or 2 players','Player names and colour themes']},
   {v:'2026-11-28-1', items:['41 more cards, including Locations and Power Rings']},
@@ -349,7 +411,7 @@ function settingsSheet(){
     <div class="row spread"><b style="font-size:18px">Settings</b><button onclick="closeSheet()">Close</button></div>
     <button class="primary" onclick="goHome()">🏠 Home</button>
     <h2>Player</h2>
-    <div class="row"><span class="avatar">${esc(a?a.name[0]:'?')}</span><b style="flex:1">${esc(a?a.name:'Not chosen yet')}</b>
+    <div class="row">${dogAvatar(a?a.name:'?')}<b style="flex:1">${esc(a?a.name:'Not chosen yet')}</b>
       ${a?`<button onclick="renameSheet('${a.id}')">Change name</button>`:`<button onclick="closeSheet();view='who';render()">Pick a name</button>`}</div>
     <h2>Colour theme</h2>
     <div class="swatches">${THEMES.map(([id,name,c])=>`<button class="swatch ${id===cur?'on':''}" style="background:${c[0]};color:${id==='daylight'?'#1d1a24':'#f3f0fa'}" onclick="applyTheme('${id}');settingsSheet()"><span class="chips">${c.map(x=>`<span style="background:${x}"></span>`).join('')}</span>${name}</button>`).join('')}</div>
@@ -383,6 +445,7 @@ function render(){
   if (view === 'home') return renderHome();
   if (view === 'who') return renderWho();
   if (view === 'mode') return renderMode();
+  if (view === 'library') return renderLibrary();
   if (!myAccount() && S.seat < 0) return renderWho();
   if (S.seat < 0 && S.phase === 'lobby') return renderMode();
   if (S.phase === 'lobby') return renderLobby();
@@ -390,16 +453,25 @@ function render(){
   renderGame();
 }
 
+function lobbyBack(){ const wasSolo = !!S.solo; if (S.seat >= 0) act('leave').then(()=>{ soloPick = wasSolo; view = 'mode'; render(); }).catch(()=>{}); else goHome(); }
 function renderLobby(){
   const seated = S.seat >= 0;
   const full = S.players.length >= 2;
   $('#app').innerHTML = `<div class="center">
-    <div class="row spread"><button onclick="goHome()" aria-label="Back">← Back</button><h1 style="font-size:20px;margin:0">${S.solo?'1 Player game':'2 Player game'}</h1><button onclick="settingsSheet()" aria-label="Settings">⚙</button></div>
+    <div class="row spread"><button onclick="lobbyBack()" aria-label="Back">← Back</button><h1 style="font-size:20px;margin:0">${S.solo?'1 Player game':'2 Player game'}</h1><button onclick="settingsSheet()" aria-label="Settings">⚙</button></div>
     <div class="panel">
       <h2 style="margin-top:0">Players</h2>
       ${[0,1].map(i=>{const p=S.players[i];return `<div style="padding:6px 0">${p?`<span class="dot ${p.online?'on':''}"></span><b>${esc(p.name)}</b>${i===S.seat?' (you)':''}${p.bot?' (computer)':''}`:'<span class="muted">Empty seat</span>'}</div>`}).join('')}
     </div>
 ${!S.solo && !full ? `<p class="muted" style="margin:0">Your friend opens the game on their phone, taps Play, then 2 Players.</p>`:''}
+    ${seated && S.solo ? `<div class="panel">
+        <h2 style="margin-top:0">Computer</h2>
+        <div class="row" style="gap:6px;margin-bottom:8px">
+          <button class="${S.botMode!=='simple'?'primary':''}" style="flex:1" onclick="act('settings',{botMode:'agent'})">Agent mode</button>
+          <button class="${S.botMode==='simple'?'primary':''}" style="flex:1" onclick="act('settings',{botMode:'simple'})">Simple</button>
+        </div>
+        <p class="muted" style="margin:0;font-size:13px">${S.botMode==='simple'?'The computer always buys the most expensive card it can.':`Agent mode learns from your moves: it copies the cards you like to buy and favours cards that win games. So far it has watched ${S.learned?S.learned.buys:0} buys over ${S.learned?S.learned.games:0} finished games.`}</p>
+      </div>`:''}
     ${seated ? `<div class="panel">
         <h2 style="margin-top:0">Card counts</h2>
         <div class="row" style="gap:6px;margin-bottom:8px">
@@ -417,7 +489,7 @@ ${!S.solo && !full ? `<p class="muted" style="margin:0">Your friend opens the ga
         <p class="muted" style="margin:4px 0 0;font-size:13px">${S.players[S.seat].character?'You are <b>'+esc(d(S.players[S.seat].character).name)+'</b>. Tap a card to read it or change.':'No pick means you get a random one.'}</p>
       </div>
       <button class="primary" ${full?'':'disabled'} onclick="act('start')">${full?'Start game':'Waiting for your friend to join…'}</button>
-      <button onclick="act('leave').then(()=>{view='mode';render()})">Leave</button>`:''}
+      <button onclick="lobbyBack()">Leave</button>`:''}
   </div>`;
 }
 const countable = () => Object.values(DEFS).filter(c=>!c.deleted && c.type!=='Character');

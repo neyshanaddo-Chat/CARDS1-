@@ -11,7 +11,7 @@ One computer at home runs the game. Both phones open it in Chrome. Nobody outsid
    A black window opens and shows an address like `http://192.168.1.23:8080` and a **PIN**.
 4. **Allow it on your home network.** The first time, Windows asks if Node.js can use the network. Tick **Private networks** and click **Allow**. (Leave Public unticked.)
 5. **Open it on both phones.** Make sure both phones are on the same wifi as the laptop. In Chrome, type the address from the black window, then enter the PIN.
-6. After the loading screen, tap **Play**, pick who you are (**Lochlan**, **Neesh** or **Dan**; tap ✎ to change a name), then:
+6. After the loading screen, tap **Play**, pick who you are (**Lochlan**, **Neyshan** or **Daniel**; tap ✎ to change a name), then:
    - **1 Player** to play against the computer, or
    - **2 Players** to play with a friend. Your friend does the same on their phone and picks 2 Players too.
    Then tap **Start game**. **Create** on the home screen opens the card maker.

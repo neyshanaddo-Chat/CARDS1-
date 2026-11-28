@@ -67,8 +67,15 @@ function freshGame(players = []) {
 let game = readJson(SAVE_PATH, null) || freshGame();
 // Player accounts (picked on the Play screen; each can be renamed).
 const ACCOUNTS_PATH = path.join(path.dirname ? path.dirname(SAVE_PATH) : '.', 'accounts.json');
-let accounts = readJson(ACCOUNTS_PATH, null) || [{ id: 'lochlan', name: 'Lochlan' }, { id: 'neesh', name: 'Neesh' }, { id: 'dan', name: 'Dan' }];
+let accounts = readJson(ACCOUNTS_PATH, null) || [{ id: 'lochlan', name: 'Lochlan' }, { id: 'neesh', name: 'Neyshan' }, { id: 'dan', name: 'Daniel' }];
+// One-time update of the old default names (Neesh -> Neyshan, Dan -> Daniel).
+for (const [id, was, now] of [['neesh', 'Neesh', 'Neyshan'], ['dan', 'Dan', 'Daniel']]) { const x = accounts.find(a => a.id === id); if (x && !x.v2) { if (x.name === was) x.name = now; x.v2 = true; } }
 const DEV_PATH = path.join(path.dirname ? path.dirname(SAVE_PATH) : '.', 'dev-requests.json');
+// Agent mode: what the computer has learned from your games (saved in learned.json).
+const LEARN_PATH = path.join(path.dirname ? path.dirname(SAVE_PATH) : '.', 'learned.json');
+let learned = readJson(LEARN_PATH, null) || { cards: {}, games: 0, buys: 0 };
+function saveLearned() { try { fs.writeFileSync(LEARN_PATH, JSON.stringify(learned)); } catch (e) { console.error('Could not save learning:', e.message); } }
+function lc(id) { return learned.cards[id] || (learned.cards[id] = { seen: 0, bought: 0, won: 0, lost: 0 }); }
 function saveAccounts() { try { fs.writeFileSync(ACCOUNTS_PATH, JSON.stringify(accounts, null, 1)); } catch (e) { console.error('Could not save accounts:', e.message); } }
 function save() {
   try { fs.writeFileSync(SAVE_PATH + '.tmp', JSON.stringify(game)); fs.renameSync(SAVE_PATH + '.tmp', SAVE_PATH); } catch (e) { console.error('Could not save game:', e.message); }
@@ -749,6 +756,9 @@ function finishGame(reason) {
   const [a, b] = game.scores;
   const winner = game.instantWinner || (a.vp === b.vp ? null : (a.vp > b.vp ? a.name : b.name));
   game.result = { reason, winner };
+  // Agent mode learns which cards end up in winning decks.
+  game.players.forEach((p, i) => { const won = winner && game.scores[i].name === winner; for (const id of new Set(ownedCards(p).map(c => c.id))) lc(id)[won ? 'won' : 'lost']++; });
+  learned.games++; saveLearned();
   log(`Game over. ${reason} ${winner ? winner + ' wins!' : "It's a tie!"}`);
 }
 
@@ -763,6 +773,8 @@ function viewFor(token) {
     counts: game.counts || {},
     bossCount: game.bossCount,
     solo: !!game.solo,
+    botMode: game.botMode || 'agent',
+    learned: { games: learned.games, buys: learned.buys },
     accounts: accounts.map(x => ({ id: x.id, name: x.name, owner: x.device ? String(x.device).slice(0, 8) : null })),
     log: game.log.slice(-40),
     defsVersion: defsVersion,
@@ -835,6 +847,11 @@ function botStep(p) {
   const boss = game.bosses[0];
   if (boss && p.power >= (Number(def(boss.id).cost) || 0)) return actInner(p.token, { type: 'buy', from: 'boss' });
   const opts = game.lineup.filter(c => !c.borrowedBy && cost(c) > 0 && cost(c) <= p.power).sort((x, y) => cost(y) - cost(x));
+  if (opts.length && (game.botMode || 'agent') === 'agent') {
+    // Agent mode: like the cards you buy most when you could afford them, and the cards that end up in winning decks.
+    const score = c => { const k = learned.cards[c.id] || { seen: 0, bought: 0, won: 0, lost: 0 }; return cost(c) + 4 * (k.bought + 1) / (k.seen + 2) + 3 * (k.won + 1) / (k.won + k.lost + 2); };
+    opts.sort((x, y) => score(y) - score(x));
+  }
   if (opts.length) return actInner(p.token, { type: 'buy', from: 'lineup', uid: opts[0].uid });
   if (p.power >= 3 && game.kickLeft > 0) return actInner(p.token, { type: 'buy', from: 'kick' });
   return actInner(p.token, { type: 'endTurn' });
@@ -888,16 +905,20 @@ function actInner(token, a) {
       const name = acc ? acc.name : (String(a.name || '').trim().slice(0, 20) || 'Player');
       if (a.solo) {
         if (game.players.length && !(game.phase === 'lobby' && game.players.every(p => p.bot))) throw new Error('A game is already set up. Open Settings and choose "Clear seats" to start a 1 player game.');
-        game = { ...freshGame(), usePlaceholders: game.usePlaceholders, bossCount: game.bossCount, deckMode: game.deckMode, counts: game.counts, solo: true };
+        game = { ...freshGame(), usePlaceholders: game.usePlaceholders, bossCount: game.bossCount, deckMode: game.deckMode, counts: game.counts, botMode: game.botMode, solo: true };
       } else if (game.solo) {
         if (game.phase === 'playing') throw new Error('A 1 player game is running. Open Settings and choose "Clear seats" first.');
         game = { ...freshGame(), usePlaceholders: game.usePlaceholders, bossCount: game.bossCount, deckMode: game.deckMode, counts: game.counts };
       }
       if (game.players.filter(p => !p.bot).length >= 2) throw new Error('Two players are already seated. Open Settings and choose "Clear seats".');
+      if (!game.players.length) { // the first player picks the game
+        if (a.deckMode === 'pack' || a.deckMode === 'custom') game.deckMode = a.deckMode;
+        if (a.botMode === 'agent' || a.botMode === 'simple') game.botMode = a.botMode;
+      }
       const t = crypto.randomBytes(12).toString('hex');
       game.players.push({ name, token: t, account: acc ? acc.id : null });
       log(`${name} sits down.`);
-      if (a.solo) { game.players.push({ name: BOT_NAME, token: 'bot-' + crypto.randomBytes(8).toString('hex'), bot: true }); log(`${BOT_NAME} (the computer) sits down.`); }
+      if (a.solo) { game.players.push({ name: (game.botMode || 'agent') === 'agent' ? 'Agent' : BOT_NAME, token: 'bot-' + crypto.randomBytes(8).toString('hex'), bot: true }); log('The computer sits down.'); }
       return { token: t };
     }
     case 'renameAccount': {
@@ -917,6 +938,7 @@ function actInner(token, a) {
       if (a.deckMode === 'pack' || a.deckMode === 'custom') game.deckMode = a.deckMode;
       if (a.count && DEFS[a.count.id]) { game.counts = game.counts || {}; game.counts[a.count.id] = Math.min(40, Math.max(0, Math.round(Number(a.count.n) || 0))); }
       if (a.resetCounts) game.counts = {};
+      if (a.botMode === 'agent' || a.botMode === 'simple') { game.botMode = a.botMode; const b = game.players.find(x => x.bot); if (b) b.name = a.botMode === 'agent' ? 'Agent' : BOT_NAME; }
       return {};
     case 'clearSeats':
       game = freshGame();
@@ -939,7 +961,7 @@ function actInner(token, a) {
       return {};
     }
     case 'toLobby':
-      game = { ...freshGame(game.players), usePlaceholders: game.usePlaceholders, bossCount: game.bossCount, deckMode: game.deckMode, counts: game.counts, solo: game.solo };
+      game = { ...freshGame(game.players), usePlaceholders: game.usePlaceholders, bossCount: game.bossCount, deckMode: game.deckMode, counts: game.counts, botMode: game.botMode, solo: game.solo };
       return {};
     case 'leave':
       if (game.phase === 'playing') throw new Error('Quit the game first.');
@@ -953,7 +975,13 @@ function actInner(token, a) {
   switch (a.type) {
     case 'play': playCard(me, a.uid); break;
     case 'playAll': { let guard = 0; while (me.hand.length && guard++ < 50) playCard(me, me.hand[0].uid); break; }
-    case 'buy': buy(me, a.from, a.uid); break;
+    case 'buy': {
+      const choices = me.bot ? [] : game.lineup.filter(c => !c.borrowedBy && cost(c) > 0 && cost(c) <= me.power).map(c => c.id);
+      const picked = a.from === 'lineup' ? (game.lineup.find(c => c.uid === a.uid) || {}).id : a.from === 'kick' ? 'kick' : null;
+      buy(me, a.from, a.uid);
+      if (!me.bot && picked) { for (const id of choices) lc(id).seen++; if (a.from === 'kick') lc('kick').seen++; lc(picked).bought++; learned.buys++; saveLearned(); }
+      break;
+    }
     case 'endTurn': endTurn(me); break;
     case 'ability': useAbility(me, a.choice); break;
     case 'answer': answerOffer(me, a.offer, a.choice); break;

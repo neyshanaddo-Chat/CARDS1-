@@ -7,3 +7,4 @@ cards/images/*
 node_modules/
 accounts.json
 dev-requests.json
+learned.json
