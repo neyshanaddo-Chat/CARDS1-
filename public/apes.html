@@ -1634,16 +1634,24 @@ const packCount = c => c.placeholder ? 0 : (c.count === undefined ? 1 : c.count)
 const mainDeck = c => !['Starter','Weakness','Boss'].includes(c.type) && !['jab','slip-up','haymaker','wound'].includes(c.id);
 function modeTotal(custom){ return countable().filter(mainDeck).reduce((t,c)=>t+(custom && S.counts && S.counts[c.id]!==undefined ? S.counts[c.id] : packCount(c)),0); }
 // The game's page: pick players and a mode on one screen, and see every card in the game.
+// All the cards in the game, grouped by type (opened with See cards on the game page).
+function cardGrid(){
+  const groups = [['Heroes',c=>c.type==='Hero'],['Villains',c=>c.type==='Villain'],['Super Powers',c=>c.type==='Power'],['Equipment',c=>c.type==='Gear'],['Locations',c=>c.type==='Place'],['Super-Villains',c=>c.type==='Boss'],['Starting cards and piles',c=>['Starter','Weakness'].includes(c.type)||['jab','slip-up','haymaker','wound'].includes(c.id)],['Characters',c=>c.type==='Character']];
+  const all = Object.values(DEFS).filter(c=>!c.deleted && !c.placeholder);
+  const seen = new Set();
+  const grid = groups.map(([t,f])=>{ const l=all.filter(c=>!seen.has(c.id)&&f(c)); l.forEach(c=>seen.add(c.id)); return l.length?`<h2 style="margin:10px 0 6px">${t} <span class="muted" style="font-size:13px">(${l.length})</span></h2><div class="allcards">${l.map(c=>`<div class="cw">${cardHTML(c.id,{attrs:`onclick="openSheetCard('${c.id}')"`})}${c.type==='Character'?'':`<span class="n">×${packCount(c)}</span>`}</div>`).join('')}</div>`:''; }).join('');
+  return { grid, count: all.length };
+}
+function renderCards(){
+  const { grid, count } = cardGrid();
+  $('#app').innerHTML = `${topbar("view='mode';render()",'All the cards')}<div class="home"><div style="width:100%"><p class="muted" style="margin:0;font-size:13px;text-align:center">${count} cards in Apes Together Strong. Tap a card to read it. ×N is how many are in a standard game.</p>${grid}</div></div>`;
+}
 function renderMode(){
   const a=myAccount();
   if (!S.players.length || S.solo) {} // fresh setup
   const friendWaiting = S.players.length && !S.solo && S.phase === 'lobby' && S.seat < 0;
   const m = (title, sub, args, primary) => `<button class="big sub ${primary?'primary':''}" onclick='joinGame(${soloPick}, ${JSON.stringify(args)})'>${title}<small>${sub}</small></button>`;
   const std = modeTotal(false), cus = modeTotal(true);
-  const groups = [['Heroes',c=>c.type==='Hero'],['Villains',c=>c.type==='Villain'],['Super Powers',c=>c.type==='Power'],['Equipment',c=>c.type==='Gear'],['Locations',c=>c.type==='Place'],['Super-Villains',c=>c.type==='Boss'],['Starting cards and piles',c=>['Starter','Weakness'].includes(c.type)||['jab','slip-up','haymaker','wound'].includes(c.id)],['Characters',c=>c.type==='Character']];
-  const all = Object.values(DEFS).filter(c=>!c.deleted && !c.placeholder);
-  const seen = new Set();
-  const grid = groups.map(([t,f])=>{ const l=all.filter(c=>!seen.has(c.id)&&f(c)); l.forEach(c=>seen.add(c.id)); return l.length?`<h2 style="margin:10px 0 6px">${t} <span class="muted" style="font-size:13px">(${l.length})</span></h2><div class="allcards">${l.map(c=>`<div class="cw">${cardHTML(c.id,{attrs:`onclick="openSheetCard('${c.id}')"`})}${c.type==='Character'?'':`<span class="n">×${packCount(c)}</span>`}</div>`).join('')}</div>`:''; }).join('');
   $('#app').innerHTML = `${topbar("view='library';render()",'')}<div class="home">
     ${APE}<h1 style="margin:4px 0 0;text-align:center">Apes Together Strong</h1><p style="margin:0;color:var(--accent);font-weight:800">Heroes Unite</p>
     <p class="muted" style="margin:0">Playing as <b>${esc(a?a.name:'?')}</b></p>
@@ -1659,7 +1667,7 @@ function renderMode(){
       <div class="row spread"><span>Agent, Classic and Standard</span><b>${std} cards</b></div>
       <div class="row spread"><span>Custom (your numbers)</span><b>${cus} cards</b></div>
       <p class="muted" style="margin:6px 0 0;font-size:13px">Main deck only. Every player also starts with 10 cards, plus the Kick and Weakness piles and the Super-Villains.</p></div>
-    <div style="width:100%"><h2 style="margin:4px 0 0">All the cards</h2><p class="muted" style="margin:0;font-size:13px">Tap a card to read it. ×N is how many are in a standard game.</p>${grid}</div>
+    <button class="big sub" onclick="view='cards';render();scrollTo(0,0)">🃏 See cards<small>Every card in Apes Together Strong</small></button>
   </div>`;
 }
 async function joinGame(solo, opts={}){
@@ -1667,6 +1675,7 @@ async function joinGame(solo, opts={}){
 }
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
+  {v:'2026-11-28-14', items:['Game page: the card list now opens with a See cards button']},
   {v:'2026-11-28-13', items:['Card calculator for the real cards: count your power each turn and add up final scores']},
   {v:'2026-11-28-12', items:['Apes Together Strong has its own app icon: open it at /apes and Add to Home screen']},
   {v:'2026-11-28-11', items:['Player selection is its own screen now, then you pick a game','New blocky look for the Deck Builder title']},
@@ -1940,6 +1949,7 @@ function render(){
   if (view === 'who') return renderWho();
   if (view === 'mode') return renderMode();
   if (view === 'calc') return renderCalc();
+  if (view === 'cards') return renderCards();
   if (view === 'players') return renderPlayers();
   if (view === 'library') return renderLibrary();
   if (!myAccount() && S.seat < 0) return renderWho();
