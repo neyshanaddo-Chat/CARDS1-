@@ -239,7 +239,7 @@ const fs = {
   renameSync(a, b) { try { const v = localStorage.getItem('hdb-fs:' + a); if (v != null) { localStorage.setItem('hdb-fs:' + b, v); localStorage.removeItem('hdb-fs:' + a); } } catch {} },
   existsSync() { return false; }, mkdirSync() {}, readdirSync() { return []; },
 };
-const path = { join: (...a) => a.join('/'), basename: p => String(p).split('/').pop(), extname: p => (String(p).match(/\.[^.]*$/) || [''])[0] };
+const path = { join: (...a) => a.join('/'), dirname: p => { const i = String(p).lastIndexOf('/'); return i < 0 ? '.' : String(p).slice(0, i); }, basename: p => String(p).split('/').pop(), extname: p => (String(p).match(/\.[^.]*$/) || [''])[0] };
 const crypto = { randomInt: (a, b) => a + Math.floor(Math.random() * (b - a)), randomBytes: n => { const h = Array.from({ length: n }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join(''); return { toString: e => e === 'base64url' ? btoa(h).replace(/[+/=]/g, '').slice(0, Math.ceil(n * 4 / 3)) : h }; } };
 const IMAGES_DIR = '', CARDS_DIR = '';
 // ---------- card definitions ----------
@@ -282,13 +282,13 @@ function freshGame(players = []) {
 }
 let game = readJson(SAVE_PATH, null) || freshGame();
 // Player accounts (picked on the Play screen; each can be renamed).
-const ACCOUNTS_PATH = path.join(path.dirname ? path.dirname(SAVE_PATH) : '.', 'accounts.json');
+const ACCOUNTS_PATH = path.join(path.dirname(SAVE_PATH), 'accounts.json');
 let accounts = readJson(ACCOUNTS_PATH, null) || [{ id: 'lochlan', name: 'Lochlan' }, { id: 'neesh', name: 'Neyshan' }, { id: 'dan', name: 'Daniel' }];
 // One-time update of the old default names (Neesh -> Neyshan, Dan -> Daniel).
 for (const [id, was, now] of [['neesh', 'Neesh', 'Neyshan'], ['dan', 'Dan', 'Daniel']]) { const x = accounts.find(a => a.id === id); if (x && !x.v2) { if (x.name === was) x.name = now; x.v2 = true; } }
-const DEV_PATH = path.join(path.dirname ? path.dirname(SAVE_PATH) : '.', 'dev-requests.json');
+const DEV_PATH = path.join(path.dirname(SAVE_PATH), 'dev-requests.json');
 // Agent mode: what the computer has learned from your games (saved in learned.json).
-const LEARN_PATH = path.join(path.dirname ? path.dirname(SAVE_PATH) : '.', 'learned.json');
+const LEARN_PATH = path.join(path.dirname(SAVE_PATH), 'learned.json');
 let learned = readJson(LEARN_PATH, null) || { cards: {}, games: 0, buys: 0 };
 function saveLearned() { try { fs.writeFileSync(LEARN_PATH, JSON.stringify(learned)); } catch (e) { console.error('Could not save learning:', e.message); } }
 function lc(id) { return learned.cards[id] || (learned.cards[id] = { seen: 0, bought: 0, won: 0, lost: 0 }); }
@@ -385,7 +385,6 @@ function startGame() {
 
 function newFx() { return { villains: [], gear: 0, abilityUsed: false, galeUsed: false, drawOnRemove: 0, offers: [] }; }
 const charOf = p => p.character;
-const charName = p => (p.character ? def(p.character).name : p.name);
 
 // Gale Engine: once per turn, +2 power as soon as 4+ different card types are in your discard pile.
 function checkGale(p) {
@@ -1057,9 +1056,7 @@ function broadcast() {
 }
 setInterval(() => { for (const c of clients) c.res.write(': ping\n\n'); }, 20000);
 
-// ---------- actions ----------
 // ---------- computer opponent (1 player mode) ----------
-const BOT_NAME = 'Rival';
 let botTimer = null;
 const botName = () => (game.botMode || 'agent') === 'agent' ? 'Agent' : `Rival (${({ easy: 'Easy', medium: 'Medium', hard: 'Hard' })[game.botLevel || 'medium']})`;
 function scheduleBot() {
@@ -1096,6 +1093,7 @@ function botStep(p) {
   if (p.power >= 3 && game.kickLeft > 0) return actInner(p.token, { type: 'buy', from: 'kick' });
   return actInner(p.token, { type: 'endTurn' });
 }
+// ---------- actions ----------
 function act(token, a) {
   const out = actInner(token, a);
   scheduleBot();
@@ -1372,7 +1370,7 @@ function connect(){
     const o = S.offers && S.offers[0];
     if (o && S.turn === S.seat && o.id !== shownOffer) offerSheet();
   };
-  es.onerror = () => { fetch('/api/cards').then(r => { if (r.status === 401) { es.close(); showLogin(); } }); };
+  es.onerror = () => { fetch('/api/cards').then(r => { if (r.status === 401) { es.close(); showLogin(); } }).catch(() => toast("Can't reach the laptop. Is the black Deck Builder window still open, and is this phone on the same wifi?")); };
 }
 
 // ---------- screens before the game: loading, home, who's playing, 1 or 2 players ----------
@@ -1665,7 +1663,9 @@ function loadQR(){ return window.qrcode ? Promise.resolve() : new Promise((ok,no
 async function inviteSheet(){
   let r; try { r = await api('/api/action',{type:'invite',device:deviceId,token}); } catch { return; }
   try { await loadQR(); } catch { return toast('Could not load the QR maker'); }
-  const link = (r.base || location.origin) + '/join?code=' + encodeURIComponent(r.code);
+  // Use the address this phone is on (it works on this wifi); on the laptop itself, use the laptop's wifi address.
+  const base = /^(localhost|127\.|\[::1\])/.test(location.hostname) ? (r.base || location.origin) : location.origin;
+  const link = base + '/join?code=' + encodeURIComponent(r.code);
   const q = qrcode(0, 'M'); q.addData(link); q.make();
   openSheet(`<div class="panel" style="width:min(92vw,420px);display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center">
     <b style="font-size:18px">Scan to join</b>
@@ -1758,7 +1758,6 @@ function settingsSheet(){
     ${inGame?`<button onclick="if(confirm('End this game and go back to the lobby?')){closeSheet();act('toLobby')}">Quit game, back to lobby</button>`:''}
     <button class="danger" onclick="if(confirm('Remove all players and reset everything?')){closeSheet();act('clearSeats');view='home';}">Clear seats</button></div>`);
 }
-const menuSheet = settingsSheet;
 function rulesSheet(){
   openSheet(`<div class="panel" style="width:min(92vw,520px);max-height:85vh;overflow:auto;font-size:15px">
   <b>How to play</b>
@@ -14514,7 +14513,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
   };
   window.hostUse = async code => { code = fromText(code); if (!NET.pc || NET.pc.signalingState !== 'have-local-offer') return; stopCam(); panel('<b style="font-size:18px">Connecting…</b><p class="muted">This takes a few seconds.</p>');
     try { await NET.hostAccept(code); } catch (e) { panel(`<b>That code didn't work</b><p class="err">${esc(e.message)}</p><button class="primary" onclick="hostScan()">Try again</button><button onclick="phoneClose()">Cancel</button>`); return; }
-    setTimeout(() => { if (!NET.dc || NET.dc.readyState !== 'open') panel(`<b>Still connecting…</b><p class="muted">Check both phones are on the same hotspot or wifi, then try again.</p><button class="primary" onclick="hostSheet()">Start again</button><button onclick="phoneClose()">Cancel</button>`); }, 9000); };
+    setTimeout(() => { if (!NET.dc || NET.dc.readyState !== 'open') panel(`<b>Still connecting…</b><p class="muted">Check both phones are on the same hotspot or wifi, and both allowed the camera. If one phone is sharing the hotspot, try letting the other phone tap <b>Host a game</b> instead.</p><button class="primary" onclick="hostSheet()">Start again</button><button onclick="phoneClose()">Cancel</button>`); }, 9000); };
 
   // Join: scan the host's code, then show my reply code.
   window.joinSheet = () => {

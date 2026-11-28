@@ -15,11 +15,10 @@ Ways 2 and 3 need no laptop at all. See **Phone version** below.
 ## First time setup (Windows laptop, about 10 minutes)
 
 1. **Install Node.js** (free, one time). Go to https://nodejs.org, download the **LTS** version, and click Next through the installer.
-2. **Get the game files.** Download https://github.com/neyshanaddo-Chat/CARDS1-/archive/refs/heads/main.zip (the newest version). Right-click the ZIP in Downloads and choose **Extract All**.
-3. **Start the game.** Open the extracted folder and double-click **start-game.bat**.
-   A black window opens and shows an address like `http://192.168.1.23:8080` and a **PIN**.
-4. **Allow it on your home network.** The first time, Windows asks if Node.js can use the network. Tick **Private networks** and click **Allow**. (Leave Public unticked.)
-5. **Open it on both phones.** Make sure both phones are on the same wifi as the laptop. In Chrome, type the address from the black window, then enter the PIN.
+2. **Get the game files.** Download https://github.com/neyshanaddo-Chat/CARDS1-/archive/refs/heads/main.zip (the newest version). In Downloads, **right-click the ZIP and choose Extract All**, then **Extract**. Use the new folder that opens, not the ZIP. (If you double-click start-game.bat inside the ZIP, it tells you to unzip first.)
+3. **Start the game.** In the extracted folder, double-click **start-game.bat**.
+4. **One-time firewall setup.** The first time, the black window asks to let the phones connect. Press **Y**, then click **Yes** when Windows asks. This lets in only devices on the same wifi or hotspot, and it works on phone hotspots too. If Windows also shows its own "Allow access" box for Node.js, tick **Private networks** and click **Allow**.
+5. **Open it on both phones.** The black window shows one address, like `http://192.168.1.23:8080`, a QR code and a **PIN**. Point the phone camera at the QR code (or type the address into Chrome), then enter the PIN.
 6. Pick your name (**Lochlan**, **Neyshan** or **Daniel**). Each phone keeps its own name.
 7. **Your friend joins without the PIN:** on Neyshan's phone open ⚙ Settings > **Show wifi QR code**. Your friend (on the same wifi) scans it with their camera. Each code works once, for 10 minutes.
 8. Tap **Play**, pick **1 Player** or **2 Players** at the top, then **Apes Together Strong**, then a mode (Agent mode, Classic, Standard or Custom). For 2 players, your friend does the same and joins your game. Then tap **Start game**.
@@ -32,20 +31,22 @@ Keep the black window open while you play. Close it to stop the game. Your game 
 
 Tip: in Chrome on your phone, tap ⋮ then **Add to Home screen** to get an icon for the game.
 
-### If your friend's phone can't load the page
-
-- Check both phones are on the **same wifi** as the laptop (not mobile data, not a guest network).
-- On the laptop: Settings > Network & internet > Wi-Fi > your network > set **Network profile type** to **Private**.
-- Some routers have "AP isolation" or "client isolation" turned on, which stops devices talking to each other. Turn it off in the router settings, or use the main (not guest) wifi.
-
 ### Laptop hosting on a phone hotspot (no wifi around)
 
 1. Turn on the hotspot on one phone (Settings > Connections > Mobile Hotspot and Tethering on Samsung).
 2. Connect the laptop and the other phone to that hotspot. The hotspot phone itself is already on it.
-3. Windows calls a new hotspot a **Public** network and blocks the game. On the laptop: Settings > Network & internet > Wi-Fi > the hotspot's name > set **Network profile type** to **Private**. You only do this once per hotspot.
-4. Double-click **start-game.bat**. The black window shows a new address (often `192.168.something`). Type that on both phones.
+3. Double-click **start-game.bat**. The black window shows the new address (often `192.168.something` or `10.something`). Scan the QR code or type it on both phones.
 
 The game itself uses no mobile data. Only the phones and laptop talk to each other over the hotspot.
+
+### If a phone can't load the page
+
+- **"This site can't be reached" or it loads forever:** the firewall is blocking it. Close the black window, start the game again and press **Y** at the firewall question. (If you have Norton, McAfee or Avast, allow Node.js in that app too.)
+- **Use the address in the black window, nothing else.** The game picks the right one for you. If your laptop has Tailscale or another VPN, ignore any `100.something` address: phones next to you can't use it.
+- Both phones must be on the **same wifi or hotspot** as the laptop (not mobile data, not a guest network). Some routers have "AP isolation" or "client isolation" that stops devices talking to each other: turn it off, or use a phone hotspot instead.
+- **"The game is already running in another window":** you started it twice. Use the black window that is already open.
+- **The black window says it needs a newer Node.js:** install the LTS version from https://nodejs.org and start again.
+- **The camera won't scan inside the game on the laptop address:** phones only allow the camera on secure (https) pages. Use the phone's normal camera app to scan instead, or take a photo of the code when the game asks.
 
 ## Phone version (no laptop)
 
@@ -61,6 +62,8 @@ The phone version is one file, `public/phone.html`, that holds the whole game. I
 5. Phone A picks **Apes Together Strong** and a mode, Phone B joins it, then tap **Start game**.
 
 Phone A runs the game and keeps the save. If the connection drops, Phone B taps **Disconnect** and you can connect again.
+
+If the phones won't connect: check both allowed the camera (this lets them find each other), both are on the same hotspot or wifi, and try swapping which phone taps **Host a game**, especially if one of them is sharing the hotspot.
 
 **Pass the phone:** Play > **2 Players** > **Pass the phone**, pick who you're playing with. When your turn ends, hand the phone over and the other player taps **show my cards**.
 
@@ -105,7 +108,8 @@ Your photos and cards are stored only on the laptop, in `cards/my-cards.json` an
 
 ## Files
 
-- `start-game.bat` starts the game on Windows.
+- `start-game.bat` starts the game on Windows. It checks the game was unzipped, that Node.js is installed and that the firewall lets the phones in.
+- `tools/allow-phones.ps1` adds the firewall rule (start-game.bat runs it when needed). To undo it, delete the "Deck Builder (phones)" rule in Windows Defender Firewall > Advanced settings > Inbound Rules.
 - `server.js` runs the game and the rules.
 - `public/index.html` is the game screen; `public/maker.html` is the card maker.
 - `public/phone.html` is the phone version (built by `tools/build-phone.js` from `phone/` and the files above).

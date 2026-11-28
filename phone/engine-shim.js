@@ -8,7 +8,7 @@ const fs = {
   renameSync(a, b) { try { const v = localStorage.getItem('hdb-fs:' + a); if (v != null) { localStorage.setItem('hdb-fs:' + b, v); localStorage.removeItem('hdb-fs:' + a); } } catch {} },
   existsSync() { return false; }, mkdirSync() {}, readdirSync() { return []; },
 };
-const path = { join: (...a) => a.join('/'), basename: p => String(p).split('/').pop(), extname: p => (String(p).match(/\.[^.]*$/) || [''])[0] };
+const path = { join: (...a) => a.join('/'), dirname: p => { const i = String(p).lastIndexOf('/'); return i < 0 ? '.' : String(p).slice(0, i); }, basename: p => String(p).split('/').pop(), extname: p => (String(p).match(/\.[^.]*$/) || [''])[0] };
 const crypto = { randomInt: (a, b) => a + Math.floor(Math.random() * (b - a)), randomBytes: n => { const h = Array.from({ length: n }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join(''); return { toString: e => e === 'base64url' ? btoa(h).replace(/[+/=]/g, '').slice(0, Math.ceil(n * 4 / 3)) : h }; } };
 const IMAGES_DIR = '', CARDS_DIR = '';
 /*LOGIC*/
