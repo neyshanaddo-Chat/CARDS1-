@@ -1126,7 +1126,7 @@ function readBody(req, limit = 8 * 1024 * 1024) {
     req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString() || '{}')); } catch { reject(new Error('Bad request')); } });
   });
 }
-const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/maker': 'maker.html', '/maker.html': 'maker.html' };
+const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/maker': 'maker.html', '/maker.html': 'maker.html', '/phone': 'phone.html', '/phone.html': 'phone.html' };
 const MIME = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 
 const server = http.createServer(async (req, res) => {
@@ -1141,6 +1141,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true });
     }
     if (req.method === 'GET' && p === '/manifest.webmanifest') return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', 'manifest.webmanifest')), 'application/manifest+json');
+    if (req.method === 'GET' && p === '/phone.webmanifest') return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', 'phone.webmanifest')), 'application/manifest+json');
     if (req.method === 'GET' && p === '/icon.svg') return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', 'icon.svg')), 'image/svg+xml');
     if (req.method === 'GET' && p === '/join') {
       const code = url.searchParams.get('code') || '';
