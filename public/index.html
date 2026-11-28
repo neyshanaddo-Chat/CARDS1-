@@ -398,6 +398,18 @@ function offerSheet(){
       <div class="muted" style="text-align:center">Tap up to ${o.max} card${o.max>1?'s':''} to put into your hand.</div>
       <div class="actions" style="width:100%"><button class="primary" onclick="closeSheet();act('answer',{offer:'${o.id}',choice:(window._sel||[]).join(',')||'skip'})">Take the picked cards</button><button ${ans('skip')}>Skip</button></div>`;
   }
+  if (o.kind==='villainTopOrDraw') body = pick((S.discard||[]).filter(c=>d(c.id).type==='Villain'), 'Tap a Villain to put on top of your deck.') + `<div class="actions" style="width:100%"><button ${ans('draw')}>Draw a card instead</button></div>`;
+  if (o.kind==='locDiscard' || o.kind==='peekKeep') body = `<div class="grid" style="justify-content:center">${cardHTML(o.card.id)}</div><div class="muted" style="text-align:center">The top card of your deck.</div>
+    <div class="actions" style="width:100%"><button class="primary" ${ans('keep')}>Leave it on top</button><button ${ans('discard')}>Discard it</button></div>`;
+  if (o.kind==='gainGear') body = pick(S.lineup.filter(c=>d(c.id).type==='Gear'&&(d(c.id).cost||0)<=o.max), `Tap an Equipment costing ${o.max} or less to take it into your hand.`) + `<div class="actions" style="width:100%"><button ${ans('none')}>Take +2 power instead</button></div>`;
+  if (o.kind==='keepOne') body = pick(o.cards, 'Tap the card to keep on top of your deck. The other is destroyed and you get power equal to its cost.');
+  if (o.kind==='lineupToTop') body = pick(S.lineup, 'Tap a line-up card to put it on top of your deck.') + `<div class="actions" style="width:100%"><button ${ans('skip')}>Skip</button></div>`;
+  if (o.kind==='budgetGain') {
+    window._sel = [];
+    body = `<div class="grid" style="justify-content:center">${S.lineup.filter(c=>(d(c.id).cost||0)<=o.max).map(c=>cardHTML(c.id,{size:'sm',attrs:`data-uid="${c.uid}" onclick="toggleSel(this,5)"`})).join('')}</div>
+      <div class="muted" style="text-align:center">Tap line-up cards worth up to ${o.max} cost in total.</div>
+      <div class="actions" style="width:100%"><button class="primary" onclick="closeSheet();act('answer',{offer:'${o.id}',choice:(window._sel||[]).join(',')||'none'})">Take the picked cards</button><button ${ans('none')}>Take +3 power instead</button></div>`;
+  }
   if (o.kind==='destroyLineup') body = pick(S.lineup, 'Tap a line-up card to destroy it. A new card from the main deck replaces it.') + `<div class="actions" style="width:100%"><button ${ans('skip')}>Skip</button></div>`;
   if (o.kind==='deckToDiscard') body = `<div class="panel" style="text-align:center">Put your whole deck into your discard pile? It gets shuffled back in when you next need to draw.</div>
     <div class="actions"><button class="primary" ${ans('yes')}>Yes</button><button ${ans('skip')}>No</button></div>`;
