@@ -1,22 +1,24 @@
 [
  {
   "id": "jab",
-  "name": "Jab",
+  "name": "Punch",
   "type": "Starter",
   "cost": 0,
   "vp": 0,
   "count": 1,
   "power": 1,
-  "text": "Your basic hit."
+  "text": "Your basic hit.",
+  "image": "cards/art/punch.svg"
  },
  {
   "id": "slip-up",
-  "name": "Slip-Up",
+  "name": "Vulnerability",
   "type": "Starter",
   "cost": 0,
   "vp": 0,
   "count": 1,
-  "text": "Does nothing. Remove it from your deck if you can."
+  "text": "Does nothing. Remove it from your deck if you can.",
+  "image": "cards/art/vulnerability.svg"
  },
  {
   "id": "haymaker",
@@ -30,12 +32,13 @@
  },
  {
   "id": "wound",
-  "name": "Wound",
+  "name": "Weakness",
   "type": "Weakness",
   "cost": 0,
   "vp": -1,
   "count": 1,
-  "text": "Does nothing. Costs you 1 point at the end."
+  "text": "Weakness cards reduce your score at the end of the game.",
+  "image": "cards/art/weakness.svg"
  },
  {
   "id": "night-sparrow",
@@ -260,87 +263,177 @@
   "remove": 1
  },
  {
-  "id": "overlord-vex",
-  "name": "Overlord Vex",
-  "type": "Boss",
-  "cost": 8,
-  "vp": 4,
-  "count": 1,
-  "power": 2,
-  "draw": 1
+  "id": "whirlwind",
+  "name": "Whirlwind",
+  "type": "Power",
+  "cost": 2,
+  "vp": 1,
+  "count": 3,
+  "power": 1,
+  "whirlwind": true,
+  "image": "cards/art/whirlwind.svg",
+  "text": "If this is the first card you play this turn, you may discard your hand and draw four cards."
  },
  {
-  "id": "queen-nocturne",
-  "name": "Queen Nocturne",
-  "type": "Boss",
-  "cost": 9,
-  "vp": 4,
+  "id": "cinderhorn",
+  "name": "Cinderhorn the Rhymer",
+  "type": "Villain",
+  "cost": 7,
+  "vp": 2,
   "count": 1,
-  "power": 3,
-  "attack": 1,
-  "text": "When she appears, each player gains a Wound unless they block."
+  "power": 4,
+  "heroToTop": true,
+  "image": "cards/art/cinderhorn.svg",
+  "text": "You may put a Hero from your discard pile on top of your deck."
  },
  {
-  "id": "tidebreaker",
-  "name": "Tidebreaker",
-  "type": "Boss",
-  "cost": 9,
-  "vp": 4,
-  "count": 1,
-  "power": 2,
-  "draw": 2
- },
- {
-  "id": "doctor-static",
-  "name": "Doctor Static",
-  "type": "Boss",
-  "cost": 10,
-  "vp": 5,
-  "count": 1,
-  "power": 3,
-  "attack": 1,
-  "text": "When he appears, each player gains a Wound unless they block."
- },
- {
-  "id": "baron-brass",
-  "name": "Baron Brass",
-  "type": "Boss",
-  "cost": 10,
-  "vp": 5,
-  "count": 1,
-  "power": 4
- },
- {
-  "id": "hollow-king",
-  "name": "The Hollow King",
-  "type": "Boss",
-  "cost": 11,
-  "vp": 5,
-  "count": 1,
-  "power": 3,
-  "draw": 1,
-  "remove": 1
- },
- {
-  "id": "mother-ruin",
-  "name": "Mother Ruin",
+  "id": "crimson-titan",
+  "name": "Lord Crimsonmaw",
   "type": "Boss",
   "cost": 12,
   "vp": 6,
   "count": 1,
-  "power": 4,
-  "attack": 1,
-  "text": "When she appears, each player gains a Wound unless they block."
+  "peek2": true,
+  "appear": "destroyCostly",
+  "image": "cards/art/crimson-titan.svg",
+  "text": "Look at the top two cards of the main deck. Put one in your hand and the other on the bottom. FIRST APPEARANCE ATTACK: each player destroys a card costing 1 or more from their hand."
  },
  {
-  "id": "the-eclipse",
-  "name": "The Eclipse",
+  "id": "pale-sovereign",
+  "name": "The Pale Sovereign",
   "type": "Boss",
-  "cost": 13,
+  "cost": 12,
   "vp": 6,
   "count": 1,
-  "power": 5,
-  "draw": 1
+  "removeDraw": 3,
+  "appear": "costliest",
+  "image": "cards/art/pale-sovereign.svg",
+  "text": "Destroy up to three cards in your hand or discard pile, drawing a card for each. FIRST APPEARANCE ATTACK: the player with the costliest hand destroys a random card from it; the other destroys a card from their hand."
+ },
+ {
+  "id": "warlord-vantor",
+  "name": "Warlord Vantor",
+  "type": "Boss",
+  "cost": 11,
+  "vp": 6,
+  "count": 1,
+  "power": 2,
+  "draw": 2,
+  "destroyHand": true,
+  "appear": "discardGear",
+  "image": "cards/art/warlord-vantor.svg",
+  "text": "Then destroy a card in your hand. FIRST APPEARANCE ATTACK: each player discards a Equipment card, or two random cards if they have no Equipment."
+ },
+ {
+  "id": "grimtide-matriarch",
+  "name": "Grimtide Matriarch",
+  "type": "Boss",
+  "cost": 11,
+  "vp": 6,
+  "count": 1,
+  "image": "cards/art/grimtide-matriarch.svg",
+  "text": "You may put up to two cards from your discard pile into your hand. If you do not, +3 power. FIRST APPEARANCE ATTACK: each player gains the top card of the main deck; if it costs 4 or more, they also gain two Weakness.",
+  "fromDiscard": 2,
+  "appear": "gainTopWeak"
+ },
+ {
+  "id": "many-faced-tyrant",
+  "name": "The Many-Faced Tyrant",
+  "type": "Boss",
+  "cost": 11,
+  "vp": 6,
+  "count": 1,
+  "image": "cards/art/many-faced-tyrant.svg",
+  "text": "+2 power for each different card type you have played this turn. FIRST APPEARANCE ATTACK: each player destroys a Hero in their hand or discard pile.",
+  "typesPower": 2,
+  "appear": "destroyHero"
+ },
+ {
+  "id": "professor-gloam",
+  "name": "Professor Gloam",
+  "type": "Boss",
+  "cost": 10,
+  "vp": 5,
+  "count": 1,
+  "image": "cards/art/professor-gloam.svg",
+  "text": "You may put all cards of one type costing 3 or less from your discard pile into your hand. If you do not, +3 power. FIRST APPEARANCE ATTACK: each player discards two cards.",
+  "typeSweep": true,
+  "appear": "discardTwo"
+ },
+ {
+  "id": "ironclad-baroness",
+  "name": "The Ironclad Baroness",
+  "type": "Boss",
+  "cost": 10,
+  "vp": 5,
+  "count": 1,
+  "image": "cards/art/ironclad-baroness.svg",
+  "text": "Put all Equipment from your discard pile into your hand. FIRST APPEARANCE ATTACK: the player with the costliest hand gains three Weakness.",
+  "power": 2,
+  "gearFromDiscard": true,
+  "appear": "costliest3Weak"
+ },
+ {
+  "id": "mirrorlord",
+  "name": "The Mirrorlord",
+  "type": "Boss",
+  "cost": 10,
+  "vp": 5,
+  "count": 1,
+  "image": "cards/art/mirrorlord.svg",
+  "text": "You may play another Hero or Villain you played this turn again. If you do not, +3 power. FIRST APPEARANCE ATTACK: both players swap a card from their hands.",
+  "replay": true,
+  "appear": "swapOne"
+ },
+ {
+  "id": "scrapjaw",
+  "name": "Scrapjaw",
+  "type": "Boss",
+  "cost": 9,
+  "vp": 5,
+  "count": 1,
+  "image": "cards/art/scrapjaw.svg",
+  "text": "You may take all Equipment in the line-up into your hand. If you do not, +3 power. FIRST APPEARANCE ATTACK: destroy all Equipment in the line-up; each player puts a Equipment from their hand or discard pile into the line-up.",
+  "lineupGear": true,
+  "appear": "gearToLineup"
+ },
+ {
+  "id": "hollow-seer",
+  "name": "The Hollow Seer",
+  "type": "Boss",
+  "cost": 9,
+  "vp": 5,
+  "count": 1,
+  "image": "cards/art/hollow-seer.svg",
+  "text": "Draw cards from your deck until you have drawn cards with a total cost of 7 or more. FIRST APPEARANCE ATTACK: each player reveals the top three cards of their deck, destroys one costing 1 or more, and discards the rest.",
+  "drawToCost": 7,
+  "appear": "reveal3"
+ },
+ {
+  "id": "viceroy-hask",
+  "name": "Viceroy Hask",
+  "type": "Boss",
+  "cost": 9,
+  "vp": 5,
+  "count": 1,
+  "image": "cards/art/viceroy-hask.svg",
+  "text": "You may put a card from your discard pile on top of your deck. FIRST APPEARANCE ATTACK: each player destroys a card from their hand; whoever destroyed the costliest card draws two.",
+  "power": 4,
+  "discardToTop": true,
+  "appear": "destroyCompare"
+ },
+ {
+  "id": "overboss-krell",
+  "name": "Overboss Krell",
+  "type": "Boss",
+  "cost": 8,
+  "vp": 4,
+  "count": 1,
+  "image": "cards/art/overboss-krell.svg",
+  "text": "When you play this, it stays in front of you for the rest of the game. Ongoing: +1 power each turn. Always starts on top of the Super-Villain pile.",
+  "power": 1,
+  "ongoing": true,
+  "first": true
  },
  {
   "id": "bolt-herald",
@@ -382,7 +475,7 @@
   "cost": 0,
   "vp": 0,
   "count": 1,
-  "text": "The first Gear you play each turn gives +1 power. The second Gear you play draws you a card.",
+  "text": "The first Equipment you play each turn gives +1 power. The second Equipment you play draws you a card.",
   "flavor": "Rooftop acrobat with twin batons and a grin.",
   "image": "cards/art/midnight-swift.svg"
  },
@@ -404,7 +497,7 @@
   "cost": 0,
   "vp": 0,
   "count": 1,
-  "text": "Once per turn, you may discard a Jab from your hand to draw a card.",
+  "text": "Once per turn, you may discard a Punch from your hand to draw a card.",
   "flavor": "Hacker by day, glider-cape vigilante by night.",
   "image": "cards/art/duskglider.svg"
  },

@@ -131,6 +131,8 @@ function connect(){
     if (v.defsVersion !== defsVersion) await loadDefs();
     if (S && S.seat >= 0 && v.seat < 0 && token) { token=''; localStorage.removeItem('hdb-token'); }
     S = v; render();
+    const o = S.offers && S.offers[0];
+    if (o && S.turn === S.seat && o.id !== shownOffer) offerSheet();
   };
   es.onerror = () => { fetch('/api/cards').then(r => { if (r.status === 401) { es.close(); showLogin(); } }); };
 }
@@ -162,7 +164,7 @@ function effects(c){
   const out = [];
   if (c.power) out.push(`+${c.power} Power`);
   if (c.draw) out.push(`Draw ${c.draw}`);
-  if (c.attack) out.push(`Attack: foe gains ${c.attack} Wound${c.attack>1?'s':''}`);
+  if (c.attack) out.push(`Attack: foe gains ${c.attack} Weakness${c.attack>1?'es':''}`);
   if (c.defense) out.push('Defense: blocks attacks while in your hand');
   if (c.remove) out.push(`Remove ${c.remove} card${c.remove>1?'s':''} from your hand or discard`);
   if (c.text) out.push(c.text);
@@ -178,7 +180,7 @@ function cardHTML(id, opts={}){
   return `<div class="${cls}" style="--c:var(--${esc(c.type)},#555)" ${opts.attrs||''}>
     <div class="top"><div class="name">${esc(c.name)}</div>${showCost?`<div class="cost">${c.cost||0}</div>`:''}</div>
     <div class="art" ${art}>${c.image?'':esc(initials(c.name))}</div>
-    <div class="type">${esc(c.type==='Power'?'Super Power':c.type==='Character'?'Your character':c.type)}</div>
+    <div class="type">${esc({Power:'Super Power',Character:'Your character',Boss:'Super-Villain',Gear:'Equipment',Place:'Location'}[c.type]||c.type)}</div>
     <div class="fx">${fx.map(esc).join('<br>')}</div>
     ${c.vp?`<div class="vp ${c.vp<0?'neg':''}">${c.vp>0?'':''}${c.vp} VP</div>`:''}
   </div>`;
@@ -221,13 +223,13 @@ function menuSheet(){
 function rulesSheet(){
   openSheet(`<div class="panel" style="width:min(92vw,520px);max-height:85vh;overflow:auto;font-size:15px">
   <b>How to play</b>
-  <p>You each start with 10 cards: 7 Jabs (+1 power) and 3 Slip-Ups (do nothing). Draw 5.</p>
-  <p><b>On your turn:</b> play cards from your hand to gain power. Spend power to buy cards from the line-up of 5, buy a Haymaker, or defeat the boss. Bought cards go to your discard pile and get shuffled into your deck later.</p>
+  <p>You each start with 10 cards: 7 Punches (+1 power) and 3 Vulnerabilities (do nothing). Draw 5.</p>
+  <p><b>On your turn:</b> play cards from your hand to gain power. Spend power to buy cards from the line-up of 5, buy a Haymaker, or defeat the Super-Villain. Bought cards go to your discard pile and get shuffled into your deck later.</p>
   <p><b>End turn:</b> everything you played and anything left in hand goes to your discard pile, then you draw 5. Empty line-up slots refill.</p>
-  <p><b>Attacks</b> give your opponent a Wound (-1 point) unless they have a Defense card in hand. Some bosses attack both of you when they appear.</p>
-  <p><b>Remove</b> effects let you throw a weak card (like a Slip-Up or Wound) out of your deck for good.</p>
+  <p><b>Attacks</b> give your opponent a Weakness (-1 point) unless they have a Defense card in hand. Some Super-Villains attack both of you when they first appear.</p>
+  <p><b>Remove</b> effects let you throw a weak card (like a Vulnerability or Weakness) out of your deck for good.</p>
   <p><b>Characters</b> each have their own ability that lasts the whole game. Pick one in the lobby.</p>
-  <p><b>Game ends</b> when the last boss is defeated or the main deck runs out. Add up the points (VP) on every card you own. Highest wins.</p>
+  <p><b>Game ends</b> when the last Super-Villain is defeated or the main deck runs out. Add up the points (VP) on every card you own. Highest wins.</p>
   <button onclick="closeSheet()" style="width:100%">Close</button></div>`);
 }
 
@@ -302,13 +304,13 @@ function renderGame(){
 
     ${!myTurn && op.played.length ? `<h2>${esc(op.name)} played · ${op.power} power left</h2><div class="scroll">${op.played.map(c=>cardHTML(c.id,{size:'sm',attrs:tap('view',c.uid,c.id)})).join('')}</div>`:''}
 
-    <h2>Boss & piles</h2>
+    <h2>Super-Villain & piles</h2>
     <div class="scroll">
       ${S.boss?cardHTML(S.boss.id,{size:'sm',cls:can(d(S.boss.id).cost)?'afford':'',attrs:tap('boss',S.boss.uid,S.boss.id)}):''}
-      <div class="back"><span>${S.bossesLeft} boss${S.bossesLeft===1?'':'es'} left</span></div>
+      <div class="back"><span>${S.bossesLeft} Super-Villain${S.bossesLeft===1?'':'s'} left</span></div>
       ${S.kickLeft>0?cardHTML('haymaker',{size:'sm',cls:can(kick.cost)?'afford':'',attrs:tap('kick','','haymaker')}):''}
       <div class="back"><span>Main deck ${S.mainLeft}</span></div>
-      <div class="pile">${S.kickLeft} Haymakers<br>${S.woundsLeft} Wounds</div>
+      <div class="pile">${S.kickLeft} Haymakers<br>${S.woundsLeft} Weakness</div>
     </div>
 
     <h2>Line-up</h2>
@@ -318,9 +320,11 @@ function renderGame(){
       <div><div class="muted" style="font-size:12px">YOUR POWER</div><div class="power">${me.power}</div></div>
       <div class="row" style="gap:6px"><span class="pill">🂠 Deck ${me.deckCount}</span><button class="pill" onclick="discardSheet()" style="padding:6px 10px">↺ Discard ${me.discardCount}</button></div>
     </div>
+    ${myTurn && S.offers && S.offers.length ? `<div class="banner row spread"><span>${esc(S.offers[0].source)}: you have a choice to make.</span><button class="primary" style="padding:8px 12px" onclick="offerSheet()">Choose</button></div>`:''}
     ${me.character?charBar(me, myTurn):''}
     ${myTurn && S.removals>0?`<div class="banner">You may remove ${S.removals} card${S.removals>1?'s':''}: tap a card in your hand, or open your discard pile.</div>`:''}
 
+    ${me.ongoing && me.ongoing.length?`<h2>In front of you (every turn)</h2><div class="scroll">${me.ongoing.map(c=>cardHTML(c.id,{size:'sm',attrs:tap('view',c.uid,c.id)})).join('')}</div>`:''}
     ${me.played.length?`<h2>You played</h2><div class="scroll">${me.played.map(c=>cardHTML(c.id,{size:'sm',attrs:tap('view',c.uid,c.id)})).join('')}</div>`:''}
     <h2>Your hand (${S.hand.length})</h2>
     <div class="scroll">${S.hand.map(c=>cardHTML(c.id,{attrs:tap('hand',c.uid,c.id)})).join('')||'<span class="muted">No cards in hand</span>'}</div>
@@ -337,8 +341,50 @@ function renderGame(){
 function charBar(me, myTurn){
   const c=d(me.character); let btn='';
   if (me.character==='bolt-herald') btn=`<button ${myTurn&&!me.abilityUsed&&me.power>=4?'':'disabled'} onclick="boltSheet()">Pay 4</button>`;
-  if (me.character==='duskglider') btn=`<button ${myTurn&&!me.abilityUsed&&S.hand.some(x=>x.id==='jab')?'':'disabled'} onclick="act('ability')">Swap Jab</button>`;
+  if (me.character==='duskglider') btn=`<button ${myTurn&&!me.abilityUsed&&S.hand.some(x=>x.id==='jab')?'':'disabled'} onclick="act('ability')">Swap Punch</button>`;
   return `<div class="charbar">${cardHTML(me.character,{attrs:tap('view','',me.character)})}<div class="txt"><b style="color:var(--text)">${esc(c.name)}</b>${me.abilityUsed?' · used this turn':''}<br>${esc(c.text)}</div>${btn}</div>`;
+}
+let shownOffer = null;
+function toggleSel(el, max){
+  const u = el.dataset.uid, sel = window._sel || (window._sel = []);
+  const i = sel.indexOf(u);
+  if (i >= 0) { sel.splice(i,1); el.classList.remove('afford'); }
+  else if (sel.length < max) { sel.push(u); el.classList.add('afford'); }
+}
+function offerSheet(){
+  const o = S.offers && S.offers[0]; if (!o) return closeSheet();
+  shownOffer = o.id;
+  const ans = (choice) => `onclick="closeSheet();act('answer',{offer:'${o.id}',choice:'${choice}'})"`;
+  const pick = (list, label) => `<div class="grid" style="justify-content:center">${list.map(c=>cardHTML(c.id,{attrs:ans(c.uid)})).join('')}</div><div class="muted" style="text-align:center">${label}</div>`;
+  let body = '';
+  if (o.kind==='whirlwind') body = `<div class="panel" style="text-align:center"><b>Whirlwind</b><br>Discard your whole hand and draw four new cards?</div>
+    <div class="actions"><button class="primary" ${ans('yes')}>Yes, discard and draw 4</button><button ${ans('no')}>No, keep my hand</button></div>`;
+  if (o.kind==='heroToTop') body = pick(o.heroes||[], 'Tap a Hero to put it on top of your deck.') + `<div class="actions"><button ${ans('skip')}>Skip</button></div>`;
+  if (o.kind==='pickOne') body = pick(o.cards, 'Tap the card to put in your hand. The other goes to the bottom of the main deck.');
+  if (o.kind==='destroyHand') body = pick(S.hand, 'Tap a card in your hand to destroy it.');
+  const instead = `<button ${ans('none')}>Take +${o.fallback||3} power instead</button>`;
+  if (o.kind==='fromDiscard') {
+    window._sel = [];
+    body = `<div class="grid" style="justify-content:center">${(S.discard||[]).map(c=>cardHTML(c.id,{size:'sm',attrs:`data-uid="${c.uid}" onclick="toggleSel(this,${o.max})"`})).join('')||'<span class="muted">Your discard pile is empty.</span>'}</div>
+      <div class="muted" style="text-align:center">Tap up to ${o.max} cards to put into your hand.</div>
+      <div class="actions" style="width:100%"><button class="primary" onclick="closeSheet();act('answer',{offer:'${o.id}',choice:(window._sel||[]).join(',')||'none'})">Take the picked cards</button>${instead}</div>`;
+  }
+  if (o.kind==='typeSweep') {
+    const groups = {}; (S.discard||[]).forEach(c=>{const x=d(c.id); if((x.cost||0)<=3){(groups[x.type]=groups[x.type]||[]).push(c);}});
+    body = `<div class="actions" style="width:100%">${Object.entries(groups).map(([t,l])=>`<button class="primary" ${ans(t)}>All ${l.length} ${esc({Power:'Super Power',Gear:'Equipment',Place:'Location'}[t]||t)} card${l.length>1?'s':''} (${esc(l.map(c=>d(c.id).name).join(', '))})</button>`).join('')||'<span class="muted">No cards costing 3 or less in your discard pile.</span>'}${instead}</div>`;
+  }
+  if (o.kind==='replay') {
+    const list = S.players[S.seat].played.filter(c=>c.uid!==o.self && ['Hero','Villain'].includes(d(c.id).type));
+    body = pick(list, list.length?'Tap a Hero or Villain to play it again.':'You have not played another Hero or Villain this turn.') + `<div class="actions" style="width:100%">${instead}</div>`;
+  }
+  if (o.kind==='lineupGear') {
+    const g = S.lineup.filter(c=>d(c.id).type==='Gear');
+    body = `<div class="grid" style="justify-content:center">${g.map(c=>cardHTML(c.id,{size:'sm'})).join('')||'<span class="muted">No Equipment in the line-up.</span>'}</div>
+      <div class="actions" style="width:100%">${g.length?`<button class="primary" ${ans('yes')}>Take ${g.length} Equipment card${g.length>1?'s':''}</button>`:''}${instead}</div>`;
+  }
+  if (o.kind==='discardToTop') body = pick(S.discard||[], 'Tap a card to put on top of your deck.') + `<div class="actions" style="width:100%"><button ${ans('skip')}>Skip</button></div>`;
+  openSheet(`<div class="panel" style="width:min(94vw,640px);max-height:88vh;overflow:auto;display:flex;flex-direction:column;gap:12px"><b>${esc(o.source)}</b>${body}
+    ${o.kind!=='pickOne'&&o.kind!=='destroyHand'?'':'<button onclick="closeSheet()">Decide later</button>'}</div>`);
 }
 function boltSheet(){
   openSheet(cardHTML('bolt-herald',{size:'big'})+`<div class="actions"><div class="muted" style="text-align:center">Pay 4 power and take the top card of the main deck. Where should it go?</div>
@@ -359,7 +405,7 @@ function renderOver(){
     <h1>${S.result && S.result.winner ? esc(S.result.winner)+' wins!' : "It's a tie!"}</h1>
     <p class="muted">${esc(S.result ? S.result.reason : '')}</p>
     <div class="panel"><table class="scores" style="width:100%">
-      <tr class="muted"><td>Player</td><td>Points</td><td>Bosses</td><td>Cards</td></tr>
+      <tr class="muted"><td>Player</td><td>Points</td><td>Super-Villains</td><td>Cards</td></tr>
       ${sc.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td><b>${s.vp}</b></td><td>${s.bosses}</td><td>${s.cards}</td></tr>`).join('')}
     </table></div>
     ${S.seat>=0?`<button class="primary" onclick="act('start')">Rematch</button><button onclick="act('toLobby')">Back to lobby</button>`:''}

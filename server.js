@@ -60,13 +60,13 @@ function freshGame(players = []) {
     phase: 'lobby',
     players: players.map(p => ({ name: p.name, token: p.token, character: p.character || null })),
     usePlaceholders: true,
-    bossCount: 6,
+    bossCount: 8,
     log: [],
   };
 }
 let game = readJson(SAVE_PATH, null) || freshGame();
 function save() {
-  try { fs.writeFileSync(SAVE_PATH, JSON.stringify(game)); } catch (e) { console.error('Could not save game:', e.message); }
+  try { fs.writeFileSync(SAVE_PATH + '.tmp', JSON.stringify(game)); fs.renameSync(SAVE_PATH + '.tmp', SAVE_PATH); } catch (e) { console.error('Could not save game:', e.message); }
 }
 function log(msg) {
   game.log.push(msg);
@@ -105,8 +105,12 @@ function startGame() {
 
   let bosses = shuffle(bossDefs.map(d => inst(d.id))).slice(0, Math.max(2, game.bossCount));
   // Cheapest boss goes on top so the first fight is the easiest.
+  // A Super-Villain marked "first" always starts on top; otherwise the cheapest one does.
+  const firstDef = bossDefs.find(d => d.first);
+  bosses = bosses.filter(b => !firstDef || b.id !== firstDef.id);
+  if (firstDef) bosses = bosses.slice(0, Math.max(1, game.bossCount - 1));
   bosses.sort((a, b) => (def(a.id).cost || 0) - (def(b.id).cost || 0));
-  const first = bosses.shift();
+  const first = firstDef ? inst(firstDef.id) : bosses.shift();
   bosses = [first, ...shuffle(bosses)];
 
   game.phase = 'playing';
@@ -134,10 +138,10 @@ function startGame() {
   game.turn = crypto.randomInt(0, 2);
   game.turnNumber = 1;
   log(`New game! ${game.players[game.turn].name} goes first.`);
-  log(`First boss: ${def(game.bosses[0].id).name}.`);
+  log(`First Super-Villain: ${def(game.bosses[0].id).name}.`);
 }
 
-function newFx() { return { villains: [], gear: 0, abilityUsed: false, galeUsed: false }; }
+function newFx() { return { villains: [], gear: 0, abilityUsed: false, galeUsed: false, drawOnRemove: 0, offers: [] }; }
 const charOf = p => p.character;
 const charName = p => (p.character ? def(p.character).name : p.name);
 
@@ -163,11 +167,11 @@ function useAbility(p, choice) {
     log(`${p.name}'s Bolt Herald pays 4 power and calls down ${def(c.id).name} (${choice === 'top' ? 'on top of their deck' : 'into their discard pile'}).`);
   } else if (ch === 'duskglider') {
     const i = p.hand.findIndex(c => c.id === STARTER_POWER);
-    if (i < 0) throw new Error('You need a Jab in your hand.');
+    if (i < 0) throw new Error('You need a Punch in your hand.');
     p.fx.abilityUsed = true;
     p.discard.push(p.hand.splice(i, 1)[0]);
     draw(p, 1);
-    log(`${p.name}'s Duskglider discards a Jab and draws a card.`);
+    log(`${p.name}'s Duskglider discards a Punch and draws a card.`);
   } else throw new Error('Your character has no ability to use. It works by itself.');
 }
 
@@ -184,7 +188,187 @@ function giveWounds(target, n, source) {
     target.discard.push(inst(WOUND));
     got++;
   }
-  if (got) log(`${target.name} gains ${got} Wound${got > 1 ? 's' : ''} from ${source}.`);
+  if (got) log(`${target.name} gains ${got} Weakness${got > 1 ? 'es' : ''} from ${source}.`);
+}
+
+// ---------- choices a card asks the player to make ----------
+// Each pending choice sits in p.fx.offers until answered (or auto-answered at end of turn).
+const cost = c => Number(def(c.id).cost) || 0;
+const cheapestIdx = (list, min = 0) => {
+  let best = -1;
+  list.forEach((c, i) => { if (cost(c) >= min && (best < 0 || cost(c) < cost(list[best]))) best = i; });
+  return best;
+};
+function offer(p, o) { p.fx.offers.push({ id: 'o' + (uidCounter++), ...o }); }
+function answerOffer(p, offerId, choice) {
+  const i = p.fx.offers.findIndex(o => o.id === offerId);
+  if (i < 0) throw new Error('That choice is no longer open.');
+  const o = p.fx.offers[i];
+  if (o.kind === 'whirlwind') {
+    if (choice === 'yes') {
+      const n = p.hand.length;
+      p.discard.push(...p.hand); p.hand = [];
+      draw(p, 4);
+      log(`${p.name} discards their hand (${n} card${n === 1 ? '' : 's'}) and draws 4.`);
+    }
+  } else if (o.kind === 'heroToTop') {
+    if (choice && choice !== 'skip') {
+      const j = p.discard.findIndex(c => c.uid === choice && def(c.id).type === 'Hero');
+      if (j < 0) throw new Error('Pick a Hero from your discard pile.');
+      const c = p.discard.splice(j, 1)[0]; p.deck.push(c);
+      log(`${p.name} puts ${def(c.id).name} on top of their deck.`);
+    }
+  } else if (o.kind === 'pickOne') {
+    const k = o.cards.findIndex(c => c.uid === choice);
+    if (k < 0) throw new Error('Pick one of the two cards.');
+    const keep = o.cards[k], other = o.cards[1 - k];
+    p.hand.push(keep);
+    if (other) game.mainDeck.unshift(other);
+    log(`${p.name} gains ${def(keep.id).name} into their hand${other ? ' and puts the other card on the bottom of the main deck' : ''}.`);
+  } else if (o.kind === 'fromDiscard') {
+    const picks = String(choice || '').split(',').filter(Boolean).slice(0, o.max);
+    const got = [];
+    for (const id of picks) { const j = p.discard.findIndex(c => c.uid === id); if (j >= 0) got.push(p.discard.splice(j, 1)[0]); }
+    if (got.length) { p.hand.push(...got); log(`${p.name} puts ${got.map(c => def(c.id).name).join(' and ')} from their discard pile into their hand.`); }
+    else { p.power += o.fallback; log(`${p.name} takes +${o.fallback} power instead.`); }
+  } else if (o.kind === 'typeSweep') {
+    const got = choice && choice !== 'none' ? p.discard.filter(c => def(c.id).type === choice && cost(c) <= 3) : [];
+    if (got.length) { p.discard = p.discard.filter(c => !got.includes(c)); p.hand.push(...got); log(`${p.name} puts ${got.length} ${choice} card${got.length === 1 ? '' : 's'} from their discard pile into their hand.`); }
+    else { p.power += o.fallback; log(`${p.name} takes +${o.fallback} power instead.`); }
+  } else if (o.kind === 'replay') {
+    const c = choice && choice !== 'none' ? p.played.find(x => x.uid === choice && x.uid !== o.self && ['Hero', 'Villain'].includes(def(x.id).type)) : null;
+    if (c) { baseEffects(p, def(c.id)); log(`${p.name} plays ${def(c.id).name} again.`); }
+    else { p.power += o.fallback; log(`${p.name} takes +${o.fallback} power instead.`); }
+  } else if (o.kind === 'lineupGear') {
+    const g = game.lineup.filter(c => def(c.id).type === 'Gear');
+    if (choice === 'yes' && g.length) { game.lineup = game.lineup.filter(c => !g.includes(c)); p.hand.push(...g); log(`${p.name} takes ${g.map(c => def(c.id).name).join(', ')} from the line-up into their hand.`); }
+    else { p.power += o.fallback; log(`${p.name} takes +${o.fallback} power instead.`); }
+  } else if (o.kind === 'discardToTop') {
+    if (choice && choice !== 'skip') {
+      const j = p.discard.findIndex(c => c.uid === choice);
+      if (j < 0) throw new Error('Pick a card from your discard pile.');
+      const c = p.discard.splice(j, 1)[0]; p.deck.push(c); log(`${p.name} puts ${def(c.id).name} on top of their deck.`);
+    }
+  } else if (o.kind === 'destroyHand') {
+    const j = p.hand.findIndex(c => c.uid === choice);
+    if (j < 0) throw new Error('Pick a card in your hand to destroy.');
+    const c = p.hand.splice(j, 1)[0]; game.trashed.push(c);
+    log(`${p.name} destroys ${def(c.id).name} from their hand.`);
+  }
+  p.fx.offers.splice(i, 1);
+}
+// Defaults used if a player ends their turn without answering.
+function autoAnswer(p) {
+  while (p.fx.offers.length) {
+    const o = p.fx.offers[0];
+    if (o.kind === 'pickOne') answerOffer(p, o.id, o.cards[0].uid);
+    else if (o.kind === 'destroyHand' && p.hand.length) answerOffer(p, o.id, p.hand[cheapestIdx(p.hand)].uid);
+    else if (o.fallback) answerOffer(p, o.id, 'none');
+    else p.fx.offers.shift();
+  }
+}
+
+// ---------- Super-Villain first appearance attacks ----------
+function appearAttack(b) {
+  const kind = b.appear || (b.attack ? 'weakness' : null);
+  if (!kind) return;
+  const victims = game.players.filter(pl => {
+    const blocker = pl.hand.find(c => def(c.id).defense);
+    if (blocker) {
+      log(`${pl.name} blocks ${b.name}'s attack with ${def(blocker.id).name}.`);
+      if (charOf(pl) === 'gilded-ace') { draw(pl, 1); log(`${pl.name}'s Gilded Ace draws a card for dodging the attack.`); }
+      return false;
+    }
+    return true;
+  });
+  const destroy = (pl, idx, how) => {
+    if (idx < 0) { log(`${pl.name} has nothing to lose to ${b.name}.`); return; }
+    const c = pl.hand.splice(idx, 1)[0]; game.trashed.push(c);
+    log(`${pl.name} ${how} ${def(c.id).name} (${b.name}).`);
+  };
+  if (kind === 'weakness') for (const pl of victims) giveWounds(pl, Number(b.attack) || 1, b.name);
+  if (kind === 'destroyCostly') for (const pl of victims) destroy(pl, cheapestIdx(pl.hand, 1), 'destroys');
+  if (kind === 'costliest') {
+    const totals = victims.map(pl => pl.hand.reduce((s, c) => s + cost(c), 0));
+    const top = Math.max(-1, ...totals);
+    victims.forEach((pl, i) => {
+      if (!pl.hand.length) return;
+      if (totals[i] === top) destroy(pl, crypto.randomInt(0, pl.hand.length), 'has the costliest hand and loses');
+      else destroy(pl, cheapestIdx(pl.hand), 'destroys');
+    });
+  }
+  if (kind === 'gainTopWeak') for (const pl of victims) {
+    if (!game.mainDeck.length) break;
+    const c = game.mainDeck.pop(); pl.discard.push(c); log(`${pl.name} gains ${def(c.id).name} (${b.name}).`);
+    if (cost(c) >= 4) gainWeakness(pl, 2, b.name);
+  }
+  if (kind === 'destroyHero') for (const pl of victims) {
+    for (const pile of ['hand', 'discard']) {
+      const heroes = pl[pile].map((c, k) => [c, k]).filter(([c]) => def(c.id).type === 'Hero').sort((x, y) => cost(x[0]) - cost(y[0]));
+      if (heroes.length) { const c = pl[pile].splice(heroes[0][1], 1)[0]; game.trashed.push(c); log(`${pl.name} destroys ${def(c.id).name} (${b.name}).`); break; }
+      if (pile === 'discard') log(`${pl.name} has no Hero to lose (${b.name}).`);
+    }
+  }
+  if (kind === 'discardTwo') for (const pl of victims) {
+    const sorted = pl.hand.slice().sort((x, y) => cost(x) - cost(y)).slice(0, 2);
+    pl.hand = pl.hand.filter(c => !sorted.includes(c)); pl.discard.push(...sorted);
+    if (sorted.length) log(`${pl.name} discards ${sorted.map(c => def(c.id).name).join(' and ')} (${b.name}).`);
+  }
+  if (kind === 'costliest3Weak') {
+    const totals = victims.map(pl => pl.hand.reduce((s, c) => s + cost(c), 0));
+    const top = Math.max(-1, ...totals);
+    victims.forEach((pl, i) => { if (totals[i] === top) gainWeakness(pl, 3, b.name); });
+  }
+  if (kind === 'swapOne' && victims.length === 2) {
+    const [x, y] = victims;
+    const cx = x.hand.length ? x.hand.splice(cheapestIdx(x.hand), 1)[0] : null;
+    const cy = y.hand.length ? y.hand.splice(cheapestIdx(y.hand), 1)[0] : null;
+    if (cx) y.hand.push(cx); if (cy) x.hand.push(cy);
+    log(`${x.name} and ${y.name} swap a card from their hands (${b.name}).`);
+  }
+  if (kind === 'gearToLineup') {
+    const g = game.lineup.filter(c => def(c.id).type === 'Gear');
+    game.lineup = game.lineup.filter(c => def(c.id).type !== 'Gear'); game.trashed.push(...g);
+    if (g.length) log(`${b.name} destroys ${g.length} Equipment card${g.length === 1 ? '' : 's'} in the line-up.`);
+    for (const pl of victims) {
+      for (const pile of ['hand', 'discard']) {
+        const k = pl[pile].findIndex(c => def(c.id).type === 'Gear');
+        if (k >= 0) { const c = pl[pile].splice(k, 1)[0]; game.lineup.push(c); log(`${pl.name} puts ${def(c.id).name} into the line-up (${b.name}).`); break; }
+      }
+    }
+  }
+  if (kind === 'reveal3') for (const pl of victims) {
+    const top = [];
+    for (let k = 0; k < 3; k++) { if (!pl.deck.length) { if (!pl.discard.length) break; pl.deck = shuffle(pl.discard); pl.discard = []; } top.push(pl.deck.pop()); }
+    const i = cheapestIdx(top, 1);
+    if (i >= 0) { const c = top.splice(i, 1)[0]; game.trashed.push(c); log(`${pl.name} reveals 3 cards and destroys ${def(c.id).name} (${b.name}).`); }
+    pl.discard.push(...top);
+  }
+  if (kind === 'destroyCompare') {
+    const lost = victims.map(pl => { if (!pl.hand.length) return null; const c = pl.hand.splice(cheapestIdx(pl.hand), 1)[0]; game.trashed.push(c); log(`${pl.name} destroys ${def(c.id).name} (${b.name}).`); return c; });
+    const costs = lost.map(c => (c ? cost(c) : -1)); const top = Math.max(...costs);
+    if (costs.filter(x => x === top).length === 1 && top >= 0) { const w = victims[costs.indexOf(top)]; draw(w, 2); log(`${w.name} destroyed the costliest card and draws two.`); }
+  }
+  if (kind === 'discardGear') for (const pl of victims) {
+    const g = pl.hand.findIndex(c => def(c.id).type === 'Gear');
+    if (g >= 0) { pl.discard.push(pl.hand.splice(g, 1)[0]); log(`${pl.name} discards an Equipment card (${b.name}).`); }
+    else {
+      for (let k = 0; k < 2 && pl.hand.length; k++) pl.discard.push(pl.hand.splice(crypto.randomInt(0, pl.hand.length), 1)[0]);
+      log(`${pl.name} has no Equipment, so discards two random cards (${b.name}).`);
+    }
+  }
+}
+
+function baseEffects(p, d) {
+  p.power += Number(d.power) || 0;
+  if (d.draw) draw(p, Number(d.draw));
+  if (d.remove) p.removals += Number(d.remove);
+  if (d.attack) giveWounds(game.players[1 - game.players.indexOf(p)], Number(d.attack), d.name);
+}
+function gainWeakness(pl, n, source) {
+  let got = 0;
+  for (let i = 0; i < n && game.woundsLeft > 0; i++) { game.woundsLeft--; pl.discard.push(inst(WOUND)); got++; }
+  if (got) log(`${pl.name} gains ${got} Weakness${got > 1 ? 'es' : ''} (${source}).`);
 }
 
 function playCard(p, uid) {
@@ -192,21 +376,47 @@ function playCard(p, uid) {
   if (i < 0) throw new Error('That card is not in your hand.');
   const c = p.hand.splice(i, 1)[0];
   const d = def(c.id);
+  p.fx.offers = p.fx.offers.filter(o => o.kind !== 'whirlwind');
   p.played.push(c);
   p.power += Number(d.power) || 0;
   const bits = [];
   if (d.power) bits.push(`+${d.power} power`);
   if (d.draw) { draw(p, Number(d.draw)); bits.push(`draws ${d.draw}`); }
   if (d.remove) { p.removals += Number(d.remove); bits.push(`may remove ${d.remove} card${d.remove > 1 ? 's' : ''}`); }
+  if (d.removeDraw) { p.removals += Number(d.removeDraw); p.fx.drawOnRemove += Number(d.removeDraw); bits.push(`may destroy up to ${d.removeDraw} cards, drawing one for each`); }
   log(`${p.name} plays ${d.name}${bits.length ? ' (' + bits.join(', ') + ')' : ''}.`);
+  if (d.whirlwind && p.played.length === 1 && p.hand.length + p.deck.length + p.discard.length > 0) offer(p, { kind: 'whirlwind', source: d.name });
+  if (d.heroToTop && p.discard.some(x => def(x.id).type === 'Hero')) offer(p, { kind: 'heroToTop', source: d.name });
+  if (d.peek2 && game.mainDeck.length) offer(p, { kind: 'pickOne', source: d.name, cards: game.mainDeck.splice(-2).reverse() });
+  if (d.destroyHand && p.hand.length) offer(p, { kind: 'destroyHand', source: d.name });
+  if (d.ongoing) { p.played.pop(); (p.ongoing = p.ongoing || []).push(c); log(`${d.name} stays in front of ${p.name} for the rest of the game.`); }
+  if (d.fromDiscard) offer(p, { kind: 'fromDiscard', source: d.name, max: d.fromDiscard, fallback: 3 });
+  if (d.typeSweep) offer(p, { kind: 'typeSweep', source: d.name, fallback: 3 });
+  if (d.replay) offer(p, { kind: 'replay', source: d.name, fallback: 3, self: c.uid });
+  if (d.lineupGear) offer(p, { kind: 'lineupGear', source: d.name, fallback: 3 });
+  if (d.discardToTop && p.discard.length) offer(p, { kind: 'discardToTop', source: d.name });
+  if (d.typesPower) {
+    const n = new Set(p.played.map(x => def(x.id).type)).size;
+    p.power += n * d.typesPower; log(`${d.name}: ${n} card type${n === 1 ? '' : 's'} played, +${n * d.typesPower} power.`);
+  }
+  if (d.gearFromDiscard) {
+    const g = p.discard.filter(x => def(x.id).type === 'Gear');
+    p.discard = p.discard.filter(x => def(x.id).type !== 'Gear'); p.hand.push(...g);
+    log(`${p.name} takes ${g.length} Equipment card${g.length === 1 ? '' : 's'} from their discard pile into their hand.`);
+  }
+  if (d.drawToCost) {
+    let total = 0, n = 0;
+    while (total < d.drawToCost && (p.deck.length || p.discard.length)) { draw(p, 1); const x = p.hand[p.hand.length - 1]; total += cost(x); n++; if (n > 30) break; }
+    log(`${p.name} draws ${n} card${n === 1 ? '' : 's'} (total cost ${total}).`);
+  }
   // Character abilities that trigger on playing cards
   const ch = charOf(p);
   if (ch === 'talon-warden' && d.type === 'Hero') { p.power += 1; log(`Talon Warden: +1 power for a Hero.`); }
-  if (ch === 'echo-lark' && d.type === 'Villain' && !p.fx.villains.includes(c.id)) { p.fx.villains.push(c.id); p.power += 1; log(`Echo Lark: +1 power for a new Villain.`); }
+  if (ch === 'echo-lark' && (d.type === 'Villain' || d.type === 'Boss') && !p.fx.villains.includes(c.id)) { p.fx.villains.push(c.id); p.power += 1; log(`Echo Lark: +1 power for a new Villain.`); }
   if (ch === 'midnight-swift' && d.type === 'Gear') {
     p.fx.gear++;
-    if (p.fx.gear === 1) { p.power += 1; log(`Midnight Swift: first Gear, +1 power.`); }
-    if (p.fx.gear === 2) { draw(p, 1); log(`Midnight Swift: second Gear, draws a card.`); }
+    if (p.fx.gear === 1) { p.power += 1; log(`Midnight Swift: first Equipment, +1 power.`); }
+    if (p.fx.gear === 2) { draw(p, 1); log(`Midnight Swift: second Equipment, draws a card.`); }
   }
   if (ch === 'gilded-ace' && d.defense) { p.power += 1; log(`Gilded Ace: +1 power for a Defense card.`); }
   if (d.attack) {
@@ -229,9 +439,9 @@ function buy(p, from, uid) {
     if (p.power < cost) throw new Error(`You need ${cost} power.`);
     game.kickLeft--; card = inst(KICK);
   } else if (from === 'boss') {
-    if (!game.bosses.length) throw new Error('No boss left.');
+    if (!game.bosses.length) throw new Error('No Super-Villain left.');
     card = game.bosses[0]; cost = Number(def(card.id).cost) || 0;
-    if (p.power < cost) throw new Error(`You need ${cost} power to defeat this boss.`);
+    if (p.power < cost) throw new Error(`You need ${cost} power to defeat this Super-Villain.`);
     game.bosses.shift();
   } else throw new Error('Unknown pile.');
   p.power -= cost;
@@ -240,11 +450,11 @@ function buy(p, from, uid) {
   if (from === 'boss') {
     if (game.bosses.length) {
       const nb = def(game.bosses[0].id);
-      log(`A new boss appears: ${nb.name}!`);
-      if (nb.attack) for (const pl of game.players) giveWounds(pl, Number(nb.attack), nb.name);
+      log(`A new Super-Villain appears: ${nb.name}!`);
+      appearAttack(nb);
     } else {
       game.endPending = true;
-      log('That was the last boss. The game ends after this turn.');
+      log('That was the last Super-Villain. The game ends after this turn.');
     }
   }
 }
@@ -258,6 +468,7 @@ function removeCard(p, uid) {
       game.trashed.push(c);
       p.removals--;
       log(`${p.name} removes ${def(c.id).name} from their deck for good.`);
+      if (p.fx.drawOnRemove > 0) { p.fx.drawOnRemove--; draw(p, 1); log(`${p.name} draws a card.`); }
       return;
     }
   }
@@ -265,17 +476,23 @@ function removeCard(p, uid) {
 }
 
 function endTurn(p) {
+  autoAnswer(p);
   p.discard.push(...p.played, ...p.hand);
   p.played = []; p.hand = []; p.power = 0; p.removals = 0; p.fx = newFx();
   draw(p, 5);
   while (game.lineup.length < 5 && game.mainDeck.length) game.lineup.push(game.mainDeck.pop());
   log(`${p.name} ends their turn.`);
-  if (game.endPending || game.lineup.length < 5) return finishGame(game.lineup.length < 5 ? 'The main deck ran out.' : 'All bosses are defeated.');
+  if (game.endPending || game.lineup.length < 5) return finishGame(game.lineup.length < 5 ? 'The main deck ran out.' : 'All Super-Villains are defeated.');
   game.turn = 1 - game.turn;
   game.turnNumber++;
+  startOfTurn(game.players[game.turn]);
 }
 
-function ownedCards(p) { return [...p.deck, ...p.hand, ...p.discard, ...p.played]; }
+function startOfTurn(p) {
+  const n = (p.ongoing || []).reduce((s, c) => s + (Number(def(c.id).power) || 0), 0);
+  if (n) { p.power += n; log(`${p.name} starts with +${n} power from cards in front of them.`); }
+}
+function ownedCards(p) { return [...p.deck, ...p.hand, ...p.discard, ...p.played, ...(p.ongoing || [])]; }
 function finishGame(reason) {
   game.phase = 'over';
   game.scores = game.players.map(p => {
@@ -308,6 +525,7 @@ function viewFor(token) {
       discardCount: p.discard ? p.discard.length : 0,
       discardTop: p.discard && p.discard.length ? p.discard[p.discard.length - 1] : null,
       played: p.played || [],
+      ongoing: p.ongoing || [],
       power: p.power || 0,
       character: p.character || null,
       abilityUsed: p.fx ? p.fx.abilityUsed : false,
@@ -332,6 +550,7 @@ function viewFor(token) {
     v.hand = me.hand;
     v.discard = me.discard;
     v.removals = me.removals;
+    v.offers = (me.fx && me.fx.offers || []).map(o => ({ ...o, heroes: o.kind === 'heroToTop' ? me.discard.filter(c => def(c.id).type === 'Hero') : undefined }));
   }
   return v;
 }
@@ -397,6 +616,7 @@ function act(token, a) {
     case 'buy': buy(me, a.from, a.uid); break;
     case 'endTurn': endTurn(me); break;
     case 'ability': useAbility(me, a.choice); break;
+    case 'answer': answerOffer(me, a.offer, a.choice); break;
     default: throw new Error('Unknown action.');
   }
   if (game.phase === 'playing' && game.players[game.turn] === me) checkGale(me);

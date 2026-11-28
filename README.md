@@ -27,13 +27,13 @@ Tip: in Chrome on your phone, tap ⋮ then **Add to Home screen** to get an icon
 
 ## How to play
 
-- You each start with 10 cards: 7 **Jabs** (+1 power) and 3 **Slip-Ups** (do nothing). Draw 5.
+- You each start with 10 cards: 7 **Punches** (+1 power) and 3 **Vulnerabilities** (do nothing). Draw 5.
 - On your turn, tap cards in your hand to play them (or **Play all**) and gain power.
-- Spend power to buy from the **line-up** of 5 cards, buy a **Haymaker** (always available), or **defeat the boss**. Bought cards go to your discard pile and get shuffled into your deck later.
+- Spend power to buy from the **line-up** of 5 cards, buy a **Haymaker** (always available), or **defeat the Super-Villain**. Bought cards go to your discard pile and get shuffled into your deck later.
 - **End turn:** played cards and your leftover hand go to your discard pile, and you draw 5. Empty line-up slots refill.
-- **Attack** cards give your opponent a **Wound** (-1 point) unless they have a **Defense** card in hand. Some bosses attack both players when they appear.
-- **Remove** effects let you throw a weak card (Slip-Up, Wound) out of your deck for good.
-- The game ends when the last boss is defeated, or the main deck runs out. Every card you own adds up its points (VP). Highest total wins.
+- **Attack** cards give your opponent a **Weakness** (-1 point) unless they have a **Defense** card in hand. Super-Villains attack both players when they first appear.
+- **Remove** effects let you throw a weak card (Vulnerability, Wound) out of your deck for good.
+- The game ends when the last Super-Villain is defeated, or the main deck runs out. Every card you own adds up its points (VP). Highest total wins.
 
 ## Characters
 
@@ -42,9 +42,9 @@ In the lobby, each player picks a character (or gets a random one). Each has an 
 - **Bolt Herald:** once per turn, pay 4 power to claim the top card of the main deck, onto your deck or into your discard pile. Tap **Pay 4**.
 - **Talon Warden:** +1 power for each Hero you play.
 - **Gale Engine:** once per turn, +2 power when your discard pile holds 4+ different card types.
-- **Midnight Swift:** first Gear each turn gives +1 power; the second draws a card.
+- **Midnight Swift:** first Equipment each turn gives +1 power; the second draws a card.
 - **Echo Lark:** +1 power for each different Villain you play.
-- **Duskglider:** once per turn, discard a Jab to draw a card. Tap **Swap Jab**.
+- **Duskglider:** once per turn, discard a Punch to draw a card. Tap **Swap Punch**.
 - **Gilded Ace:** +1 power for each Defense card you play; draw a card when you block an attack.
 
 ## Adding your own cards from photos
@@ -54,7 +54,7 @@ Open **☰ > Card maker** (or tap the Card maker button in the lobby). On your p
 1. Tap **Choose file** and take a photo of a card.
 2. Leave **Photo is the whole card** ticked for photos of real cards. Untick it to use the photo as artwork with the effects drawn on.
 3. Fill in the cost, points, power, and what it does, and how many copies to put in the deck.
-4. Tap **Save card**. New games shuffle it into the main deck (or the boss pile, if its type is Boss).
+4. Tap **Save card**. New games shuffle it into the main deck (or the Super-Villain pile, if its type is Boss).
 
 In the lobby, untick **Include placeholder cards** to play with only your own cards (placeholders fill in while you have fewer than 15).
 
