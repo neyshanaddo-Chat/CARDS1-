@@ -539,7 +539,7 @@ const LIBRARY = [{ section: 'Based on DC Deck Builder', games: [{ id: 'apes', na
 function renderLibrary(){
   $('#app').innerHTML = `${topbar("view='players';render()",'Games')}<div class="home" style="align-items:stretch">
     <p class="muted" style="margin:0;font-size:13px;text-align:center">Games for ${soloPick?'1 player':'2 players'}. <a href="#" onclick="view='players';render();return false" style="color:var(--accent)">Change</a></p>
-    ${LIBRARY.map(sec=>{const gs=sec.games.filter(g=>g.players.includes(soloPick?1:2));return gs.length?`<h2 style="margin:6px 0 0">${esc(sec.section)}</h2>${gs.map(g=>`<button class="big sub ${g.ready?'primary':''}" onclick="${g.ready?`view='mode';render()`:`underDev('${esc(g.name)}')`}"><span class="gbtn">${g.icon?g.icon():''}<span>${esc(g.name)}<small>${esc(g.sub)}</small></span></span></button>`).join('')}`:''}).join('')}
+    ${LIBRARY.map(sec=>{const gs=sec.games.filter(g=>g.players.includes(soloPick?1:2));return gs.length?`<h2 style="margin:6px 0 0">${esc(sec.section)}</h2>${gs.map(g=>`<button class="big sub ${g.ready?'primary':''}" onclick="${g.ready?(g.go||`view='mode';render()`):`underDev('${esc(g.name)}')`}"><span class="gbtn">${g.icon?g.icon():''}<span>${esc(g.name)}<small>${esc(g.sub)}</small></span></span></button>`).join('')}`:''}).join('')}
     <button class="big sub" onclick="underDev('More games')">➕ More games<small>🚧 Under development</small></button>
     ${isOwner()?`<button class="big sub" onclick="inviteSheet()">📶 Wifi invite<small>Show a QR code so a friend on your wifi can join</small></button>`:''}</div>`;
 }
@@ -617,6 +617,7 @@ async function joinGame(solo, opts={}){
 }
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
+  {v:'2026-11-30-1', items:['Three classic card games on the Games page: Crazy Eights, Gin Rummy and Blackjack','Play them against the computer, with a friend on the same wifi, or Pass & Play on one phone','Watch the other player: their cards fly to the pile, and the last move is shown in big letters','Your hand fans out like the logo: tap a card to lift it and see it bigger, tap again to play']},
   {v:'2026-11-28-17', items:['Anything not ready yet shows an Under development message']},
   {v:'2026-11-28-16', items:['See what the other player or computer does: each card they play, buy or defeat pops up','Your hand stays face down until you tap it, then fans out like the logo','"Your turn!" pops up when it is your go','The computer plays a little slower so you can follow it']},
   {v:'2026-11-28-15', items:['Clearer button names: Card Studio, Host game, Join game, Pass & Play, Resume game, Leave game','Cards are a little taller, with a grey box behind what each card does','Card Studio works in the phone version, with an Upload a card image button and your photos','Make any Apes Together Strong card from the picker at the top of Card Studio','Villains left and cards left show as two small circles']},
@@ -881,6 +882,7 @@ function firstReveal(v){
   tick();
 }
 function onUpdate(prev, v){
+  if (v.kind && v.kind !== 'apes' && typeof classicUpdate === 'function') return classicUpdate(prev, v);
   if (!prev || v.seat < 0) return;
   if (prev.phase !== 'over' && v.phase === 'over') return recordGame(v);
   if (v.phase !== 'playing') return;
@@ -951,7 +953,9 @@ function render(){
   if (view === 'cards') return renderCards();
   if (view === 'players') return renderPlayers();
   if (view === 'library') return renderLibrary();
+  if (view === 'cmode' && typeof renderClassicMode === 'function') return renderClassicMode();
   if (!myAccount() && S.seat < 0) return renderWho();
+  if (S.kind && S.kind !== 'apes' && S.seat >= 0 && typeof renderClassic === 'function') return renderClassic(); // Crazy Eights, Gin Rummy, Blackjack (classic-ui.js)
   if (S.seat < 0 && S.phase === 'lobby') return renderMode();
   if (S.phase === 'lobby') return renderLobby();
   if (S.phase === 'over') return renderOver();
@@ -1200,5 +1204,6 @@ function renderOver(){
 
 boot();
 </script>
+<script src="/classic-ui.js"></script>
 </body>
 </html>

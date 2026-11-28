@@ -20,13 +20,14 @@ for (const c of cards) {
   if (c.image && fs.existsSync(path.join(ROOT, poster)) && fs.existsSync(path.join(ROOT, c.image))) c.poster = uri(poster);
   if (c.image && fs.existsSync(path.join(ROOT, c.image))) c.image = uri(c.image);
 }
-const engine = read('phone/engine-shim.js').replace('/*LOGIC*/', () => logic);
+const engine = read('phone/engine-shim.js').replace('/*LOGIC*/', () => read('classic-games.js') + '\n' + logic);
 
 const html = read('public/index.html');
 const head = html.slice(html.indexOf('<head>') + 6, html.indexOf('</head>'))
   .replace('href="/manifest.webmanifest"', 'href="phone.webmanifest"')
   .replace('href="/icon.svg"', `href="${uri('public/icon.svg')}"`);
-let body = html.slice(html.indexOf('<body>') + 6, html.indexOf('</body>'));
+let body = html.slice(html.indexOf('<body>') + 6, html.indexOf('</body>'))
+  .replace('<script src="/classic-ui.js"></script>', () => `<script>${noClose(read('public/classic-ui.js'))}</script>`);
 body = body.split("url('cards/art/card-back.svg')").join(`url('${uri('cards/art/card-back.svg')}')`);
 const headOut = head.split("url('cards/art/card-back.svg')").join(`url('${uri('cards/art/card-back.svg')}')`);
 

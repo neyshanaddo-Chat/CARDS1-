@@ -22,6 +22,8 @@ const CONFIG_PATH = path.join(ROOT, 'config.json');
 const SAVE_PATH = path.join(ROOT, 'saved-game.json');
 
 fs.mkdirSync(IMAGES_DIR, { recursive: true });
+// Classic card games (Crazy Eights, Gin Rummy, Blackjack). The phone version gets this file built in instead.
+const CLASSIC = require('./classic-games.js');
 
 // ---------- config / PIN ----------
 let config = {};
@@ -783,6 +785,28 @@ function finishGame(reason) {
   log(`Game over. ${reason} ${winner ? winner + ' wins!' : "It's a tie!"}`);
 }
 
+// ---------- classic card games ----------
+const isClassic = () => !!(game.kind && CLASSIC.GAMES[game.kind]);
+const keepSetup = () => ({ kind: game.kind, classicOpts: game.classicOpts });
+function classicSync() {
+  const c = game.classic;
+  for (const line of CLASSIC.takeNews(c)) log(line);
+  if (c.turn !== game.turn) { game.turn = c.turn; game.turnNumber = (game.turnNumber || 1) + 1; }
+  if (c.over && game.phase === 'playing') {
+    game.phase = 'over';
+    const w = c.over.winner;
+    game.result = { reason: c.over.reason, winner: w >= 0 ? game.players[w].name : null };
+    log(`Game over. ${w >= 0 ? game.players[w].name + ' wins!' : "It's a tie!"}`);
+  }
+}
+function classicStart() {
+  game.classic = CLASSIC.start(game.kind, game.players.map(p => p.name), { ...(game.classicOpts || {}), level: (game.classicOpts && game.classicOpts.level) || 'medium' });
+  game.phase = 'playing'; game.result = null; game.turn = game.classic.turn; game.turnNumber = 1; game.startedAt = Date.now();
+  game.gameId = crypto.randomBytes(6).toString('hex');
+  log(`${CLASSIC.GAMES[game.kind].name} starts!`);
+  classicSync();
+}
+
 // ---------- what each player is allowed to see ----------
 function viewFor(token) {
   const seat = game.players.findIndex(p => p.token === token);
@@ -801,6 +825,8 @@ function viewFor(token) {
     log: game.log.slice(-40),
     logN: game.logN || 0,
     defsVersion: defsVersion,
+    kind: isClassic() ? game.kind : 'apes',
+    classicOpts: game.classicOpts || {},
     players: game.players.map((p, i) => ({
       name: p.name,
       account: p.account || null,
@@ -818,6 +844,10 @@ function viewFor(token) {
     })),
   };
   if (game.phase === 'lobby') return v;
+  if (isClassic()) {
+    if (!game.classic) return v;
+    return Object.assign(v, { turn: game.turn, turnNumber: game.turnNumber, gameId: game.kind === 'blackjack' ? null : game.gameId, result: game.result || null, classic: CLASSIC.view(game.classic, seat) });
+  }
   Object.assign(v, {
     turn: game.turn,
     turnNumber: game.turnNumber,
@@ -860,6 +890,11 @@ function scheduleBot() {
   const b = game.players.find(p => p.bot);
   if (!b) return;
   if (!(game.phase === 'playing' && game.players[game.turn] === b)) return;
+  if (isClassic()) { // classic games: one move at a time, slow enough to watch
+    const reveal = game.turnNumber <= 2 && game.startedAt ? Math.max(0, game.startedAt + 4500 - Date.now()) : 0;
+    botTimer = setTimeout(() => { botTimer = null; try { const a = CLASSIC.bot(game.classic, game.players.indexOf(b)); if (a) actInner(b.token, a); } catch (e) { console.error('Bot:', e.message); } broadcast(); scheduleBot(); }, Math.max(1100, reveal));
+    return;
+  }
   const reveal = game.turnNumber === 1 && game.startedAt ? Math.max(0, game.startedAt + 4500 - Date.now()) : 0; // let the who-goes-first reveal finish
   botTimer = setTimeout(() => { botTimer = null; try { botStep(b); } catch (e) { console.error('Bot:', e.message); try { actInner(b.token, { type: 'endTurn' }); } catch {} } broadcast(); scheduleBot(); }, Math.max(950, reveal)); // slow enough to watch each move
 }
@@ -956,6 +991,9 @@ function actInner(token, a) {
       }
       if (game.players.filter(p => !p.bot).length >= 2) throw new Error('Two players are already seated. Open Settings and choose "Clear seats".');
       if (!game.players.length) { // the first player picks the game
+        game.kind = CLASSIC.GAMES[a.kind] ? a.kind : undefined;
+        if (a.classicOpts && typeof a.classicOpts === 'object') game.classicOpts = { level: ['easy', 'medium', 'hard'].includes(a.classicOpts.level) ? a.classicOpts.level : 'medium', target: [50, 100, 150].includes(Number(a.classicOpts.target)) ? Number(a.classicOpts.target) : 100, hands: [5, 10, 20].includes(Number(a.classicOpts.hands)) ? Number(a.classicOpts.hands) : 10 };
+        else game.classicOpts = undefined;
         if (a.deckMode === 'pack' || a.deckMode === 'custom') game.deckMode = a.deckMode;
         if (a.botMode === 'agent' || a.botMode === 'simple') game.botMode = a.botMode;
         if (['easy', 'medium', 'hard'].includes(a.botLevel)) game.botLevel = a.botLevel;
@@ -963,7 +1001,7 @@ function actInner(token, a) {
       const t = crypto.randomBytes(12).toString('hex');
       game.players.push({ name, token: t, account: acc ? acc.id : null });
       log(`${name} sits down.`);
-      if (a.solo) { game.players.push({ name: botName(), token: 'bot-' + crypto.randomBytes(8).toString('hex'), bot: true }); log('The computer sits down.'); }
+      if (a.solo) { game.players.push({ name: isClassic() ? 'Computer' : botName(), token: 'bot-' + crypto.randomBytes(8).toString('hex'), bot: true }); log('The computer sits down.'); }
       return { token: t };
     }
     case 'renameAccount': {
@@ -985,7 +1023,9 @@ function actInner(token, a) {
       if (a.resetCounts) game.counts = {};
       if (['easy', 'medium', 'hard'].includes(a.botLevel)) game.botLevel = a.botLevel;
       if (a.botMode === 'agent' || a.botMode === 'simple') game.botMode = a.botMode;
-      { const b = game.players.find(x => x.bot); if (b) b.name = botName(); }
+      if (a.classicOpts && typeof a.classicOpts === 'object') { const o = game.classicOpts = { ...(game.classicOpts || {}) }; const k = a.classicOpts;
+        if (['easy', 'medium', 'hard'].includes(k.level)) o.level = k.level; if ([50, 100, 150].includes(Number(k.target))) o.target = Number(k.target); if ([5, 10, 20].includes(Number(k.hands))) o.hands = Number(k.hands); }
+      { const b = game.players.find(x => x.bot); if (b) b.name = isClassic() ? 'Computer' : botName(); }
       return {};
     case 'clearSeats':
       game = freshGame();
@@ -997,6 +1037,7 @@ function actInner(token, a) {
     case 'start':
       if (game.players.length < 2) throw new Error('Waiting for a second player.');
       if (game.phase === 'playing') throw new Error('A game is already running.');
+      if (isClassic()) { classicStart(); return {}; }
       startGame();
       return {};
     case 'pickCharacter': {
@@ -1008,7 +1049,7 @@ function actInner(token, a) {
       return {};
     }
     case 'toLobby':
-      game = { ...freshGame(game.players), usePlaceholders: game.usePlaceholders, bossCount: game.bossCount, deckMode: game.deckMode, counts: game.counts, botMode: game.botMode, botLevel: game.botLevel, solo: game.solo };
+      game = { ...freshGame(game.players), ...keepSetup(), usePlaceholders: game.usePlaceholders, bossCount: game.bossCount, deckMode: game.deckMode, counts: game.counts, botMode: game.botMode, botLevel: game.botLevel, solo: game.solo };
       return {};
     case 'leave':
       if (game.phase === 'playing') throw new Error('Quit the game first.');
@@ -1017,6 +1058,7 @@ function actInner(token, a) {
       return {};
   }
   if (game.phase !== 'playing') throw new Error('The game is not running.');
+  if (isClassic()) { CLASSIC.act(game.classic, seat, a); classicSync(); return {}; }
   if (a.type === 'remove') { if (game.turn !== seat) throw new Error('Not your turn.'); removeCard(me, a.uid); checkGale(me); return {}; }
   if (game.turn !== seat) throw new Error("It's not your turn yet.");
   switch (a.type) {
@@ -1166,6 +1208,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && p === '/manifest.webmanifest') return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', 'manifest.webmanifest')), 'application/manifest+json');
     if (req.method === 'GET' && p === '/phone.webmanifest') return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', 'phone.webmanifest')), 'application/manifest+json');
+    if (req.method === 'GET' && p === '/classic-ui.js') return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', 'classic-ui.js')), 'text/javascript; charset=utf-8'); // screens only, no secrets
     if (req.method === 'GET' && p === '/icon.svg') return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', 'icon.svg')), 'image/svg+xml');
     if (req.method === 'GET' && p === '/join') {
       const code = url.searchParams.get('code') || '';
