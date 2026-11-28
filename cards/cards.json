@@ -1,0 +1,345 @@
+[
+ {
+  "id": "jab",
+  "name": "Jab",
+  "type": "Starter",
+  "cost": 0,
+  "vp": 0,
+  "count": 1,
+  "power": 1,
+  "text": "Your basic hit."
+ },
+ {
+  "id": "slip-up",
+  "name": "Slip-Up",
+  "type": "Starter",
+  "cost": 0,
+  "vp": 0,
+  "count": 1,
+  "text": "Does nothing. Remove it from your deck if you can."
+ },
+ {
+  "id": "haymaker",
+  "name": "Haymaker",
+  "type": "Starter",
+  "cost": 3,
+  "vp": 1,
+  "count": 1,
+  "power": 2,
+  "text": "Always available to buy."
+ },
+ {
+  "id": "wound",
+  "name": "Wound",
+  "type": "Weakness",
+  "cost": 0,
+  "vp": -1,
+  "count": 1,
+  "text": "Does nothing. Costs you 1 point at the end."
+ },
+ {
+  "id": "night-sparrow",
+  "name": "Night Sparrow",
+  "type": "Hero",
+  "cost": 3,
+  "vp": 1,
+  "count": 6,
+  "power": 1,
+  "draw": 1
+ },
+ {
+  "id": "captain-ember",
+  "name": "Captain Ember",
+  "type": "Hero",
+  "cost": 5,
+  "vp": 2,
+  "count": 4,
+  "power": 3
+ },
+ {
+  "id": "tidecaller",
+  "name": "Tidecaller",
+  "type": "Hero",
+  "cost": 4,
+  "vp": 1,
+  "count": 4,
+  "draw": 2
+ },
+ {
+  "id": "iron-wren",
+  "name": "Iron Wren",
+  "type": "Hero",
+  "cost": 6,
+  "vp": 2,
+  "count": 2,
+  "power": 3,
+  "draw": 1
+ },
+ {
+  "id": "quickstep",
+  "name": "Quickstep",
+  "type": "Hero",
+  "cost": 2,
+  "vp": 1,
+  "count": 6,
+  "power": 1
+ },
+ {
+  "id": "lantern-monk",
+  "name": "The Lantern Monk",
+  "type": "Hero",
+  "cost": 7,
+  "vp": 3,
+  "count": 2,
+  "power": 2,
+  "draw": 2
+ },
+ {
+  "id": "grinner",
+  "name": "Grinner",
+  "type": "Villain",
+  "cost": 3,
+  "vp": 1,
+  "count": 6,
+  "power": 1,
+  "attack": 1
+ },
+ {
+  "id": "mister-mirror",
+  "name": "Mister Mirror",
+  "type": "Villain",
+  "cost": 5,
+  "vp": 2,
+  "count": 4,
+  "power": 2,
+  "attack": 1
+ },
+ {
+  "id": "rust-widow",
+  "name": "Rust Widow",
+  "type": "Villain",
+  "cost": 4,
+  "vp": 1,
+  "count": 4,
+  "power": 2,
+  "remove": 1
+ },
+ {
+  "id": "blackjaw",
+  "name": "Blackjaw",
+  "type": "Villain",
+  "cost": 6,
+  "vp": 2,
+  "count": 2,
+  "power": 3,
+  "attack": 1
+ },
+ {
+  "id": "static-twins",
+  "name": "Static Twins",
+  "type": "Villain",
+  "cost": 2,
+  "vp": 1,
+  "count": 6,
+  "draw": 1
+ },
+ {
+  "id": "thunder-fist",
+  "name": "Thunder Fist",
+  "type": "Power",
+  "cost": 4,
+  "vp": 1,
+  "count": 6,
+  "power": 3
+ },
+ {
+  "id": "updraft",
+  "name": "Updraft",
+  "type": "Power",
+  "cost": 3,
+  "vp": 1,
+  "count": 6,
+  "power": 2
+ },
+ {
+  "id": "sharp-sight",
+  "name": "Sharp Sight",
+  "type": "Power",
+  "cost": 2,
+  "vp": 0,
+  "count": 6,
+  "draw": 1,
+  "remove": 1
+ },
+ {
+  "id": "shockwave",
+  "name": "Shockwave",
+  "type": "Power",
+  "cost": 5,
+  "vp": 1,
+  "count": 4,
+  "power": 2,
+  "attack": 1
+ },
+ {
+  "id": "titan-strength",
+  "name": "Titan Strength",
+  "type": "Power",
+  "cost": 7,
+  "vp": 2,
+  "count": 2,
+  "power": 5
+ },
+ {
+  "id": "grapple-line",
+  "name": "Grapple Line",
+  "type": "Gear",
+  "cost": 2,
+  "vp": 1,
+  "count": 6,
+  "power": 1
+ },
+ {
+  "id": "force-shield",
+  "name": "Force Shield",
+  "type": "Gear",
+  "cost": 3,
+  "vp": 1,
+  "count": 6,
+  "power": 1,
+  "defense": true
+ },
+ {
+  "id": "utility-pack",
+  "name": "Utility Pack",
+  "type": "Gear",
+  "cost": 4,
+  "vp": 1,
+  "count": 4,
+  "draw": 1,
+  "remove": 1
+ },
+ {
+  "id": "phase-cloak",
+  "name": "Phase Cloak",
+  "type": "Gear",
+  "cost": 4,
+  "vp": 1,
+  "count": 4,
+  "power": 1,
+  "draw": 1,
+  "defense": true
+ },
+ {
+  "id": "power-gauntlet",
+  "name": "Power Gauntlet",
+  "type": "Gear",
+  "cost": 6,
+  "vp": 2,
+  "count": 2,
+  "power": 4
+ },
+ {
+  "id": "sky-citadel",
+  "name": "Sky Citadel",
+  "type": "Place",
+  "cost": 5,
+  "vp": 1,
+  "count": 2,
+  "power": 2,
+  "draw": 1
+ },
+ {
+  "id": "sunken-lab",
+  "name": "Sunken Lab",
+  "type": "Place",
+  "cost": 4,
+  "vp": 1,
+  "count": 2,
+  "draw": 1,
+  "remove": 1
+ },
+ {
+  "id": "overlord-vex",
+  "name": "Overlord Vex",
+  "type": "Boss",
+  "cost": 8,
+  "vp": 4,
+  "count": 1,
+  "power": 2,
+  "draw": 1
+ },
+ {
+  "id": "queen-nocturne",
+  "name": "Queen Nocturne",
+  "type": "Boss",
+  "cost": 9,
+  "vp": 4,
+  "count": 1,
+  "power": 3,
+  "attack": 1,
+  "text": "When she appears, each player gains a Wound unless they block."
+ },
+ {
+  "id": "tidebreaker",
+  "name": "Tidebreaker",
+  "type": "Boss",
+  "cost": 9,
+  "vp": 4,
+  "count": 1,
+  "power": 2,
+  "draw": 2
+ },
+ {
+  "id": "doctor-static",
+  "name": "Doctor Static",
+  "type": "Boss",
+  "cost": 10,
+  "vp": 5,
+  "count": 1,
+  "power": 3,
+  "attack": 1,
+  "text": "When he appears, each player gains a Wound unless they block."
+ },
+ {
+  "id": "baron-brass",
+  "name": "Baron Brass",
+  "type": "Boss",
+  "cost": 10,
+  "vp": 5,
+  "count": 1,
+  "power": 4
+ },
+ {
+  "id": "hollow-king",
+  "name": "The Hollow King",
+  "type": "Boss",
+  "cost": 11,
+  "vp": 5,
+  "count": 1,
+  "power": 3,
+  "draw": 1,
+  "remove": 1
+ },
+ {
+  "id": "mother-ruin",
+  "name": "Mother Ruin",
+  "type": "Boss",
+  "cost": 12,
+  "vp": 6,
+  "count": 1,
+  "power": 4,
+  "attack": 1,
+  "text": "When she appears, each player gains a Wound unless they block."
+ },
+ {
+  "id": "the-eclipse",
+  "name": "The Eclipse",
+  "type": "Boss",
+  "cost": 13,
+  "vp": 6,
+  "count": 1,
+  "power": 5,
+  "draw": 1
+ }
+]

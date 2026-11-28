@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14121c">
+<title>Card Maker</title>
+<style>
+:root{--bg:#14121c;--panel:#1f1c2b;--panel2:#2a2639;--text:#f3f0fa;--muted:#a59fba;--accent:#ffcf3d;--danger:#ff5d6c;
+  --Hero:#2f7cf6;--Villain:#9b3df0;--Power:#ef4b3f;--Gear:#7f8a99;--Place:#2fae6d;--Boss:#16121f;--Starter:#c9a86a;--Weakness:#5b5560}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:24px;margin:4px 0}
+h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:18px 0 8px}
+button{font:inherit;border:0;border-radius:12px;padding:12px 16px;background:var(--panel2);color:var(--text);font-weight:600}
+button.primary{background:var(--accent);color:#1b1500}
+button.danger{background:var(--danger);color:#fff}
+input,select,textarea{font:inherit;padding:11px;border-radius:10px;border:1px solid #3a3550;background:#0f0d16;color:var(--text);width:100%}
+label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.panel{background:var(--panel);border-radius:14px;padding:14px}
+.row{display:flex;gap:8px;align-items:center}
+.check{display:flex;gap:8px;align-items:center;color:var(--text);font-size:15px}
+.check input{width:auto}
+.muted{color:var(--muted)}
+.card{position:relative;width:150px;aspect-ratio:5/7;border-radius:10px;overflow:hidden;background:var(--c,#444);border:2px solid rgba(255,255,255,.15);display:flex;flex-direction:column;color:#fff;font-size:15px}
+.card .top{display:flex;gap:4px;padding:5px 5px 2px}.card .name{min-width:0;font-weight:800;font-size:.82em;flex:1;text-shadow:0 1px 2px #000}
+.card .cost{min-width:1.7em;height:1.7em;border-radius:50%;background:#fff;color:#111;font-weight:900;display:grid;place-items:center;font-size:.85em}
+.card .art{flex:1;margin:0 5px;border-radius:6px;background:rgba(0,0,0,.25) center/cover no-repeat;display:grid;place-items:center;font-size:2em;font-weight:900}
+.card .type{font-size:.62em;text-transform:uppercase;letter-spacing:1px;padding:2px 6px 0}
+.card .fx{font-size:.68em;padding:2px 6px 6px;min-height:2.6em}
+.card .vp{position:absolute;right:4px;bottom:4px;background:var(--accent);color:#1b1500;border-radius:6px;padding:0 5px;font-weight:900;font-size:.7em}
+.card.full .art{position:absolute;inset:0;margin:0;border-radius:0}.card.full .top{position:relative;z-index:1}
+.card.full .name,.card.full .type,.card.full .fx{display:none}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;gap:12px;align-items:center;background:var(--panel);border-radius:12px;padding:10px}
+.item .card{width:80px;font-size:9px;flex:0 0 auto}
+.err{color:var(--danger)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let DEFS={}, photo=null, editing=null;
+
+async function load(){
+  const r=await fetch('/api/cards');
+  if(r.status===401) return loginView();
+  DEFS=(await r.json()).cards; view();
+}
+function loginView(msg=''){
+  $('#app').innerHTML=`<h1>Card Maker</h1><p class="muted">Enter the PIN shown on the host computer.</p>
+  <input id="pin" inputmode="numeric" placeholder="PIN"><p></p><button class="primary" onclick="login()">Enter</button><p class="err">${esc(msg)}</p>`;
+}
+async function login(){
+  const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:$('#pin').value})});
+  if(!r.ok) return loginView((await r.json()).error); load();
+}
+
+function fx(c){const o=[];if(+c.power)o.push(`+${c.power} Power`);if(+c.draw)o.push(`Draw ${c.draw}`);
+  if(+c.attack)o.push(`Attack: foe gains ${c.attack} Wound${c.attack>1?'s':''}`);if(c.defense)o.push('Defense: blocks attacks');
+  if(+c.remove)o.push(`Remove ${c.remove} card${c.remove>1?'s':''}`);if(c.text)o.push(c.text);return o;}
+function cardHTML(c,img){
+  const full=c.fullArt&&img;
+  return `<div class="card ${full?'full':''}" style="--c:var(--${esc(c.type)})">
+   <div class="top"><div class="name">${esc(c.name||'Card name')}</div><div class="cost">${+c.cost||0}</div></div>
+   <div class="art" style="${img?`background-image:url('${img}')`:''}">${img?'':'📷'}</div>
+   <div class="type">${esc(c.type==='Power'?'Super Power':c.type)}</div>
+   <div class="fx">${fx(c).map(esc).join('<br>')}</div>${+c.vp?`<div class="vp">${c.vp} VP</div>`:''}</div>`;
+}
+
+function view(){
+  const mine=Object.values(DEFS).filter(c=>c.custom&&!c.deleted);
+  const c=editing||{name:'',type:'Hero',cost:3,power:1,draw:0,attack:0,defense:false,remove:0,vp:1,count:1,text:'',fullArt:true};
+  const num=(k,label,min,max)=>`<label>${label}<select id="${k}">${Array.from({length:max-min+1},(_,i)=>i+min).map(n=>`<option ${n==c[k]?'selected':''}>${n}</option>`).join('')}</select></label>`;
+  $('#app').innerHTML=`
+  <div class="row" style="justify-content:space-between"><h1>Card Maker</h1><button onclick="location.href='/'">Back to game</button></div>
+  <p class="muted">Take a photo of one of your cards (or any picture), then fill in what it does. Saved cards are shuffled into the main deck, or the boss pile if you choose Boss.</p>
+  <div class="panel">
+    <h2 style="margin-top:0">${editing?'Edit card':'New card'}</h2>
+    <div class="row" style="align-items:flex-start;gap:14px;flex-wrap:wrap">
+      <div id="preview"></div>
+      <div style="flex:1;min-width:200px">
+        <label>Photo</label>
+        <input type="file" id="file" accept="image/*" capture="environment" style="padding:8px">
+        <label class="check" style="margin-top:12px"><input type="checkbox" id="fullArt" ${c.fullArt?'checked':''}> Photo is the whole card</label>
+        <p class="muted" style="font-size:12px;margin:4px 0 0">Tick this for photos of real cards. Untick to use the photo as artwork with the name and effects drawn on.</p>
+      </div>
+    </div>
+    <label>Name</label><input id="name" maxlength="40" value="${esc(c.name)}" placeholder="e.g. Midnight Falcon">
+    <div class="two">
+      <label>Type<select id="type">${['Hero','Villain','Power','Gear','Place','Boss'].map(t=>`<option value="${t}" ${t===c.type?'selected':''}>${t==='Power'?'Super Power':t}</option>`).join('')}</select></label>
+      ${num('count','How many copies',1,10)}
+    </div>
+    <div class="three">${num('cost','Cost',0,20)}${num('vp','Points (VP)',-5,20)}${num('power','+Power',0,10)}</div>
+    <div class="three">${num('draw','Draw cards',0,5)}${num('attack','Attack (Wounds)',0,3)}${num('remove','Remove cards',0,3)}</div>
+    <label class="check" style="margin-top:12px"><input type="checkbox" id="defense" ${c.defense?'checked':''}> Defense (blocks attacks while in hand)</label>
+    <label>Extra text (just for show)</label><input id="text" maxlength="200" value="${esc(c.text||'')}" placeholder="Optional">
+    <p></p>
+    <div class="row"><button class="primary" style="flex:1" onclick="saveCard()">Save card</button>${editing?'<button onclick="editing=null;photo=null;view()">Cancel</button>':''}</div>
+    <p class="err" id="err"></p>
+  </div>
+  <h2>Your cards (${mine.length} kinds, ${mine.reduce((s,c)=>s+(+c.count||1),0)} cards)</h2>
+  <div class="list">${mine.map(c=>`<div class="item">${cardHTML(c,c.image)}<div style="flex:1"><b>${esc(c.name)}</b><div class="muted" style="font-size:13px">${esc(c.type==='Power'?'Super Power':c.type)} · cost ${c.cost} · ${c.vp} VP · ×${c.count}</div>
+    <div class="row" style="margin-top:8px"><button onclick="edit('${c.id}')">Edit</button><button class="danger" onclick="del('${c.id}')">Delete</button></div></div></div>`).join('')||'<p class="muted">No cards yet.</p>'}</div>`;
+  for(const id of ['name','type','count','cost','vp','power','draw','attack','remove','text','fullArt','defense']) $('#'+id).addEventListener('input',preview);
+  $('#file').addEventListener('change',e=>readPhoto(e.target.files[0]));
+  preview();
+}
+function form(){const g=id=>$('#'+id);return{id:editing&&editing.id,name:g('name').value,type:g('type').value,count:+g('count').value,cost:+g('cost').value,vp:+g('vp').value,
+  power:+g('power').value,draw:+g('draw').value,attack:+g('attack').value,remove:+g('remove').value,defense:g('defense').checked,text:g('text').value,fullArt:g('fullArt').checked};}
+function preview(){ $('#preview').innerHTML=cardHTML(form(),photo||(editing&&editing.image)); }
+
+// Shrink the photo on the phone before sending, so it uploads fast.
+function readPhoto(file){
+  if(!file) return;
+  const img=new Image();
+  img.onload=()=>{
+    const max=900, s=Math.min(1,max/Math.max(img.width,img.height));
+    const cv=document.createElement('canvas'); cv.width=Math.round(img.width*s); cv.height=Math.round(img.height*s);
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    photo=cv.toDataURL('image/jpeg',0.85); URL.revokeObjectURL(img.src); preview();
+  };
+  img.onerror=()=>{$('#err').textContent='Could not read that photo. Try another one.'};
+  img.src=URL.createObjectURL(file);
+}
+async function saveCard(){
+  const card=form(); if(!card.name.trim()) return $('#err').textContent='Give the card a name.';
+  $('#err').textContent='Saving…';
+  const r=await fetch('/api/cards',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({card,imageData:photo})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) return $('#err').textContent=j.error||'Could not save.';
+  editing=null; photo=null; load();
+}
+function edit(id){ editing={...DEFS[id]}; photo=null; view(); scrollTo(0,0); }
+async function del(id){
+  if(!confirm('Delete this card? It will not be used in new games.')) return;
+  await fetch('/api/cards/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})}); load();
+}
+load();
+</script>
+</body>
+</html>

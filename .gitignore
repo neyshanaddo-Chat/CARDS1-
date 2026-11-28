@@ -1,0 +1,7 @@
+# Private to your computer: never upload these
+config.json
+saved-game.json
+cards/my-cards.json
+cards/images/*
+!cards/images/.gitkeep
+node_modules/
