@@ -390,7 +390,18 @@ function offerSheet(){
     <div class="actions"><button class="primary" ${ans('yes')}>Yes, discard and draw 4</button><button ${ans('no')}>No, keep my hand</button></div>`;
   if (o.kind==='heroToTop') body = pick(o.heroes||[], 'Tap a Hero to put it on top of your deck.') + `<div class="actions"><button ${ans('skip')}>Skip</button></div>`;
   if (o.kind==='pickOne') body = pick(o.cards, 'Tap the card to put in your hand. The other goes to the bottom of the main deck.');
-  if (o.kind==='destroyHand') body = pick(S.hand, 'Tap a card in your hand to destroy it.');
+  if (o.kind==='destroyHand') body = pick(S.hand, 'Tap a card in your hand to destroy it.') + (o.optional?`<div class="actions" style="width:100%"><button ${ans('skip')}>Don't destroy anything</button></div>`:'');
+  if (o.kind==='discardToHand') {
+    window._sel = [];
+    const list = (S.discard||[]).filter(c=>(!o.cardId||c.id===o.cardId)&&(!o.cardType||d(c.id).type===o.cardType));
+    body = `<div class="grid" style="justify-content:center">${list.map(c=>cardHTML(c.id,{size:'sm',attrs:`data-uid="${c.uid}" onclick="toggleSel(this,${o.max})"`})).join('')}</div>
+      <div class="muted" style="text-align:center">Tap up to ${o.max} card${o.max>1?'s':''} to put into your hand.</div>
+      <div class="actions" style="width:100%"><button class="primary" onclick="closeSheet();act('answer',{offer:'${o.id}',choice:(window._sel||[]).join(',')||'skip'})">Take the picked cards</button><button ${ans('skip')}>Skip</button></div>`;
+  }
+  if (o.kind==='destroyLineup') body = pick(S.lineup, 'Tap a line-up card to destroy it. A new card from the main deck replaces it.') + `<div class="actions" style="width:100%"><button ${ans('skip')}>Skip</button></div>`;
+  if (o.kind==='deckToDiscard') body = `<div class="panel" style="text-align:center">Put your whole deck into your discard pile? It gets shuffled back in when you next need to draw.</div>
+    <div class="actions"><button class="primary" ${ans('yes')}>Yes</button><button ${ans('skip')}>No</button></div>`;
+  if (o.kind==='copyGear') body = pick([...(S.discard||[]), ...S.players[S.seat].played].filter(c=>d(c.id).type==='Gear'), 'Tap an Equipment card. This card does what it does.') + `<div class="actions" style="width:100%"><button ${ans('skip')}>Skip</button></div>`;
   const instead = `<button ${ans('none')}>Take +${o.fallback||3} power instead</button>`;
   if (o.kind==='fromDiscard') {
     window._sel = [];

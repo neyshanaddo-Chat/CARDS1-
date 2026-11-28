@@ -413,7 +413,7 @@
   "type": "Villain",
   "cost": 3,
   "vp": 1,
-  "count": 6,
+  "count": 5,
   "text": "+2 more power for each other Hunter Drone in your discard pile.",
   "image": "cards/art/hunter-drone.svg",
   "power": 1,
@@ -717,5 +717,235 @@
   "text": "+1 power for each Defense card you play this turn. When you block an attack, draw a card.",
   "flavor": "A showboat from the future with a force field and a fan club.",
   "image": "cards/art/gilded-ace.svg"
+ },
+ {
+  "id": "steel-scion",
+  "name": "Steel Scion",
+  "type": "Hero",
+  "cost": 5,
+  "vp": 1,
+  "count": 2,
+  "power": 1,
+  "toHand": {
+   "type": "Power",
+   "max": 1
+  },
+  "text": "+1 power. Put a Super Power from your discard pile into your hand.",
+  "image": "cards/art/steel-scion.svg"
+ },
+ {
+  "id": "night-daughter",
+  "name": "Night Daughter",
+  "type": "Hero",
+  "cost": 3,
+  "vp": 1,
+  "count": 2,
+  "power": 1,
+  "toHand": {
+   "id": "jab",
+   "max": 2
+  },
+  "text": "+1 power. Put up to two Punch cards from your discard pile into your hand.",
+  "image": "cards/art/night-daughter.svg"
+ },
+ {
+  "id": "reaper-blade",
+  "name": "Reaper Blade",
+  "type": "Gear",
+  "cost": 4,
+  "vp": 1,
+  "count": 3,
+  "power": 2,
+  "destroyHand": "may",
+  "text": "+2 power. You may destroy a card in your hand.",
+  "image": "cards/art/reaper-blade.svg"
+ },
+ {
+  "id": "oracle-helm",
+  "name": "Oracle Helm",
+  "type": "Gear",
+  "cost": 3,
+  "vp": 1,
+  "count": 2,
+  "power": 2,
+  "defense": true,
+  "defenseBonus": "dumpWeak",
+  "text": "+2 power. DEFENSE: discard this to avoid an attack. Any Vulnerability and Weakness cards in your hand are discarded with it, and you draw a card for each.",
+  "image": "cards/art/oracle-helm.svg"
+ },
+ {
+  "id": "puppeteers-crown",
+  "name": "Puppeteer's Crown",
+  "type": "Gear",
+  "cost": 7,
+  "vp": 2,
+  "count": 1,
+  "draw": 2,
+  "attackKind": "randomDiscard",
+  "crown": true,
+  "text": "Draw two cards. ATTACK: your opponent discards a random card. If you play or have played Mister Whimsy this turn, play each Hero and Villain in the line-up, then return them.",
+  "image": "cards/art/puppeteers-crown.svg"
+ },
+ {
+  "id": "shrill-vesper",
+  "name": "Shrill Vesper",
+  "type": "Hero",
+  "cost": 4,
+  "vp": 1,
+  "count": 2,
+  "power": 2,
+  "destroyLineup": true,
+  "text": "+2 power. You may destroy a card in the line-up and replace it.",
+  "image": "cards/art/shrill-vesper.svg"
+ },
+ {
+  "id": "scarlet-cyclone",
+  "name": "Scarlet Cyclone",
+  "type": "Hero",
+  "cost": 5,
+  "vp": 1,
+  "count": 1,
+  "power": 2,
+  "deckToDiscard": true,
+  "text": "+2 power. You may put your deck into your discard pile.",
+  "image": "cards/art/scarlet-cyclone.svg"
+ },
+ {
+  "id": "lasso-squire",
+  "name": "Lasso Squire",
+  "type": "Hero",
+  "cost": 5,
+  "vp": 1,
+  "count": 1,
+  "draw": 1,
+  "toHand": {
+   "type": "Gear",
+   "max": 1
+  },
+  "text": "Put an Equipment from your discard pile into your hand. Draw a card.",
+  "image": "cards/art/lasso-squire.svg"
+ },
+ {
+  "id": "feathered-vanguard",
+  "name": "Feathered Vanguard",
+  "type": "Hero",
+  "cost": 6,
+  "vp": 2,
+  "count": 1,
+  "power": 2,
+  "cond": {
+   "need": "Hero",
+   "power": 3
+  },
+  "text": "+2 power. If you play or have played another Hero this turn, +3 more power.",
+  "image": "cards/art/feathered-vanguard.svg"
+ },
+ {
+  "id": "mimic-morph",
+  "name": "Mimic Morph",
+  "type": "Hero",
+  "cost": 3,
+  "vp": 1,
+  "count": 3,
+  "copyGear": true,
+  "text": "Choose an Equipment in your discard pile or that you played this turn. Mimic Morph does what that card does this turn.",
+  "image": "cards/art/mimic-morph.svg"
+ },
+ {
+  "id": "future-sentinel",
+  "name": "Future Sentinel",
+  "type": "Hero",
+  "cost": 4,
+  "vp": 1,
+  "count": 2,
+  "power": 2,
+  "perDefense": 2,
+  "text": "+2 power, and +2 more for each Defense card you play or have played this turn.",
+  "image": "cards/art/future-sentinel.svg"
+ },
+ {
+  "id": "skyband-ring",
+  "name": "Skyband Ring",
+  "type": "Gear",
+  "cost": 2,
+  "vp": 1,
+  "count": 3,
+  "draw": 1,
+  "ring": true,
+  "text": "Draw a card. (A Power Ring.)",
+  "image": "cards/art/skyband-ring.svg"
+ },
+ {
+  "id": "wing-shuriken",
+  "name": "Wing Shuriken",
+  "type": "Gear",
+  "cost": 2,
+  "vp": 1,
+  "count": 3,
+  "power": 2,
+  "text": "+2 power.",
+  "image": "cards/art/wing-shuriken.svg"
+ },
+ {
+  "id": "ghost-drifter",
+  "name": "Ghost Drifter",
+  "type": "Hero",
+  "cost": 4,
+  "vp": 1,
+  "count": 2,
+  "power": 2,
+  "onGainRemove": 2,
+  "text": "+2 power. When you buy this card, you may destroy up to two cards in your hand or discard pile.",
+  "image": "cards/art/ghost-drifter.svg"
+ },
+ {
+  "id": "dread-ring",
+  "name": "Dread Ring",
+  "type": "Gear",
+  "cost": 6,
+  "vp": 0,
+  "count": 1,
+  "power": 2,
+  "ring": true,
+  "vpVillains": true,
+  "text": "+2 power. At the end of the game, worth 1 VP for each different Villain you own. (A Power Ring.)",
+  "image": "cards/art/dread-ring.svg"
+ },
+ {
+  "id": "plume-striker",
+  "name": "Plume Striker",
+  "type": "Hero",
+  "cost": 2,
+  "vp": 1,
+  "count": 2,
+  "power": 1,
+  "heroDiscardPower": 1,
+  "text": "+1 power, and +1 more for each Hero in your discard pile.",
+  "image": "cards/art/plume-striker.svg"
+ },
+ {
+  "id": "masked-blade",
+  "name": "Masked Blade",
+  "type": "Hero",
+  "cost": 2,
+  "vp": 1,
+  "count": 3,
+  "power": 1,
+  "defense": true,
+  "defenseBonus": "draw",
+  "text": "+1 power. DEFENSE: discard this to avoid an attack, then draw a card.",
+  "image": "cards/art/masked-blade.svg"
+ },
+ {
+  "id": "quick-cadet",
+  "name": "Quick Cadet",
+  "type": "Hero",
+  "cost": 3,
+  "vp": 1,
+  "count": 3,
+  "power": 1,
+  "draw": 1,
+  "text": "+1 power. Draw a card.",
+  "image": "cards/art/quick-cadet.svg"
  }
 ]

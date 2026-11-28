@@ -197,6 +197,11 @@ function tryBlock(target, source) {
     if (h >= 0) { const c = target.discard.splice(h, 1)[0]; target.hand.push(c); log(`${target.name} puts ${def(c.id).name} from their discard pile into their hand.`); }
     else { draw(target, 1); log(`${target.name} draws a card.`); }
   }
+  if (bd.defenseBonus === 'draw') { draw(target, 1); log(`${target.name} draws a card.`); }
+  if (bd.defenseBonus === 'dumpWeak') {
+    const weak = target.hand.filter(c => c.id === STARTER_BLANK || c.id === WOUND);
+    if (weak.length) { target.hand = target.hand.filter(c => !weak.includes(c)); target.discard.push(...weak); draw(target, weak.length); log(`${target.name} also discards ${weak.length} weak card${weak.length > 1 ? 's' : ''} and draws ${weak.length}.`); }
+  }
   if (charOf(target) === 'gilded-ace') { draw(target, 1); log(`${target.name}'s Gilded Ace draws a card for dodging the attack.`); }
   return true;
 }
@@ -219,6 +224,7 @@ const cheapestIdx = (list, min = 0) => {
   list.forEach((c, i) => { if (cost(c) >= min && (best < 0 || cost(c) < cost(list[best]))) best = i; });
   return best;
 };
+const toHandOk = (c, o) => (!o.cardId || c.id === o.cardId) && (!o.cardType || def(c.id).type === o.cardType);
 function offer(p, o) { p.fx.offers.push({ id: 'o' + (uidCounter++), ...o }); }
 function answerOffer(p, offerId, choice) {
   const i = p.fx.offers.findIndex(o => o.id === offerId);
@@ -295,6 +301,35 @@ function answerOffer(p, offerId, choice) {
     const j = choice && choice !== 'draw' ? p.discard.findIndex(c => c.uid === choice && def(c.id).type === 'Hero') : -1;
     if (j >= 0) { const c = p.discard.splice(j, 1)[0]; p.deck.push(c); log(`${p.name} puts ${def(c.id).name} on top of their deck.`); }
     else { draw(p, 1); log(`${p.name} draws a card.`); }
+  } else if (o.kind === 'discardToHand') {
+    const picks = String(choice || '').split(',').filter(x => x && x !== 'skip').slice(0, o.max);
+    const got = [];
+    for (const id of picks) { const j = p.discard.findIndex(c => c.uid === id && toHandOk(c, o)); if (j >= 0) got.push(p.discard.splice(j, 1)[0]); }
+    if (got.length) { p.hand.push(...got); log(`${p.name} puts ${got.map(c => def(c.id).name).join(' and ')} from their discard pile into their hand.`); }
+  } else if (o.kind === 'destroyLineup') {
+    if (choice && choice !== 'skip') {
+      const j = game.lineup.findIndex(c => c.uid === choice);
+      if (j < 0) throw new Error('Pick a card in the line-up.');
+      const c = game.lineup.splice(j, 1)[0]; game.trashed.push(c);
+      log(`${p.name} destroys ${def(c.id).name} from the line-up.`);
+      if (game.mainDeck.length) game.lineup.splice(j, 0, game.mainDeck.pop());
+    }
+  } else if (o.kind === 'deckToDiscard') {
+    if (choice === 'yes') { p.discard.push(...p.deck); p.deck = []; log(`${p.name} puts their deck into their discard pile.`); }
+  } else if (o.kind === 'copyGear') {
+    const src = [...p.discard, ...p.played].find(c => c.uid === choice && def(c.id).type === 'Gear');
+    if (choice && choice !== 'skip') {
+      if (!src) throw new Error('Pick an Equipment card.');
+      p.fx.offers.splice(i, 1);
+      const copy = { uid: 'u' + (uidCounter++), id: src.id };
+      log(`${o.source} copies ${def(src.id).name}.`);
+      p.hand.push(copy); p.fx.copying = true;
+      try { playCard(p, copy.uid); } finally { p.fx.copying = false; }
+      const k = p.played.findIndex(c => c.uid === copy.uid); if (k >= 0) p.played.splice(k, 1);
+      return;
+    }
+  } else if (o.kind === 'destroyHand' && o.optional && (!choice || choice === 'skip')) {
+    // chose not to destroy
   } else if (o.kind === 'destroyHand') {
     const j = p.hand.findIndex(c => c.uid === choice);
     if (j < 0) throw new Error('Pick a card in your hand to destroy.');
@@ -308,9 +343,11 @@ function autoAnswer(p) {
   while (p.fx.offers.length) {
     const o = p.fx.offers[0];
     if (o.kind === 'pickOne') answerOffer(p, o.id, o.cards[0].uid);
+    else if (o.kind === 'destroyHand' && o.optional) { const w = p.hand.find(c => c.id === STARTER_BLANK || c.id === WOUND); answerOffer(p, o.id, w ? w.uid : 'skip'); }
     else if (o.kind === 'destroyHand' && p.hand.length) answerOffer(p, o.id, p.hand[cheapestIdx(p.hand)].uid);
     else if (o.fallback || ['destroyForPower', 'borrowLineup', 'mainPeek2'].includes(o.kind)) answerOffer(p, o.id, 'none');
     else if (o.kind === 'heroTopOrDraw') answerOffer(p, o.id, 'draw');
+    else if (o.kind === 'discardToHand') answerOffer(p, o.id, p.discard.filter(c => toHandOk(c, o)).slice(0, o.max).map(c => c.uid).join(','));
     else p.fx.offers.shift();
   }
 }
@@ -443,7 +480,15 @@ function playCard(p, uid) {
   if (d.whirlwind && p.played.length === 1 && p.hand.length + p.deck.length + p.discard.length > 0) offer(p, { kind: 'whirlwind', source: d.name });
   if (d.heroToTop && p.discard.some(x => def(x.id).type === 'Hero')) offer(p, { kind: 'heroToTop', source: d.name });
   if (d.peek2 && game.mainDeck.length) offer(p, { kind: 'pickOne', source: d.name, cards: game.mainDeck.splice(-2).reverse() });
-  if (d.destroyHand && p.hand.length) offer(p, { kind: 'destroyHand', source: d.name });
+  if (d.destroyHand && p.hand.length) offer(p, { kind: 'destroyHand', source: d.name, optional: d.destroyHand === 'may' });
+  if (d.toHand) { const o = { kind: 'discardToHand', source: d.name, max: d.toHand.max || 1, cardId: d.toHand.id, cardType: d.toHand.type }; if (p.discard.some(x => toHandOk(x, o))) offer(p, o); }
+  if (d.destroyLineup && game.lineup.length) offer(p, { kind: 'destroyLineup', source: d.name });
+  if (d.deckToDiscard && p.deck.length) offer(p, { kind: 'deckToDiscard', source: d.name });
+  if (d.copyGear && [...p.discard, ...p.played].some(x => def(x.id).type === 'Gear')) offer(p, { kind: 'copyGear', source: d.name });
+  if (d.heroDiscardPower) { const n = p.discard.filter(x => def(x.id).type === 'Hero').length; if (n) { p.power += n * d.heroDiscardPower; log(`${d.name}: +${n * d.heroDiscardPower} power for ${n} Hero${n > 1 ? 'es' : ''} in the discard pile.`); } }
+  if (d.perDefense) { const n = p.played.filter(x => x.uid !== c.uid && def(x.id).defense).length; if (n) { p.power += n * d.perDefense; log(`${d.name}: +${n * d.perDefense} power for Defense cards played.`); } }
+  if (d.defense) for (const x of p.played) { const xd = def(x.id); if (x.uid !== c.uid && xd.perDefense) { p.power += xd.perDefense; log(`${xd.name}: +${xd.perDefense} power for a Defense card.`); } }
+  if (d.crown || c.id === 'mister-whimsy') crownCheck(p);
   if (d.cond) { (p.fx.conds = p.fx.conds || []).push({ uid: c.uid, name: d.name, ...d.cond }); }
   if (d.selfStack) { const n = p.discard.filter(x => x.id === c.id).length; if (n) { p.power += n * d.selfStack; log(`${d.name}: +${n * d.selfStack} power for ${n} more in the discard pile.`); } }
   if (d.destroyForPower && p.hand.length) offer(p, { kind: 'destroyForPower', source: d.name, yes: d.destroyForPower[0], no: d.destroyForPower[1] });
@@ -468,6 +513,9 @@ function playCard(p, uid) {
           const pu = o.discard.findIndex(y => y.id === STARTER_POWER);
           if (pu >= 0) { o.hand.push(o.discard.splice(pu, 1)[0]); log(`${o.name} puts a Punch from their discard pile into their hand.`); }
         } else log(`${o.name} has no card costing 3 or more (${d.name}).`);
+      }
+      if (d.attackKind === 'randomDiscard' && o.hand.length) {
+        const x = o.hand.splice(Math.floor(Math.random() * o.hand.length), 1)[0]; o.discard.push(x); log(`${o.name} discards ${def(x.id).name} at random (${d.name}).`);
       }
       if (d.attackKind === 'oddTop') {
         const t = revealTop(o);
@@ -497,7 +545,7 @@ function playCard(p, uid) {
     log(`${p.name} draws ${n} card${n === 1 ? '' : 's'} (total cost ${total}).`);
   }
   // Character abilities that trigger on playing cards
-  const ch = charOf(p);
+  const ch = p.fx.copying ? null : charOf(p);
   if (ch === 'talon-warden' && d.type === 'Hero') { p.power += 1; log(`Talon Warden: +1 power for a Hero.`); }
   if (ch === 'echo-lark' && (d.type === 'Villain' || d.type === 'Boss') && !p.fx.villains.includes(c.id)) { p.fx.villains.push(c.id); p.power += 1; log(`Echo Lark: +1 power for a new Villain.`); }
   if (ch === 'midnight-swift' && d.type === 'Gear') {
@@ -512,6 +560,20 @@ function playCard(p, uid) {
   }
 }
 
+// Puppeteer's Crown with Mister Whimsy: play each Hero and Villain in the line-up, then return them (once per Crown).
+function crownCheck(p) {
+  const crowns = p.played.filter(x => def(x.id).crown && !x.crownDone);
+  if (!crowns.length || !p.played.some(x => x.id === 'mister-whimsy')) return;
+  for (const cr of crowns) {
+    cr.crownDone = true;
+    log(`${def(cr.id).name}: ${p.name} plays each Hero and Villain in the line-up.`);
+    for (const lc of game.lineup.filter(x => ['Hero', 'Villain'].includes(def(x.id).type))) {
+      const copy = { uid: 'u' + (uidCounter++), id: lc.id };
+      p.hand.push(copy); playCard(p, copy.uid);
+      const k = p.played.findIndex(x => x.uid === copy.uid); if (k >= 0) p.played.splice(k, 1);
+    }
+  }
+}
 function buy(p, from, uid) {
   let card, cost;
   if (from === 'lineup') {
@@ -535,6 +597,7 @@ function buy(p, from, uid) {
   p.power -= cost;
   p.discard.push(card);
   log(from === 'boss' ? `${p.name} DEFEATS ${def(card.id).name}!` : `${p.name} buys ${def(card.id).name}.`);
+  if (def(card.id).onGainRemove) { p.removals += def(card.id).onGainRemove; log(`${def(card.id).name}: ${p.name} may destroy up to ${def(card.id).onGainRemove} cards in their hand or discard pile.`); }
   if (from === 'boss') {
     if (game.bosses.length) {
       const nb = def(game.bosses[0].id);
@@ -587,7 +650,8 @@ function finishGame(reason) {
   game.phase = 'over';
   game.scores = game.players.map(p => {
     const cards = ownedCards(p);
-    const vp = cards.reduce((s, c) => s + (Number(def(c.id).vp) || 0), 0);
+    const villains = new Set(cards.filter(c => def(c.id).type === 'Villain').map(c => c.id)).size;
+    const vp = cards.reduce((s, c) => s + (Number(def(c.id).vp) || 0) + (def(c.id).vpVillains ? villains : 0), 0);
     const bosses = cards.filter(c => def(c.id).type === 'Boss').length;
     return { name: p.name, vp, bosses, cards: cards.length };
   });
