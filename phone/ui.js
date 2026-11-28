@@ -91,7 +91,7 @@
     code = fromText(code); stopCam();
     let reply; try { reply = await NET.guestAnswer(code); } catch (e) { return panel(`<b>That code didn't work</b><p class="err">${esc(e.message)}</p><button class="primary" onclick="joinSheet()">Try again</button><button onclick="phoneClose()">Cancel</button>`); }
     NET.onStatus = s => {
-      if (s === 'connected') { closeAll(); NET.send({ t: 'hello', name: myAccount() ? myAccount().name : '' }); token = ''; S = null; view = 'home'; connect(); setTimeout(() => { if (S) { view = myAccount() ? 'library' : 'who'; render(); } }, 400); toast("Connected to your friend's phone!", true); }
+      if (s === 'connected') { closeAll(); NET.send({ t: 'hello', name: myAccount() ? myAccount().name : '' }); token = ''; S = null; view = 'home'; connect(); soloPick = false; setTimeout(() => { if (S) { view = myAccount() ? 'library' : 'who'; render(); } }, 400); toast("Connected to your friend's phone!", true); }
       if (s === 'closed') { toast('Disconnected from your friend\'s phone'); token = ''; S = null; view = 'home'; connect(); }
     };
     panel(`<b style="font-size:18px">Show this to your friend</b><p class="muted" style="margin:0;font-size:14px">They scan this with their normal camera (or <b>Scan your friend's reply code</b> in the game).</p>
