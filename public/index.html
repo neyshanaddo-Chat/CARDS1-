@@ -184,18 +184,54 @@ const APE = `<svg class="ape" viewBox="0 0 120 120" xmlns="http://www.w3.org/200
 <ellipse cx="60" cy="68" rx="13" ry="10" fill="#8a6a55"/><path d="M47 57 Q60 50 73 57" stroke="#2a1d15" stroke-width="3" fill="none"/>
 <circle cx="53" cy="59" r="2.6" fill="#fff"/><circle cx="67" cy="59" r="2.6" fill="#fff"/><circle cx="53" cy="59" r="1.3" fill="#000"/><circle cx="67" cy="59" r="1.3" fill="#000"/>
 <circle cx="57" cy="66" r="1.4" fill="#2a1d15"/><circle cx="63" cy="66" r="1.4" fill="#2a1d15"/><path d="M54 72 Q60 75 66 72" stroke="#2a1d15" stroke-width="2" fill="none"/></svg>`;
-// Profile pictures: a cartoon dog with a cigar, fur colour picked from the name.
-const DOG_FUR = [['#c8894f','#8a5a2e'],['#e6d3b3','#a88c66'],['#6b6b73','#3e3e45'],['#2b2420','#151110'],['#d9a441','#9c6f1d'],['#f2f2f2','#b8b8b8']];
-function dogAvatar(name){
-  let h=0; for (const ch of String(name||'?')) h=(h*31+ch.charCodeAt(0))>>>0;
-  const [fur,ear]=DOG_FUR[h%DOG_FUR.length];
-  return `<span class="avatar dog"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="32" fill="#12331f"/>
-<path d="M14 18 C6 24 8 40 16 42 L20 24Z" fill="${ear}"/><path d="M50 18 C58 24 56 40 48 42 L44 24Z" fill="${ear}"/>
-<ellipse cx="32" cy="32" rx="16" ry="17" fill="${fur}"/><ellipse cx="32" cy="41" rx="10" ry="8" fill="#f4e6d0"/>
-<circle cx="26" cy="29" r="2.4" fill="#000"/><circle cx="38" cy="29" r="2.4" fill="#000"/><ellipse cx="32" cy="36" rx="3.6" ry="2.6" fill="#111"/>
-<path d="M32 39 v3 M28 43 Q32 46 36 43" stroke="#111" stroke-width="1.4" fill="none"/>
-<rect x="35" y="43" width="16" height="4" rx="1.5" fill="#7a4a24" transform="rotate(-12 35 45)"/><circle cx="51" cy="40.6" r="2.2" fill="#ff6a2b"/>
-<path d="M53 37 q3 -4 0 -7 q-3 -3 1 -7" stroke="#cfd3da" stroke-width="1.6" fill="none" opacity=".8"/></svg></span>`;
+// Profile pictures: real dog breeds with a cigar. Each starting player has a set breed; new names get one from their name.
+const DOG_BREEDS = {
+  shepherd:  { name:'German Shepherd', fur:'#b9803f', dark:'#22180f', muzzle:'#2e2119', ear:'erect', w:0.95, saddle:true },
+  bulldog:   { name:'English Bulldog', fur:'#eadcc5', dark:'#b39573', muzzle:'#f4ece0', ear:'rose', w:1.28, wrinkles:true, jowl:true, patch:'#c08a55' },
+  rottweiler:{ name:'Rottweiler', fur:'#1f1915', dark:'#0b0806', tan:'#a35b2a', muzzle:'#a35b2a', ear:'drop', w:1.12, jowl:true },
+  golden:    { name:'Golden Retriever', fur:'#dba553', dark:'#a8712d', muzzle:'#ecc47e', ear:'floppy', w:1 },
+  boxer:     { name:'Boxer', fur:'#bc6d30', dark:'#7d4019', muzzle:'#271b15', ear:'drop', w:1.1, wrinkles:true, jowl:true, blaze:true },
+  dobermann: { name:'Dobermann', fur:'#1f1915', dark:'#0b0806', tan:'#a8602c', muzzle:'#a8602c', ear:'erect', w:0.88 },
+};
+const DOG_FOR = { lochlan:'shepherd', neesh:'bulldog', dan:'rottweiler' };
+function dogAvatar(id){
+  let h=0; for (const ch of String(id||'?')) h=(h*31+ch.charCodeAt(0))>>>0;
+  const key = DOG_FOR[id] || Object.keys(DOG_BREEDS)[h % 6];
+  const b = DOG_BREEDS[key], k = 'dg' + key, w = b.w;
+  const X = (x) => 100 + (x - 100) * w;            // widen around the centre line
+  const ear = { // left ear; the right one is mirrored
+    erect: `<path d="M${X(66)} 70 L${X(50)} 14 Q${X(70)} 22 ${X(92)} 58 Z" fill="url(#${k}f)"/><path d="M${X(68)} 62 L${X(56)} 26 Q${X(70)} 34 ${X(84)} 58 Z" fill="#3a2a26" opacity=".75"/>`,
+    rose:  `<path d="M${X(58)} 74 Q${X(40)} 48 ${X(66)} 46 Q${X(78)} 54 ${X(74)} 70 Z" fill="${b.dark}"/>`,
+    drop:  `<path d="M${X(62)} 62 Q${X(34)} 66 ${X(40)} 104 Q${X(58)} 98 ${X(74)} 76 Z" fill="${b.dark}"/>`,
+    floppy:`<path d="M${X(64)} 60 Q${X(26)} 64 ${X(32)} 136 Q${X(52)} 140 ${X(70)} 88 Z" fill="url(#${k}e)"/>`,
+  }[b.ear];
+  const eye = (x) => `<path d="M${x-10} 95 Q${x} 86 ${x+10} 95 Q${x} 101 ${x-10} 95Z" fill="#1a0f08"/><circle cx="${x}" cy="94.5" r="4.6" fill="#5b3414"/><circle cx="${x}" cy="94.5" r="2.4" fill="#000"/><circle cx="${x+1.6}" cy="92.8" r="1.3" fill="#fff"/><path d="M${x-11} 92 Q${x} 84 ${x+11} 91" stroke="${b.dark}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  const fur = [...Array(14)].map((_,i)=>{const a=-2.6+i*0.37,r=40;const x=100+Math.cos(a)*r*w,y=100+Math.sin(a)*r;return `<path d="M${x.toFixed(1)} ${y.toFixed(1)} l${(Math.cos(a)*7).toFixed(1)} ${(Math.sin(a)*7).toFixed(1)}" stroke="${b.dark}" stroke-width="1.6" opacity=".45" stroke-linecap="round"/>`}).join('');
+  return `<span class="avatar dog" title="${b.name}"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><defs>
+<radialGradient id="${k}bg" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#3a3f47"/><stop offset="1" stop-color="#0c0d10"/></radialGradient>
+<radialGradient id="${k}f" cx=".45" cy=".35" r=".75"><stop offset="0" stop-color="${b.fur}"/><stop offset=".75" stop-color="${b.fur}"/><stop offset="1" stop-color="${b.dark}"/></radialGradient>
+<linearGradient id="${k}e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${b.fur}"/><stop offset="1" stop-color="${b.dark}"/></linearGradient>
+<radialGradient id="${k}m" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="${b.muzzle}" stop-opacity=".95"/><stop offset="1" stop-color="${b.muzzle}"/></radialGradient>
+<linearGradient id="${k}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a32"/><stop offset=".5" stop-color="#5e3a1d"/><stop offset="1" stop-color="#3b2310"/></linearGradient>
+<radialGradient id="${k}g" r=".5"><stop offset="0" stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff5a1f"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/></radialGradient></defs>
+<circle cx="100" cy="100" r="100" fill="url(#${k}bg)"/>
+<path d="M${X(46)} 200 Q${X(52)} 150 100 146 Q${X(148)} 150 ${X(154)} 200Z" fill="${b.dark}"/>
+${ear}<g transform="translate(200 0) scale(-1 1)">${ear}</g>
+<ellipse cx="100" cy="100" rx="${46*w}" ry="50" fill="url(#${k}f)"/>
+${b.saddle?`<path d="M${X(58)} 92 Q${X(62)} 52 100 50 Q${X(138)} 52 ${X(142)} 92 Q${X(124)} 72 100 74 Q${X(76)} 72 ${X(58)} 92Z" fill="${b.dark}" opacity=".85"/>`:''}
+${b.patch?`<ellipse cx="${X(122)}" cy="92" rx="${15*w}" ry="15" fill="${b.patch}" opacity=".8"/>`:''}
+${b.blaze?`<path d="M96 60 Q100 56 104 60 L106 108 L94 108Z" fill="#f2ebe0" opacity=".9"/>`:''}
+${fur}
+${b.tan?`<ellipse cx="${X(81)}" cy="82" rx="6" ry="4" fill="${b.tan}"/><ellipse cx="${X(119)}" cy="82" rx="6" ry="4" fill="${b.tan}"/>`:''}
+${eye(X(81))}${eye(X(119))}
+${b.wrinkles?`<path d="M${X(78)} 70 Q100 62 ${X(122)} 70 M${X(82)} 77 Q100 71 ${X(118)} 77 M${X(68)} 112 Q${X(72)} 128 ${X(66)} 140 M${X(132)} 112 Q${X(128)} 128 ${X(134)} 140" stroke="${b.dark}" stroke-width="2" fill="none" opacity=".7"/>`:''}
+<ellipse cx="100" cy="128" rx="${27*w}" ry="${b.jowl?25:21}" fill="url(#${k}m)"/>
+${b.jowl?`<path d="M${X(74)} 132 Q${X(76)} 152 100 150 Q${X(124)} 152 ${X(126)} 132" fill="${b.muzzle}" stroke="${b.dark}" stroke-width="1.5" opacity=".95"/>`:''}
+<path d="M88 110 Q100 104 112 110 Q114 120 100 124 Q86 120 88 110Z" fill="#0d0a09"/><ellipse cx="96" cy="110" rx="4" ry="2" fill="#fff" opacity=".35"/><circle cx="95" cy="116" r="1.6" fill="#000"/><circle cx="105" cy="116" r="1.6" fill="#000"/>
+<path d="M100 124 V132 M86 138 Q100 146 114 136" stroke="#0d0a09" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<g transform="rotate(-14 112 138)"><rect x="110" y="133" width="58" height="10" rx="4" fill="url(#${k}c)"/><rect x="124" y="133" width="7" height="10" fill="#b3122b"/><rect x="125.5" y="133" width="4" height="10" fill="#d8b04a"/><rect x="162" y="133" width="7" height="10" rx="2" fill="#9a9a9a"/><circle cx="170" cy="138" r="7" fill="url(#${k}g)"/></g>
+<path d="M176 118 q10 -10 0 -20 q-10 -10 2 -22 M184 112 q6 -8 -1 -16" stroke="#d7dce3" stroke-width="2.6" fill="none" opacity=".55" stroke-linecap="round"/>
+</svg></span>`;
 }
 function renderLoading(){ $('#app').innerHTML = `<div class="loading">${ICON}<h1>Deck Builder</h1><div class="bar"><i></i></div></div>`; }
 let deviceId = ls('hdb-device');
@@ -229,7 +265,7 @@ function renderWho(){
   $('#app').innerHTML = `${topbar(first?'':'goHome()')}<div class="home">${first?ICON:''}<h1>${first?'Welcome!':'Your name'}</h1>
     <p class="muted" style="margin:0">${first?'Pick your name, or create a new one. This phone will play as you.':'This phone plays as the name you pick.'}</p>
     ${list.map(x=>{const mine=isMine(x), taken=x.owner&&!mine;
-      return `<div class="who"><button class="big ${mine?'primary':''}" ${taken?'disabled':''} onclick="pickAccount('${x.id}')">${dogAvatar(x.name)}${esc(x.name)}${taken?' <small class="muted">(on another phone)</small>':''}</button></div>`}).join('')}
+      return `<div class="who"><button class="big ${mine?'primary':''}" ${taken?'disabled':''} onclick="pickAccount('${x.id}')">${dogAvatar(x.id)}${esc(x.name)}${taken?' <small class="muted">(on another phone)</small>':''}</button></div>`}).join('')}
     <div class="row" style="width:100%"><input id="newacc" maxlength="20" placeholder="New name"><button class="primary" onclick="createAccount()">Create</button></div></div>`;
 }
 async function pickAccount(id){
@@ -285,7 +321,7 @@ async function joinGame(solo, opts={}){
 }
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
-  {v:'2026-11-28-4', items:['Agent mode: the computer learns from your moves','Names now Lochlan, Neyshan and Daniel','Back from a game setup goes to the previous screen','Games library with a DC section','Apes Together Strong: pick players and mode on one page, see every card','Cigar-smoking dog profile pictures','Wifi invite QR code in Settings (Neyshan only)','Rules match the official rulebook: next Super-Villain flips at end of turn; ties go to most Super-Villains']},
+  {v:'2026-11-28-4', items:['Agent mode: the computer learns from your moves','Names now Lochlan, Neyshan and Daniel','Back from a game setup goes to the previous screen','Games library with a DC section','Apes Together Strong: pick players and mode on one page, see every card','Profile pictures: real dog breeds (German Shepherd, English Bulldog, Rottweiler and more) with cigars','Wifi invite QR code in Settings (Neyshan only)','Rules match the official rulebook: next Super-Villain flips at end of turn; ties go to most Super-Villains']},
   {v:'2026-11-28-3', items:['Renamed to Deck Builder, with a new playing-card icon','Pitch black background, brighter colours, green highlights','Back button and Settings in a top bar on every page','First open asks for your name; each phone keeps its own name','Dev mode: send change requests and see updates here']},
   {v:'2026-11-28-2', items:['Loading screen, Play or Create, 1 or 2 players','Player names and colour themes']},
   {v:'2026-11-28-1', items:['41 more cards, including Locations and Power Rings']},
@@ -424,7 +460,7 @@ function settingsSheet(){
     <div class="row spread"><b style="font-size:18px">Settings</b><button onclick="closeSheet()">Close</button></div>
     <button class="primary" onclick="goHome()">🏠 Home</button>
     <h2>Player</h2>
-    <div class="row">${dogAvatar(a?a.name:'?')}<b style="flex:1">${esc(a?a.name:'Not chosen yet')}</b>
+    <div class="row">${dogAvatar(a?a.id:'?')}<b style="flex:1">${esc(a?a.name:'Not chosen yet')}</b>
       ${a?`<button onclick="renameSheet('${a.id}')">Change name</button>`:`<button onclick="closeSheet();view='who';render()">Pick a name</button>`}</div>
     ${a && a.id==='neesh' ? `<h2>Invite a friend</h2><button onclick="inviteSheet()">📱 Show wifi QR code</button>` : ''}
     <h2>Colour theme</h2>
