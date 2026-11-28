@@ -377,8 +377,11 @@ function startGame() {
     draw(np, 5);
     return np;
   });
+  // Who goes first is random; every phone plays the same reveal (gameId) before turn 1.
   game.turn = crypto.randomInt(0, 2);
   game.turnNumber = 1;
+  game.gameId = crypto.randomBytes(4).toString('hex');
+  game.startedAt = Date.now();
   log(`New game! ${game.players[game.turn].name} goes first.`);
   log(`First Super-Villain: ${def(game.bosses[0].id).name}.`);
 }
@@ -1026,6 +1029,7 @@ function viewFor(token) {
   Object.assign(v, {
     turn: game.turn,
     turnNumber: game.turnNumber,
+    gameId: game.gameId || null,
     lineup: game.lineup,
     boss: game.bossHidden ? null : (game.bosses[0] || null),
     bossHidden: !!game.bossHidden,
@@ -1064,7 +1068,8 @@ function scheduleBot() {
   const b = game.players.find(p => p.bot);
   if (!b) return;
   if (!(game.phase === 'playing' && game.players[game.turn] === b)) return;
-  botTimer = setTimeout(() => { botTimer = null; try { botStep(b); } catch (e) { console.error('Bot:', e.message); try { actInner(b.token, { type: 'endTurn' }); } catch {} } broadcast(); scheduleBot(); }, 650);
+  const reveal = game.turnNumber === 1 && game.startedAt ? Math.max(0, game.startedAt + 4500 - Date.now()) : 0; // let the who-goes-first reveal finish
+  botTimer = setTimeout(() => { botTimer = null; try { botStep(b); } catch (e) { console.error('Bot:', e.message); try { actInner(b.token, { type: 'endTurn' }); } catch {} } broadcast(); scheduleBot(); }, Math.max(650, reveal));
 }
 function botStep(p) {
   if (!(game.phase === 'playing' && game.players[game.turn] === p)) return;
@@ -1366,7 +1371,7 @@ function connect(){
     const v = JSON.parse(e.data);
     if (v.defsVersion !== defsVersion) await loadDefs();
     if (S && S.seat >= 0 && v.seat < 0 && token) { token=''; try{localStorage.removeItem('hdb-token');}catch{} if (view==='game') view='home'; }
-    const prevS = S; S = v; render(); try { onUpdate(prevS, v); } catch {}
+    const prevS = S; S = v; render(); try { onUpdate(prevS, v); } catch {} try { firstReveal(v); } catch {}
     const o = S.offers && S.offers[0];
     if (o && S.turn === S.seat && o.id !== shownOffer) offerSheet();
   };
@@ -1530,6 +1535,7 @@ async function joinGame(solo, opts={}){
 }
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
+  {v:'2026-11-28-10', items:['Who goes first? A spinning picker chooses at random when a game starts, the same on both phones']},
   {v:'2026-11-28-9', items:['Phone version: the whole game runs on your phone, no laptop needed, works offline','Host a game / Join a friend\'s phone: connect two phones by scanning QR codes, over a hotspot or wifi','Pass the phone: two players on one phone, with a cover screen between turns']},
   {v:'2026-11-28-8', items:['New card art, gunmetal card frames and card back, tap a card to flip it','Create: card editor with templates, edit and copy','Rebuild any game card by picking its effects (85 effects that work in games)','Hero creator: colours, patterns, emblems, cape, mask and skin tone']},
   {v:'2026-11-28-7', items:['Create shows only on Neyshan\'s phone, with all uploaded photos','Connect button on the Games page shows the join QR code']},
@@ -1712,6 +1718,26 @@ function recordGame(v){
   if ((row.bosses||0) >= 3) earn('hunter'); if ((row.vp||0) >= 40) earn('big_score');
   try { localStorage.setItem('hdb-stats', JSON.stringify(st)); } catch {}
   beep(won?'win':'lose'); buzz(won?[60,40,60,40,120]:200);
+}
+// Who goes first: a spinning picker between the two players, shown once per game on each phone.
+function firstReveal(v){
+  if (v.phase !== 'playing' || v.turnNumber !== 1 || !v.gameId || v.seat < 0 || ls('hdb-revealed') === v.gameId) return;
+  try { localStorage.setItem('hdb-revealed', v.gameId); } catch {}
+  const names = v.players.map(p => p.bot ? (p.name || 'Computer') : p.name);
+  const win = v.turn, d = document.createElement('div'); d.id = 'firstpick';
+  d.style.cssText = 'position:fixed;inset:0;z-index:120;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center';
+  const face = p => p.bot ? '<div style="font-size:48px;line-height:72px">🤖</div>' : (typeof dogAvatar === 'function' && p.account ? dogAvatar(p.account) : '<div style="font-size:48px;line-height:72px">🙂</div>');
+  d.innerHTML = `<style>#firstpick .fp .avatar{width:72px;height:72px;display:block}#firstpick .fp svg{width:100%;height:100%;display:block}</style><h2 style="margin:0">Who goes first?</h2><div style="display:flex;gap:14px;width:min(92vw,420px)">${v.players.map((p, i) => `<div class="fp" style="flex:1;padding:14px 8px;border-radius:22px;border:3px solid #000;background:var(--panel2);box-shadow:4px 4px 0 #000;transition:transform .12s,background .12s;display:flex;flex-direction:column;align-items:center;gap:8px"><div style="width:72px;height:72px;border-radius:50%;overflow:hidden">${face(p)}</div><b style="font-size:18px">${esc(names[i])}</b></div>`).join('')}</div><p class="muted" id="fpmsg" style="margin:0;min-height:28px;font-size:20px">🎲</p>`;
+  document.body.appendChild(d);
+  const boxes = [...d.querySelectorAll('.fp')];
+  const show = i => boxes.forEach((b, k) => { b.style.background = k === i ? 'var(--accent)' : 'var(--panel2)'; b.style.color = k === i ? '#000' : ''; b.style.transform = k === i ? 'scale(1.08)' : 'scale(.96)'; });
+  // Spin: fast then slower, landing on the player the game picked.
+  const steps = 14 + ((14 + win) % 2 === 0 ? 0 : 1); let i = 0, delay = 70;
+  const tick = () => { show(i % 2); beep && beep('buy'); if (i >= steps) return land(); i++; delay *= 1.13; setTimeout(tick, delay); };
+  const land = () => { show(win); buzz && buzz(60); const m = d.querySelector('#fpmsg'); m.innerHTML = `<b style="color:var(--accent);font-size:24px">${esc(names[win])} goes first!</b>`; boxes[win].animate([{ transform: 'scale(1.08)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1.08)' }], { duration: 450 });
+    setTimeout(() => d.remove(), 1700); };
+  d.onclick = () => { if (i >= steps) d.remove(); };
+  tick();
 }
 function onUpdate(prev, v){
   if (!prev || v.seat < 0) return;

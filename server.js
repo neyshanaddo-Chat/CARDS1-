@@ -167,8 +167,11 @@ function startGame() {
     draw(np, 5);
     return np;
   });
+  // Who goes first is random; every phone plays the same reveal (gameId) before turn 1.
   game.turn = crypto.randomInt(0, 2);
   game.turnNumber = 1;
+  game.gameId = crypto.randomBytes(4).toString('hex');
+  game.startedAt = Date.now();
   log(`New game! ${game.players[game.turn].name} goes first.`);
   log(`First Super-Villain: ${def(game.bosses[0].id).name}.`);
 }
@@ -816,6 +819,7 @@ function viewFor(token) {
   Object.assign(v, {
     turn: game.turn,
     turnNumber: game.turnNumber,
+    gameId: game.gameId || null,
     lineup: game.lineup,
     boss: game.bossHidden ? null : (game.bosses[0] || null),
     bossHidden: !!game.bossHidden,
@@ -854,7 +858,8 @@ function scheduleBot() {
   const b = game.players.find(p => p.bot);
   if (!b) return;
   if (!(game.phase === 'playing' && game.players[game.turn] === b)) return;
-  botTimer = setTimeout(() => { botTimer = null; try { botStep(b); } catch (e) { console.error('Bot:', e.message); try { actInner(b.token, { type: 'endTurn' }); } catch {} } broadcast(); scheduleBot(); }, 650);
+  const reveal = game.turnNumber === 1 && game.startedAt ? Math.max(0, game.startedAt + 4500 - Date.now()) : 0; // let the who-goes-first reveal finish
+  botTimer = setTimeout(() => { botTimer = null; try { botStep(b); } catch (e) { console.error('Bot:', e.message); try { actInner(b.token, { type: 'endTurn' }); } catch {} } broadcast(); scheduleBot(); }, Math.max(650, reveal));
 }
 function botStep(p) {
   if (!(game.phase === 'playing' && game.players[game.turn] === p)) return;
