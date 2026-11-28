@@ -1491,10 +1491,18 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 
 function toast(msg, ok){ const t=$('#toast'); t.textContent=msg; t.style.background = ok ? 'var(--ok)' : ''; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',3000); }
 
+// Anything not ready yet says so, instead of doing nothing.
+function underDev(what){
+  openSheet(`<div class="panel" style="width:min(92vw,380px);text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center">
+    <div style="font-size:52px">🚧</div><b style="font-size:20px">Under development</b>
+    <p class="muted" style="margin:0">${what ? esc(what) + ' is' : 'This is'} still being built. Check back after the next update.</p>
+    <button class="primary" style="width:100%" onclick="closeSheet()">OK</button></div>`);
+}
 async function api(path, body){
   const r = await fetch(path, {method: body ? 'POST' : 'GET', headers: {'Content-Type':'application/json'}, body: body ? JSON.stringify(body) : undefined});
   const j = await r.json().catch(()=>({}));
   if (r.status === 401) { showLogin(j.error); throw new Error(j.error); }
+  if (r.status === 404) { underDev(); throw new Error('Under development'); }
   if (!r.ok) { toast(j.error || 'Something went wrong'); throw new Error(j.error); }
   return j;
 }
@@ -1730,8 +1738,8 @@ const LIBRARY = [{ section: 'Based on DC Deck Builder', games: [{ id: 'apes', na
 function renderLibrary(){
   $('#app').innerHTML = `${topbar("view='players';render()",'Games')}<div class="home" style="align-items:stretch">
     <p class="muted" style="margin:0;font-size:13px;text-align:center">Games for ${soloPick?'1 player':'2 players'}. <a href="#" onclick="view='players';render();return false" style="color:var(--accent)">Change</a></p>
-    ${LIBRARY.map(sec=>{const gs=sec.games.filter(g=>g.players.includes(soloPick?1:2));return gs.length?`<h2 style="margin:6px 0 0">${esc(sec.section)}</h2>${gs.map(g=>`<button class="big sub ${g.ready?'primary':''}" ${g.ready?'':'disabled'} onclick="view='mode';render()"><span class="gbtn">${g.icon?g.icon():''}<span>${esc(g.name)}<small>${esc(g.sub)}</small></span></span></button>`).join('')}`:''}).join('')}
-    <p class="muted" style="margin:6px 0 0;font-size:13px">More games can be added here later.</p>
+    ${LIBRARY.map(sec=>{const gs=sec.games.filter(g=>g.players.includes(soloPick?1:2));return gs.length?`<h2 style="margin:6px 0 0">${esc(sec.section)}</h2>${gs.map(g=>`<button class="big sub ${g.ready?'primary':''}" onclick="${g.ready?`view='mode';render()`:`underDev('${esc(g.name)}')`}"><span class="gbtn">${g.icon?g.icon():''}<span>${esc(g.name)}<small>${esc(g.sub)}</small></span></span></button>`).join('')}`:''}).join('')}
+    <button class="big sub" onclick="underDev('More games')">➕ More games<small>🚧 Under development</small></button>
     ${isOwner()?`<button class="big sub" onclick="inviteSheet()">📶 Wifi invite<small>Show a QR code so a friend on your wifi can join</small></button>`:''}</div>`;
 }
 const isOwner = () => { const a = myAccount(); return !!(a && a.id === 'neesh'); };
@@ -1808,6 +1816,7 @@ async function joinGame(solo, opts={}){
 }
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
+  {v:'2026-11-28-17', items:['Anything not ready yet shows an Under development message']},
   {v:'2026-11-28-16', items:['See what the other player or computer does: each card they play, buy or defeat pops up','Your hand stays face down until you tap it, then fans out like the logo','"Your turn!" pops up when it is your go','The computer plays a little slower so you can follow it']},
   {v:'2026-11-28-15', items:['Clearer button names: Card Studio, Host game, Join game, Pass & Play, Resume game, Leave game','Cards are a little taller, with a grey box behind what each card does','Card Studio works in the phone version, with an Upload a card image button and your photos','Make any Apes Together Strong card from the picker at the top of Card Studio','Villains left and cards left show as two small circles']},
   {v:'2026-11-28-14', items:['Game page: the card list now opens with a See cards button']},
