@@ -264,7 +264,7 @@ function connect(){
     const o = S.offers && S.offers[0];
     if (o && S.turn === S.seat && o.id !== shownOffer) offerSheet();
   };
-  es.onerror = () => { fetch('/api/cards').then(r => { if (r.status === 401) { es.close(); showLogin(); } }); };
+  es.onerror = () => { fetch('/api/cards').then(r => { if (r.status === 401) { es.close(); showLogin(); } }).catch(() => toast("Can't reach the laptop. Is the black Deck Builder window still open, and is this phone on the same wifi?")); };
 }
 
 // ---------- screens before the game: loading, home, who's playing, 1 or 2 players ----------
@@ -557,7 +557,9 @@ function loadQR(){ return window.qrcode ? Promise.resolve() : new Promise((ok,no
 async function inviteSheet(){
   let r; try { r = await api('/api/action',{type:'invite',device:deviceId,token}); } catch { return; }
   try { await loadQR(); } catch { return toast('Could not load the QR maker'); }
-  const link = (r.base || location.origin) + '/join?code=' + encodeURIComponent(r.code);
+  // Use the address this phone is on (it works on this wifi); on the laptop itself, use the laptop's wifi address.
+  const base = /^(localhost|127\.|\[::1\])/.test(location.hostname) ? (r.base || location.origin) : location.origin;
+  const link = base + '/join?code=' + encodeURIComponent(r.code);
   const q = qrcode(0, 'M'); q.addData(link); q.make();
   openSheet(`<div class="panel" style="width:min(92vw,420px);display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center">
     <b style="font-size:18px">Scan to join</b>
@@ -650,7 +652,6 @@ function settingsSheet(){
     ${inGame?`<button onclick="if(confirm('End this game and go back to the lobby?')){closeSheet();act('toLobby')}">Quit game, back to lobby</button>`:''}
     <button class="danger" onclick="if(confirm('Remove all players and reset everything?')){closeSheet();act('clearSeats');view='home';}">Clear seats</button></div>`);
 }
-const menuSheet = settingsSheet;
 function rulesSheet(){
   openSheet(`<div class="panel" style="width:min(92vw,520px);max-height:85vh;overflow:auto;font-size:15px">
   <b>How to play</b>

@@ -80,7 +80,7 @@
   };
   window.hostUse = async code => { code = fromText(code); if (!NET.pc || NET.pc.signalingState !== 'have-local-offer') return; stopCam(); panel('<b style="font-size:18px">Connecting…</b><p class="muted">This takes a few seconds.</p>');
     try { await NET.hostAccept(code); } catch (e) { panel(`<b>That code didn't work</b><p class="err">${esc(e.message)}</p><button class="primary" onclick="hostScan()">Try again</button><button onclick="phoneClose()">Cancel</button>`); return; }
-    setTimeout(() => { if (!NET.dc || NET.dc.readyState !== 'open') panel(`<b>Still connecting…</b><p class="muted">Check both phones are on the same hotspot or wifi, then try again.</p><button class="primary" onclick="hostSheet()">Start again</button><button onclick="phoneClose()">Cancel</button>`); }, 9000); };
+    setTimeout(() => { if (!NET.dc || NET.dc.readyState !== 'open') panel(`<b>Still connecting…</b><p class="muted">Check both phones are on the same hotspot or wifi, and both allowed the camera. If one phone is sharing the hotspot, try letting the other phone tap <b>Host a game</b> instead.</p><button class="primary" onclick="hostSheet()">Start again</button><button onclick="phoneClose()">Cancel</button>`); }, 9000); };
 
   // Join: scan the host's code, then show my reply code.
   window.joinSheet = () => {

@@ -1,6 +1,12 @@
 // Deck Builder: a private two-player deck building game for your home wifi.
 // No installs needed beyond Node.js. Run:  node server.js
+if (Number(process.versions.node.split('.')[0]) < 16) {
+  console.error('\n  This game needs a newer Node.js (version 16 or later). You have ' + process.version + '.');
+  console.error('  Get the LTS version from https://nodejs.org, install it, then start the game again.\n');
+  process.exit(1);
+}
 const http = require('http');
+const dgram = require('dgram');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -66,13 +72,13 @@ function freshGame(players = []) {
 }
 let game = readJson(SAVE_PATH, null) || freshGame();
 // Player accounts (picked on the Play screen; each can be renamed).
-const ACCOUNTS_PATH = path.join(path.dirname ? path.dirname(SAVE_PATH) : '.', 'accounts.json');
+const ACCOUNTS_PATH = path.join(path.dirname(SAVE_PATH), 'accounts.json');
 let accounts = readJson(ACCOUNTS_PATH, null) || [{ id: 'lochlan', name: 'Lochlan' }, { id: 'neesh', name: 'Neyshan' }, { id: 'dan', name: 'Daniel' }];
 // One-time update of the old default names (Neesh -> Neyshan, Dan -> Daniel).
 for (const [id, was, now] of [['neesh', 'Neesh', 'Neyshan'], ['dan', 'Dan', 'Daniel']]) { const x = accounts.find(a => a.id === id); if (x && !x.v2) { if (x.name === was) x.name = now; x.v2 = true; } }
-const DEV_PATH = path.join(path.dirname ? path.dirname(SAVE_PATH) : '.', 'dev-requests.json');
+const DEV_PATH = path.join(path.dirname(SAVE_PATH), 'dev-requests.json');
 // Agent mode: what the computer has learned from your games (saved in learned.json).
-const LEARN_PATH = path.join(path.dirname ? path.dirname(SAVE_PATH) : '.', 'learned.json');
+const LEARN_PATH = path.join(path.dirname(SAVE_PATH), 'learned.json');
 let learned = readJson(LEARN_PATH, null) || { cards: {}, games: 0, buys: 0 };
 function saveLearned() { try { fs.writeFileSync(LEARN_PATH, JSON.stringify(learned)); } catch (e) { console.error('Could not save learning:', e.message); } }
 function lc(id) { return learned.cards[id] || (learned.cards[id] = { seen: 0, bought: 0, won: 0, lost: 0 }); }
@@ -169,7 +175,6 @@ function startGame() {
 
 function newFx() { return { villains: [], gear: 0, abilityUsed: false, galeUsed: false, drawOnRemove: 0, offers: [] }; }
 const charOf = p => p.character;
-const charName = p => (p.character ? def(p.character).name : p.name);
 
 // Gale Engine: once per turn, +2 power as soon as 4+ different card types are in your discard pile.
 function checkGale(p) {
@@ -841,9 +846,7 @@ function broadcast() {
 }
 setInterval(() => { for (const c of clients) c.res.write(': ping\n\n'); }, 20000);
 
-// ---------- actions ----------
 // ---------- computer opponent (1 player mode) ----------
-const BOT_NAME = 'Rival';
 let botTimer = null;
 const botName = () => (game.botMode || 'agent') === 'agent' ? 'Agent' : `Rival (${({ easy: 'Easy', medium: 'Medium', hard: 'Hard' })[game.botLevel || 'medium']})`;
 function scheduleBot() {
@@ -880,6 +883,7 @@ function botStep(p) {
   if (p.power >= 3 && game.kickLeft > 0) return actInner(p.token, { type: 'buy', from: 'kick' });
   return actInner(p.token, { type: 'endTurn' });
 }
+// ---------- actions ----------
 function act(token, a) {
   const out = actInner(token, a);
   scheduleBot();
@@ -1126,6 +1130,7 @@ function readBody(req, limit = 8 * 1024 * 1024) {
     req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString() || '{}')); } catch { reject(new Error('Bad request')); } });
   });
 }
+const loginTries = new Map(); // wrong PIN guesses per phone, so nobody can try every PIN
 const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/maker': 'maker.html', '/maker.html': 'maker.html', '/phone': 'phone.html', '/phone.html': 'phone.html' };
 const MIME = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 
@@ -1135,8 +1140,16 @@ const server = http.createServer(async (req, res) => {
   try {
     if (req.method === 'GET' && PAGES[p]) return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', PAGES[p])), 'text/html; charset=utf-8');
     if (req.method === 'POST' && p === '/api/login') {
-      const b = await readBody(req);
-      if (String(b.pin).trim() !== PIN) return send(res, 401, { error: 'Wrong PIN. It is shown in the black window on the host computer.' });
+      const ip = req.socket.remoteAddress || '';
+      const tries = loginTries.get(ip) || { n: 0, until: 0 };
+      if (tries.until > Date.now()) return send(res, 429, { error: 'Too many wrong PINs. Wait a minute, then try again.' });
+      const b = await readBody(req, 4 * 1024);
+      if (String(b.pin).trim() !== PIN) {
+        tries.n++; if (tries.n >= 8) { tries.n = 0; tries.until = Date.now() + 60 * 1000; }
+        loginTries.set(ip, tries);
+        return send(res, 401, { error: 'Wrong PIN. It is shown in the black window on the host computer.' });
+      }
+      loginTries.delete(ip);
       res.setHeader('Set-Cookie', `pin=${PIN}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000`);
       return send(res, 200, { ok: true });
     }
@@ -1180,6 +1193,8 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req, 64 * 1024);
       try {
         const out = act(String(b.token || ''), b);
+        // An invite link should use the address this phone already reached the laptop on, since that one works.
+        if (b.type === 'invite' && !isLocalHost(req.headers.host)) out.base = 'http://' + req.headers.host;
         broadcast();
         return send(res, 200, { ok: true, ...out });
       } catch (e) {
@@ -1214,29 +1229,102 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+// ---------- finding the address phones should use ----------
+const isLocalHost = h => /^(localhost|127\.|\[::1\])/i.test(String(h || ''));
+// Adapters that phones on your wifi can never reach: VPNs (Tailscale, ZeroTier...), virtual machines, WSL, Docker, Bluetooth.
+const VIRTUAL = /tailscale|zerotier|hamachi|wireguard|vpn|vethernet|hyper-v|wsl|virtualbox|vmware|vbox|docker|loopback|bluetooth|npcap|tap-|tun/i;
+function ipKind(ip) {
+  const [a, b] = ip.split('.').map(Number);
+  if (a === 169 && b === 254) return 'none'; // no network yet (Windows makes this up when wifi has no address)
+  if (a === 100 && b >= 64 && b <= 127) return 'vpn'; // 100.64.x.x - 100.127.x.x is what Tailscale and phone carriers use
+  if (a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31)) return 'lan';
+  return 'other';
+}
 function lanAddresses() {
   const out = [];
-  for (const list of Object.values(os.networkInterfaces()))
-    for (const a of list || []) if (a.family === 'IPv4' && !a.internal) out.push(a.address);
-  // Home routers usually hand out 192.168.x.x or 10.x.x.x; show those first.
-  return out.sort((a, b) => (/^(192\.168|10\.)/.test(b) ? 1 : 0) - (/^(192\.168|10\.)/.test(a) ? 1 : 0));
+  for (const [name, list] of Object.entries(os.networkInterfaces()))
+    for (const a of list || []) {
+      if (a.family !== 'IPv4' && a.family !== 4) continue;
+      if (a.internal) continue;
+      const kind = VIRTUAL.test(name) ? 'vpn' : ipKind(a.address);
+      if (kind === 'lan' || kind === 'other') out.push({ ip: a.address, name, wifi: /wi-?fi|wlan|wireless/i.test(name), lan: kind === 'lan' });
+    }
+  // Wi-Fi first, then private home addresses.
+  return out.sort((x, y) => (y.wifi - x.wifi) || (y.lan - x.lan));
+}
+// Ask the computer which address it would use to reach the outside world. Sends nothing, works with no internet
+// as long as the wifi or hotspot has a router. Gives the address that is on the same network as the phones.
+function routeAddress() {
+  return new Promise(ok => {
+    const s = dgram.createSocket('udp4');
+    const done = ip => { try { s.close(); } catch {} ok(ip); };
+    s.on('error', () => done(null));
+    try { s.connect(53, '1.1.1.1', () => { try { done(s.address().address); } catch { done(null); } }); } catch { done(null); }
+    setTimeout(() => done(null), 500);
+  });
+}
+async function bestAddresses() {
+  const list = lanAddresses();
+  const r = await routeAddress();
+  const i = list.findIndex(x => x.ip === r);
+  if (i > 0) list.unshift(list.splice(i, 1)[0]);
+  return list.map(x => x.ip);
+}
+// Draw a QR code in the black window. Light squares are printed, so it scans on a black background.
+function terminalQR(text) {
+  try {
+    const qrcode = require(path.join(ROOT, 'public', 'qrcode.js'));
+    const q = qrcode(0, 'L'); q.addData(text); q.make();
+    const n = q.getModuleCount(), m = 3;
+    const light = (r, c) => r < 0 || c < 0 || r >= n || c >= n || !q.isDark(r, c);
+    const rows = [];
+    for (let r = -m; r < n + m; r += 2) {
+      let line = '      ';
+      for (let c = -m; c < n + m; c++) {
+        const top = light(r, c), bottom = r + 1 < n + m && light(r + 1, c);
+        line += top && bottom ? '█' : top ? '▀' : bottom ? '▄' : ' ';
+      }
+      rows.push(line);
+    }
+    return rows.join('\n');
+  } catch { return ''; }
 }
 
-server.listen(PORT, '0.0.0.0', () => {
-  const ips = lanAddresses();
+server.on('error', e => {
+  if (e.code === 'EADDRINUSE') {
+    console.error(`\n  The game is already running in another window (port ${PORT} is in use).`);
+    console.error('  Look for the other black "Deck Builder" window on the taskbar and use that one,');
+    console.error('  or close it and start this one again.\n');
+  } else console.error('\n  Could not start the game:', e.message, '\n');
+  process.exit(1);
+});
+
+server.listen(PORT, '0.0.0.0', async () => {
+  const ips = await bestAddresses();
   INVITE_BASE = ips.length ? `http://${ips[0]}:${PORT}` : null;
   console.log('');
   console.log('  ==============================================');
-  console.log('   HOME DECK BUILDER is running');
+  console.log('   DECK BUILDER is running');
   console.log('  ==============================================');
   console.log('');
-  console.log('   On both phones (same wifi), open Chrome and go to:');
-  for (const ip of ips) console.log(`      http://${ip}:${PORT}`);
-  if (!ips.length) console.log('      (no wifi address found - is this computer on wifi?)');
+  if (INVITE_BASE) {
+    console.log('   On both phones (same wifi or hotspot as this laptop), open Chrome and go to:');
+    console.log('');
+    console.log(`        ${INVITE_BASE}`);
+    console.log('');
+    console.log('   Or scan this with the phone camera:');
+    console.log('');
+    console.log(terminalQR(INVITE_BASE));
+    console.log('');
+    if (ips.length > 1) console.log(`   Only if that address does not load, try: ${ips.slice(1).map(ip => `http://${ip}:${PORT}`).join('  or  ')}`);
+  } else {
+    console.log('   This laptop is not on a wifi or hotspot yet.');
+    console.log('   Connect it to the same wifi (or phone hotspot) as the phones, then close this window and start again.');
+  }
+  console.log(`   On this laptop itself:  http://localhost:${PORT}`);
   console.log('');
   console.log(`   PIN:  ${PIN}`);
   console.log('');
-  console.log('   Keep this window open while you play.');
-  console.log('   Close it to stop the game server.');
+  console.log('   Keep this window open while you play. Close it to stop the game.');
   console.log('');
 });
