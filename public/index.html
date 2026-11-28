@@ -82,7 +82,7 @@ h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)
 .dot.on{background:var(--ok)}
 
 /* cards */
-.card{position:relative;flex:0 0 auto;width:30vw;max-width:150px;aspect-ratio:5/7;border-radius:10px;overflow:hidden;
+.card{position:relative;flex:0 0 auto;width:30vw;max-width:150px;aspect-ratio:2/3;border-radius:10px;overflow:hidden;
   background:var(--c,#444);border:2px solid rgba(255,255,255,.15);scroll-snap-align:start;display:flex;flex-direction:column;color:#fff;cursor:pointer}
 .card.sm{width:22vw;max-width:110px;font-size:11px}
 .card.sm .fx,.card.sm .type{display:none}
@@ -103,7 +103,11 @@ h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)
 .card.cant{filter:grayscale(.6) brightness(.7)}
 .card.afford{box-shadow:0 0 0 2px var(--accent)}
 .card.boss{border-color:var(--accent)}
-.back{flex:0 0 auto;width:22vw;max-width:110px;aspect-ratio:5/7;border-radius:10px;background:url('cards/art/card-back.svg') center/cover;position:relative;box-shadow:3px 3px 0 #0006, 6px 6px 0 #0003}
+.back{flex:0 0 auto;width:22vw;max-width:110px;aspect-ratio:2/3;border-radius:10px;background:url('cards/art/card-back.svg') center/cover;position:relative;box-shadow:3px 3px 0 #0006, 6px 6px 0 #0003}
+.counters{flex:0 0 auto;display:flex;flex-direction:column;gap:8px;justify-content:center;padding:0 4px}
+.ctr{width:62px;height:62px;border-radius:50%;border:3px solid #000;background:var(--panel2);box-shadow:3px 3px 0 #000;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;text-align:center}
+.ctr b{font-family:'CardCond',system-ui,sans-serif;font-weight:800;font-size:22px;color:var(--accent)}.ctr.vil b{color:#ff5a6e}
+.ctr small{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-top:1px}
 .back span{position:absolute;left:6px;bottom:6px;right:6px;background:#000b;border-radius:6px;font-size:11px;text-align:center;padding:2px;color:#fff}
 .charbar{display:flex;gap:10px;align-items:center;background:var(--panel);border-radius:14px;padding:8px;margin-top:10px}
 .charbar .card{width:64px;font-size:8px}
@@ -121,7 +125,7 @@ h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)
   .center{max-width:640px}
   .picker .card{width:150px}
 }
-.pile{flex:0 0 auto;width:19vw;max-width:96px;aspect-ratio:5/7;border-radius:10px;border:2px dashed #4a4463;display:grid;place-items:center;text-align:center;font-size:11px;line-height:1.25;color:var(--muted);padding:4px}
+.pile{flex:0 0 auto;width:19vw;max-width:96px;aspect-ratio:2/3;border-radius:10px;border:2px dashed #4a4463;display:grid;place-items:center;text-align:center;font-size:11px;line-height:1.25;color:var(--muted);padding:4px}
 
 /* you */
 .power{font-size:40px;font-weight:900;color:var(--accent);line-height:1}
@@ -180,6 +184,10 @@ h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)
 .card .type::before,.card .type::after{content:'';height:1px;flex:1;background:linear-gradient(90deg,transparent,var(--k))}
 .card .type::after{background:linear-gradient(90deg,var(--k),transparent)}
 .card .fx{padding:0;min-height:0;font-weight:600;font-size:.7em;line-height:1.18;color:#dfe4ec;text-align:center}
+/* grey box behind what the card does, fading out at the edges into the card */
+.card .fx{position:relative;isolation:isolate;color:#f1f3f7;padding:.3em .35em}
+.card .fx::before{content:'';position:absolute;inset:-.45em -.55em;z-index:-1;background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(104,108,120,.92) 0%,rgba(92,96,108,.78) 55%,rgba(80,84,96,0) 100%)}
+.card .fx:empty::before{display:none}
 .card .vp{position:absolute;z-index:4;right:.4em;bottom:.4em;background:var(--steel);color:#0b0c10;border-radius:4px;padding:.08em .38em;font-weight:800;font-size:.66em;letter-spacing:.04em;box-shadow:0 1px 3px #000a}
 .card:not(.sm) .plate{padding-bottom:1.45em}
 .card .vp.neg{background:linear-gradient(135deg,#ff8a8a,#8a1020 60%,#ff6a6a);color:#fff}
@@ -383,8 +391,8 @@ function renderHome(){
   const inGame = S.seat >= 0 && S.phase !== 'lobby';
   $('#app').innerHTML = `${topbar('')}<div class="home">${BRAND()}
     <p class="muted" style="margin:0 0 10px">${myAccount()?'Hi '+esc(myAccount().name)+'!':'A deck building game'}</p>
-    <button class="primary big" onclick="goPlay()">${inGame?'Continue game':'Play'}</button>
-    ${isOwner()?`<button class="big" onclick="goCreate()">Create</button>`:''}
+    <button class="primary big" onclick="goPlay()">${inGame?'▶ Resume game':'Play'}</button>
+    ${isOwner()?`<button class="big sub" onclick="goCreate()">🎨 Card Studio<small>Create and edit your own cards</small></button>`:''}
     <button class="big sub" onclick="view='calc';render()">🧮 Card calculator<small>For playing with the real cards: power each turn and final scores</small></button></div>`;
 }
 function goPlay(){ if (S.seat >= 0) { view='game'; return render(); } view = myAccount() ? 'players' : 'who'; render(); }
@@ -487,7 +495,7 @@ function renderLibrary(){
     <p class="muted" style="margin:0;font-size:13px;text-align:center">Games for ${soloPick?'1 player':'2 players'}. <a href="#" onclick="view='players';render();return false" style="color:var(--accent)">Change</a></p>
     ${LIBRARY.map(sec=>{const gs=sec.games.filter(g=>g.players.includes(soloPick?1:2));return gs.length?`<h2 style="margin:6px 0 0">${esc(sec.section)}</h2>${gs.map(g=>`<button class="big sub ${g.ready?'primary':''}" ${g.ready?'':'disabled'} onclick="view='mode';render()"><span class="gbtn">${g.icon?g.icon():''}<span>${esc(g.name)}<small>${esc(g.sub)}</small></span></span></button>`).join('')}`:''}).join('')}
     <p class="muted" style="margin:6px 0 0;font-size:13px">More games can be added here later.</p>
-    ${isOwner()?`<button class="big sub" onclick="inviteSheet()">📱 Connect<small>Show a QR code so a friend on your wifi can join</small></button>`:''}</div>`;
+    ${isOwner()?`<button class="big sub" onclick="inviteSheet()">📶 Wifi invite<small>Show a QR code so a friend on your wifi can join</small></button>`:''}</div>`;
 }
 const isOwner = () => { const a = myAccount(); return !!(a && a.id === 'neesh'); };
 function goCreate(){ location.href='/maker'; }
@@ -563,6 +571,7 @@ async function joinGame(solo, opts={}){
 }
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
+  {v:'2026-11-28-15', items:['Clearer button names: Card Studio, Host game, Join game, Pass & Play, Resume game, Leave game','Cards are a little taller, with a grey box behind what each card does','Card Studio works in the phone version, with an Upload a card image button and your photos','Make any Apes Together Strong card from the picker at the top of Card Studio','Villains left and cards left show as two small circles']},
   {v:'2026-11-28-14', items:['Game page: the card list now opens with a See cards button']},
   {v:'2026-11-28-13', items:['Card calculator for the real cards: count your power each turn and add up final scores']},
   {v:'2026-11-28-12', items:['Apes Together Strong has its own app icon: open it at /apes and Add to Home screen']},
@@ -813,7 +822,7 @@ function settingsSheet(){
     <h2>More</h2>
     <button onclick="closeSheet();rulesSheet()">How to play</button>
     ${isOwner()?`<button onclick="goCreate()">Card maker (Create)</button>`:''}
-    ${inGame?`<button onclick="if(confirm('End this game and go back to the lobby?')){closeSheet();act('toLobby')}">Quit game, back to lobby</button>`:''}
+    ${inGame?`<button onclick="if(confirm('End this game and go back to the lobby?')){closeSheet();act('toLobby')}">🚪 Leave game</button>`:''}
     <button class="danger" onclick="if(confirm('Remove all players and reset everything?')){closeSheet();act('clearSeats');view='home';}">Clear seats</button></div>`);
 }
 function rulesSheet(){
@@ -948,9 +957,8 @@ function renderGame(){
     <h2>Super-Villain & piles</h2>
     <div class="scroll">
       ${S.bossHidden?`<div class="card sm back"><span>Face down until the end of the turn</span></div>`:''}${S.boss?cardHTML(S.boss.id,{size:'sm',cls:can(d(S.boss.id).cost)?'afford':'',attrs:tap('boss',S.boss.uid,S.boss.id)}):''}
-      <div class="back"><span>${S.bossesLeft} Super-Villain${S.bossesLeft===1?'':'s'} left</span></div>
+      <div class="counters"><div class="ctr vil" title="Super-Villains left"><b>${S.bossesLeft}</b><small>Villains<br>left</small></div><div class="ctr" title="Cards left in the main deck"><b>${S.mainLeft}</b><small>Cards<br>left</small></div></div>
       ${S.kickLeft>0?cardHTML('haymaker',{size:'sm',cls:can(kick.cost)?'afford':'',attrs:tap('kick','','haymaker')}):''}
-      <div class="back"><span>Main deck ${S.mainLeft}</span></div>
       <div class="pile">${S.kickLeft} Kicks<br>${S.woundsLeft} Weakness</div>
     </div>
 

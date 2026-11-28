@@ -7,8 +7,8 @@ A private two-player deck building card game you play on your phones.
 | Way | What you need | Internet? |
 |---|---|---|
 | **1. Laptop hosts** | The laptop runs the game. Both phones on the same wifi or the same phone hotspot as the laptop. | No |
-| **2. Phone to phone** | Both phones have the phone version. One taps **Host a game** and shows a QR code, the other taps **Join a friend's phone** and scans it. Both on the same hotspot or wifi. | No |
-| **3. Pass the phone** | One phone. You take turns, and a cover screen hides your cards when you hand it over. | No |
+| **2. Phone to phone** | Both phones have the phone version. One taps **Host game** and shows a QR code, the other taps **Join game** and scans it. Both on the same hotspot or wifi. | No |
+| **3. Pass & Play** | One phone. You take turns, and a cover screen hides your cards when you hand it over. | No |
 
 Ways 2 and 3 need no laptop at all. See **Phone version** below.
 
@@ -58,16 +58,16 @@ The phone version is one file, `public/phone.html`, that holds the whole game. I
 
 **Phone to phone:**
 1. Both phones join the same hotspot or wifi. (The phone sharing the hotspot counts as on it.)
-2. Phone A: Play > **2 Players** > **Host a game**. Allow the camera. A QR code appears.
-3. Phone B: Play > **2 Players** > **Join a friend's phone**. Scan Phone A's code. Phone B now shows its own reply code.
+2. Phone A: Play > **2 Players** > **Host game**. Allow the camera. A QR code appears.
+3. Phone B: Play > **2 Players** > **Join game**. Scan Phone A's code. Phone B now shows its own reply code.
 4. Phone A: tap **Scan your friend's reply code** and scan Phone B's screen. You're connected.
 5. Phone A picks **Apes Together Strong** and a mode, Phone B joins it, then tap **Start game**.
 
 Phone A runs the game and keeps the save. If the connection drops, Phone B taps **Disconnect** and you can connect again.
 
-If the phones won't connect: check both allowed the camera (this lets them find each other), both are on the same hotspot or wifi, and try swapping which phone taps **Host a game**, especially if one of them is sharing the hotspot.
+If the phones won't connect: check both allowed the camera (this lets them find each other), both are on the same hotspot or wifi, and try swapping which phone taps **Host game**, especially if one of them is sharing the hotspot.
 
-**Pass the phone:** Play > **2 Players** > **Pass the phone**, pick who you're playing with. When your turn ends, hand the phone over and the other player taps **show my cards**.
+**Pass & Play:** Play > **2 Players** > **Pass & Play**, pick who you're playing with. When your turn ends, hand the phone over and the other player taps **show my cards**.
 
 The phone version has no Create (card maker) yet. That stays on the laptop.
 
