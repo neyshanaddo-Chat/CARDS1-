@@ -1,0 +1,810 @@
+[
+ {
+  "id": "cond:{\"need\":\"Hero\",\"power\":\"{n}\"}",
+  "group": "Power boosts",
+  "k": "cond",
+  "v": {
+   "need": "Hero",
+   "power": "{n}"
+  },
+  "label": "Bonus if you played another Hero",
+  "text": "If you play or have played another Hero this turn, +{n} more power.",
+  "nums": [
+   1,
+   5
+  ]
+ },
+ {
+  "id": "cond:{\"need\":\"Villain\",\"power\":\"{n}\"}",
+  "group": "Power boosts",
+  "k": "cond",
+  "v": {
+   "need": "Villain",
+   "power": "{n}"
+  },
+  "label": "Bonus if you played another Villain",
+  "text": "If you play or have played another Villain this turn, +{n} more power.",
+  "nums": [
+   1,
+   5
+  ]
+ },
+ {
+  "id": "cond:{\"need\":\"Power\",\"power\":\"{n}\"}",
+  "group": "Power boosts",
+  "k": "cond",
+  "v": {
+   "need": "Power",
+   "power": "{n}"
+  },
+  "label": "Bonus if you played another Super Power",
+  "text": "If you play or have played another Super Power this turn, +{n} more power.",
+  "nums": [
+   1,
+   5
+  ]
+ },
+ {
+  "id": "cond:{\"need\":\"Gear\",\"power\":\"{n}\"}",
+  "group": "Power boosts",
+  "k": "cond",
+  "v": {
+   "need": "Gear",
+   "power": "{n}"
+  },
+  "label": "Bonus if you played another Equipment",
+  "text": "If you play or have played another Equipment this turn, +{n} more power.",
+  "nums": [
+   1,
+   5
+  ]
+ },
+ {
+  "id": "cond:{\"need\":\"Starter\",\"power\":\"{n}\"}",
+  "group": "Power boosts",
+  "k": "cond",
+  "v": {
+   "need": "Starter",
+   "power": "{n}"
+  },
+  "label": "Bonus if you played another Starter card",
+  "text": "If you play or have played another Starter card this turn, +{n} more power.",
+  "nums": [
+   1,
+   5
+  ]
+ },
+ {
+  "id": "selfStack:\"{n}\"",
+  "group": "Power boosts",
+  "k": "selfStack",
+  "v": "{n}",
+  "label": "Stronger for each copy",
+  "text": "+{n} more power for each other copy of this card in your discard pile.",
+  "nums": [
+   1,
+   4
+  ]
+ },
+ {
+  "id": "typesPower:\"{n}\"",
+  "group": "Power boosts",
+  "k": "typesPower",
+  "v": "{n}",
+  "label": "Power per card type played",
+  "text": "+{n} power for each different card type you have played this turn.",
+  "nums": [
+   1,
+   3
+  ]
+ },
+ {
+  "id": "heroDiscardPower:\"{n}\"",
+  "group": "Power boosts",
+  "k": "heroDiscardPower",
+  "v": "{n}",
+  "label": "Power per Hero in discard",
+  "text": "+{n} more power for each Hero in your discard pile.",
+  "nums": [
+   1,
+   2
+  ]
+ },
+ {
+  "id": "heroAllPower:\"{n}\"",
+  "group": "Power boosts",
+  "k": "heroAllPower",
+  "v": "{n}",
+  "label": "Power per Hero (discard and played)",
+  "text": "+{n} more power for each Hero in your discard pile and that you played this turn.",
+  "nums": [
+   1,
+   2
+  ]
+ },
+ {
+  "id": "powerDiscardPower:\"{n}\"",
+  "group": "Power boosts",
+  "k": "powerDiscardPower",
+  "v": "{n}",
+  "label": "Power per Super Power in discard",
+  "text": "+{n} more power for each Super Power in your discard pile.",
+  "nums": [
+   1,
+   2
+  ]
+ },
+ {
+  "id": "perDefense:\"{n}\"",
+  "group": "Power boosts",
+  "k": "perDefense",
+  "v": "{n}",
+  "label": "Power per Defense card played",
+  "text": "+{n} more power for each Defense card you play or have played this turn.",
+  "nums": [
+   1,
+   3
+  ]
+ },
+ {
+  "id": "echoPower:true",
+  "group": "Power boosts",
+  "k": "echoPower",
+  "v": true,
+  "label": "Copy the power of a card you played",
+  "text": "+power equal to the power of a card you already played this turn."
+ },
+ {
+  "id": "destroyForPower:[3,1]",
+  "group": "Power boosts",
+  "k": "destroyForPower",
+  "v": [
+   3,
+   1
+  ],
+  "label": "Destroy a card for +3 (else +1)",
+  "text": "You may destroy a card in your hand. If you do, +3 power. Otherwise, +1 power."
+ },
+ {
+  "id": "ringPower:\"{n}\"",
+  "group": "Power boosts",
+  "k": "ringPower",
+  "v": "{n}",
+  "label": "Power per Power Ring (3 rings wins)",
+  "text": "+{n} power for each different Power Ring in your discard pile or played this turn. If you have played three different Power Rings this turn, you win the game.",
+  "nums": [
+   1,
+   3
+  ]
+ },
+ {
+  "id": "whirlwind:true",
+  "group": "Draw and search",
+  "k": "whirlwind",
+  "v": true,
+  "label": "Fresh hand if played first",
+  "text": "If this is the first card you play this turn, you may discard your hand and draw four cards."
+ },
+ {
+  "id": "toHand:{\"type\":\"Power\",\"max\":1}",
+  "group": "Draw and search",
+  "k": "toHand",
+  "v": {
+   "type": "Power",
+   "max": 1
+  },
+  "label": "Get a Super Power back from discard",
+  "text": "Put a Super Power from your discard pile into your hand."
+ },
+ {
+  "id": "toHand:{\"type\":\"Gear\",\"max\":1}",
+  "group": "Draw and search",
+  "k": "toHand",
+  "v": {
+   "type": "Gear",
+   "max": 1
+  },
+  "label": "Get a Equipment back from discard",
+  "text": "Put a Equipment from your discard pile into your hand."
+ },
+ {
+  "id": "toHand:{\"type\":\"Hero\",\"max\":1}",
+  "group": "Draw and search",
+  "k": "toHand",
+  "v": {
+   "type": "Hero",
+   "max": 1
+  },
+  "label": "Get a Hero back from discard",
+  "text": "Put a Hero from your discard pile into your hand."
+ },
+ {
+  "id": "toHand:{\"type\":\"Villain\",\"max\":1}",
+  "group": "Draw and search",
+  "k": "toHand",
+  "v": {
+   "type": "Villain",
+   "max": 1
+  },
+  "label": "Get a Villain back from discard",
+  "text": "Put a Villain from your discard pile into your hand."
+ },
+ {
+  "id": "toHand:{\"id\":\"jab\",\"max\":2}",
+  "group": "Draw and search",
+  "k": "toHand",
+  "v": {
+   "id": "jab",
+   "max": 2
+  },
+  "label": "Get two Punches back",
+  "text": "Put up to two Punch cards from your discard pile into your hand."
+ },
+ {
+  "id": "heroToTop:true",
+  "group": "Draw and search",
+  "k": "heroToTop",
+  "v": true,
+  "label": "Put a Hero from discard on top of deck",
+  "text": "You may put a Hero from your discard pile on top of your deck."
+ },
+ {
+  "id": "discardToTop:\"Villain\"",
+  "group": "Draw and search",
+  "k": "discardToTop",
+  "v": "Villain",
+  "label": "Put a Villain from discard on top of deck",
+  "text": "You may put a Villain from your discard pile on top of your deck."
+ },
+ {
+  "id": "discardToTop:\"Power\"",
+  "group": "Draw and search",
+  "k": "discardToTop",
+  "v": "Power",
+  "label": "Put a Super Power from discard on top of deck",
+  "text": "You may put a Super Power from your discard pile on top of your deck."
+ },
+ {
+  "id": "discardToTop:\"Gear\"",
+  "group": "Draw and search",
+  "k": "discardToTop",
+  "v": "Gear",
+  "label": "Put a Equipment from discard on top of deck",
+  "text": "You may put an Equipment from your discard pile on top of your deck."
+ },
+ {
+  "id": "discardToTop:true",
+  "group": "Draw and search",
+  "k": "discardToTop",
+  "v": true,
+  "label": "Put a card from discard on top of deck",
+  "text": "You may put a card from your discard pile on top of your deck."
+ },
+ {
+  "id": "heroTopOrDraw:true",
+  "group": "Draw and search",
+  "k": "heroTopOrDraw",
+  "v": true,
+  "label": "Hero to top of deck, or draw",
+  "text": "You may put a Hero from your discard pile on top of your deck. If you do not, draw a card."
+ },
+ {
+  "id": "villainTopOrDraw:true",
+  "group": "Draw and search",
+  "k": "villainTopOrDraw",
+  "v": true,
+  "label": "Villain to top of deck, or draw",
+  "text": "You may put a Villain from your discard pile on top of your deck. If you do not, draw a card."
+ },
+ {
+  "id": "peek2:true",
+  "group": "Draw and search",
+  "k": "peek2",
+  "v": true,
+  "label": "Look at two main deck cards, keep one",
+  "text": "Look at the top two cards of the main deck. Put one in your hand and the other on the bottom."
+ },
+ {
+  "id": "fromDiscard:\"{n}\"",
+  "group": "Draw and search",
+  "k": "fromDiscard",
+  "v": "{n}",
+  "label": "Take cards from discard (else +3)",
+  "text": "You may put up to {n} cards from your discard pile into your hand. If you do not, +3 power.",
+  "nums": [
+   1,
+   3
+  ]
+ },
+ {
+  "id": "typeSweep:true",
+  "group": "Draw and search",
+  "k": "typeSweep",
+  "v": true,
+  "label": "Take all cheap cards of one type (else +3)",
+  "text": "You may put all cards of one type costing 3 or less from your discard pile into your hand. If you do not, +3 power."
+ },
+ {
+  "id": "gearFromDiscard:true",
+  "group": "Draw and search",
+  "k": "gearFromDiscard",
+  "v": true,
+  "label": "Take all Equipment from discard",
+  "text": "Put all Equipment from your discard pile into your hand."
+ },
+ {
+  "id": "drawToCost:\"{n}\"",
+  "group": "Draw and search",
+  "k": "drawToCost",
+  "v": "{n}",
+  "label": "Draw until total cost reached",
+  "text": "Draw cards from your deck until you have drawn cards with a total cost of {n} or more.",
+  "nums": [
+   4,
+   10
+  ]
+ },
+ {
+  "id": "peekOwnTop:true",
+  "group": "Draw and search",
+  "k": "peekOwnTop",
+  "v": true,
+  "label": "Look at your top card: destroy or discard",
+  "text": "Look at the top card of your deck. Destroy it or discard it."
+ },
+ {
+  "id": "peekKeep:true",
+  "group": "Draw and search",
+  "k": "peekKeep",
+  "v": true,
+  "label": "Look at your top card: keep or discard",
+  "text": "Reveal the top card of your deck. Put it back or discard it."
+ },
+ {
+  "id": "keepOne:true",
+  "group": "Draw and search",
+  "k": "keepOne",
+  "v": true,
+  "label": "Look at two, keep one, destroy one for power",
+  "text": "Look at the top two cards of your deck. Put one back and destroy the other. +power equal to the destroyed card's cost."
+ },
+ {
+  "id": "deckToDiscard:true",
+  "group": "Draw and search",
+  "k": "deckToDiscard",
+  "v": true,
+  "label": "Put your deck into your discard",
+  "text": "You may put your deck into your discard pile."
+ },
+ {
+  "id": "replay:true",
+  "group": "Draw and search",
+  "k": "replay",
+  "v": true,
+  "label": "Play a card again (else +3)",
+  "text": "You may play another Hero or Villain you played this turn again. If you do not, +3 power."
+ },
+ {
+  "id": "copyGear:true",
+  "group": "Draw and search",
+  "k": "copyGear",
+  "v": true,
+  "label": "Copy an Equipment",
+  "text": "Choose an Equipment in your discard pile or that you played this turn. This card does what that card does this turn."
+ },
+ {
+  "id": "attackKind:\"discardCostly\"",
+  "group": "Attacks",
+  "k": "attackKind",
+  "v": "discardCostly",
+  "label": "Foe discards a card costing 3+",
+  "text": "ATTACK: your foe discards a card costing 3 or more from their hand. If they do, they may put a Punch from their discard pile into their hand."
+ },
+ {
+  "id": "attackKind:\"oddTop\"",
+  "group": "Attacks",
+  "k": "attackKind",
+  "v": "oddTop",
+  "label": "Foe reveals top card: odd cost gains Weakness",
+  "text": "ATTACK: your foe reveals the top card of their deck. If its cost is odd, they gain a Weakness."
+ },
+ {
+  "id": "attackKind:\"randomDiscard\"",
+  "group": "Attacks",
+  "k": "attackKind",
+  "v": "randomDiscard",
+  "label": "Foe discards a random card",
+  "text": "ATTACK: your opponent discards a random card."
+ },
+ {
+  "id": "attackKind:\"discardCheapest\"",
+  "group": "Attacks",
+  "k": "attackKind",
+  "v": "discardCheapest",
+  "label": "Foe discards a card",
+  "text": "ATTACK: your opponent discards a card."
+ },
+ {
+  "id": "attackKind:\"topCost1\"",
+  "group": "Attacks",
+  "k": "attackKind",
+  "v": "topCost1",
+  "label": "Foe discards top card if it costs 1+",
+  "text": "ATTACK: your opponent reveals the top card of their deck. If it costs 1 or more, they discard it."
+ },
+ {
+  "id": "defenseBonus:\"draw\"",
+  "group": "Defense extras (also tick Defense)",
+  "k": "defenseBonus",
+  "v": "draw",
+  "label": "When you defend, draw a card",
+  "text": "DEFENSE: discard this to avoid an attack, then draw a card.",
+  "needs": "defense"
+ },
+ {
+  "id": "defenseBonus:\"draw2\"",
+  "group": "Defense extras (also tick Defense)",
+  "k": "defenseBonus",
+  "v": "draw2",
+  "label": "When you defend, draw two",
+  "text": "DEFENSE: discard this to avoid an attack, then draw two cards.",
+  "needs": "defense"
+ },
+ {
+  "id": "defenseBonus:\"heroOrDraw\"",
+  "group": "Defense extras (also tick Defense)",
+  "k": "defenseBonus",
+  "v": "heroOrDraw",
+  "label": "When you defend, get a Hero or draw",
+  "text": "DEFENSE: discard this to avoid an attack, then put a Hero from your discard pile into your hand or draw a card.",
+  "needs": "defense"
+ },
+ {
+  "id": "defenseBonus:\"villainOrDraw\"",
+  "group": "Defense extras (also tick Defense)",
+  "k": "defenseBonus",
+  "v": "villainOrDraw",
+  "label": "When you defend, get a Villain or draw",
+  "text": "DEFENSE: discard this to avoid an attack, then put a Villain costing 7 or less from your discard pile into your hand or draw a card.",
+  "needs": "defense"
+ },
+ {
+  "id": "defenseBonus:\"dumpWeak\"",
+  "group": "Defense extras (also tick Defense)",
+  "k": "defenseBonus",
+  "v": "dumpWeak",
+  "label": "When you defend, dump weak cards and redraw",
+  "text": "DEFENSE: discard this to avoid an attack. Any Vulnerability and Weakness cards in your hand are discarded with it, and you draw a card for each.",
+  "needs": "defense"
+ },
+ {
+  "id": "destroyHand:\"may\"",
+  "group": "Destroy and clean up",
+  "k": "destroyHand",
+  "v": "may",
+  "label": "You may destroy a card in hand",
+  "text": "You may destroy a card in your hand."
+ },
+ {
+  "id": "destroyHand:true",
+  "group": "Destroy and clean up",
+  "k": "destroyHand",
+  "v": true,
+  "label": "Must destroy a card in hand",
+  "text": "Then destroy a card in your hand."
+ },
+ {
+  "id": "cond:{\"need\":\"Villain\",\"remove\":1}",
+  "group": "Destroy and clean up",
+  "k": "cond",
+  "v": {
+   "need": "Villain",
+   "remove": 1
+  },
+  "label": "Destroy a card if you played another Villain",
+  "text": "If you play or have played another Villain this turn, you may destroy a card in your hand or discard pile."
+ },
+ {
+  "id": "onGainRemove:\"{n}\"",
+  "group": "Destroy and clean up",
+  "k": "onGainRemove",
+  "v": "{n}",
+  "label": "When bought, destroy up to N cards",
+  "text": "When you buy this card, you may destroy up to {n} cards in your hand or discard pile.",
+  "nums": [
+   1,
+   3
+  ]
+ },
+ {
+  "id": "removeDraw:\"{n}\"",
+  "group": "Destroy and clean up",
+  "k": "removeDraw",
+  "v": "{n}",
+  "label": "Destroy cards and draw for each",
+  "text": "Destroy up to {n} cards in your hand or discard pile, drawing a card for each.",
+  "nums": [
+   1,
+   3
+  ]
+ },
+ {
+  "id": "borrowLineup:true",
+  "group": "Line-up and main deck",
+  "k": "borrowLineup",
+  "v": true,
+  "label": "Borrow a line-up card and play it",
+  "text": "Borrow a Hero or Villain from the line-up and play it. It goes back at the end of your turn."
+ },
+ {
+  "id": "mainPeek2:true",
+  "group": "Line-up and main deck",
+  "k": "mainPeek2",
+  "v": true,
+  "label": "Reveal two, put any into the line-up",
+  "text": "Reveal the top two cards of the main deck. Put any of them into the line-up and the rest back on top."
+ },
+ {
+  "id": "destroyLineup:true",
+  "group": "Line-up and main deck",
+  "k": "destroyLineup",
+  "v": true,
+  "label": "Destroy a line-up card",
+  "text": "You may destroy a card in the line-up and replace it."
+ },
+ {
+  "id": "lineupGear:true",
+  "group": "Line-up and main deck",
+  "k": "lineupGear",
+  "v": true,
+  "label": "Take all line-up Equipment (else +3)",
+  "text": "You may take all Equipment in the line-up into your hand. If you do not, +3 power."
+ },
+ {
+  "id": "gainGear:\"{n}\"",
+  "group": "Line-up and main deck",
+  "k": "gainGear",
+  "v": "{n}",
+  "label": "Take a cheap line-up Equipment (else +2)",
+  "text": "You may take an Equipment costing {n} or less from the line-up into your hand. If you do not, +2 power.",
+  "nums": [
+   3,
+   7
+  ]
+ },
+ {
+  "id": "budgetGain:\"{n}\"",
+  "group": "Line-up and main deck",
+  "k": "budgetGain",
+  "v": "{n}",
+  "label": "Take line-up cards up to a cost (else +3)",
+  "text": "You may take cards worth up to {n} total cost from the line-up into your hand. If you do not, +3 power.",
+  "nums": [
+   3,
+   8
+  ]
+ },
+ {
+  "id": "ringForge:true",
+  "group": "Line-up and main deck",
+  "k": "ringForge",
+  "v": true,
+  "label": "Take all Rings, then a card to top of deck",
+  "text": "Take every Power Ring in the line-up into your hand. Then take any card from the line-up and put it on top of your deck."
+ },
+ {
+  "id": "locationFetch:true",
+  "group": "Line-up and main deck",
+  "k": "locationFetch",
+  "v": true,
+  "label": "Play a Location from discard",
+  "text": "Put a Location from your discard pile into play. If you have a Location in front of you, +3 power. Otherwise, +2 power."
+ },
+ {
+  "id": "playMainTop:true",
+  "group": "Line-up and main deck",
+  "k": "playMainTop",
+  "v": true,
+  "label": "Play the top main deck card",
+  "text": "Reveal and play the top card of the main deck, then put it back on top of the main deck."
+ },
+ {
+  "id": "takeMainTop:true",
+  "group": "Line-up and main deck",
+  "k": "takeMainTop",
+  "v": true,
+  "label": "Take the top main deck card",
+  "text": "Take the top card of the main deck into your hand."
+ },
+ {
+  "id": "vpVillains:true",
+  "group": "End-game points",
+  "k": "vpVillains",
+  "v": true,
+  "label": "1 VP per different Villain",
+  "text": "At the end of the game, worth 1 VP for each different Villain you own."
+ },
+ {
+  "id": "vpHeroes:true",
+  "group": "End-game points",
+  "k": "vpHeroes",
+  "v": true,
+  "label": "1 VP per different Hero",
+  "text": "At the end of the game, worth 1 VP for each different Hero you own."
+ },
+ {
+  "id": "vpRings:true",
+  "group": "End-game points",
+  "k": "vpRings",
+  "v": true,
+  "label": "1 VP per Power Ring",
+  "text": "At the end of the game, worth 1 VP for each Power Ring you own."
+ },
+ {
+  "id": "vpPer7:true",
+  "group": "End-game points",
+  "k": "vpPer7",
+  "v": true,
+  "label": "1 VP per 7 cards you own",
+  "text": "At the end of the game, worth 1 VP for every 7 cards you own."
+ },
+ {
+  "id": "reveal:\"Power\"",
+  "group": "Locations (type Location)",
+  "k": "reveal",
+  "v": "Power",
+  "label": "Each turn: draw your top card if it's a Super Power",
+  "text": "When you play this, it stays in front of you for the rest of the game. Each turn: reveal the top card of your deck. If it is a Super Power, draw it. If not, you may discard it."
+ },
+ {
+  "id": "reveal:\"Gear\"",
+  "group": "Locations (type Location)",
+  "k": "reveal",
+  "v": "Gear",
+  "label": "Each turn: draw your top card if it's a Equipment",
+  "text": "When you play this, it stays in front of you for the rest of the game. Each turn: reveal the top card of your deck. If it is an Equipment, draw it. If not, you may discard it."
+ },
+ {
+  "id": "reveal:\"Hero\"",
+  "group": "Locations (type Location)",
+  "k": "reveal",
+  "v": "Hero",
+  "label": "Each turn: draw your top card if it's a Hero",
+  "text": "When you play this, it stays in front of you for the rest of the game. Each turn: reveal the top card of your deck. If it is a Hero, draw it. If not, you may discard it."
+ },
+ {
+  "id": "reveal:\"Villain\"",
+  "group": "Locations (type Location)",
+  "k": "reveal",
+  "v": "Villain",
+  "label": "Each turn: draw your top card if it's a Villain",
+  "text": "When you play this, it stays in front of you for the rest of the game. Each turn: reveal the top card of your deck. If it is a Villain, draw it. If not, you may discard it."
+ },
+ {
+  "id": "bigBossDraw:\"{n}\"",
+  "group": "Locations (type Location)",
+  "k": "bigBossDraw",
+  "v": "{n}",
+  "label": "Draw if the Super-Villain is big",
+  "text": "When you play this, it stays in front of you for the rest of the game. At the start of your turn, if the top Super-Villain costs {n} or more, draw a card.",
+  "nums": [
+   8,
+   12
+  ]
+ },
+ {
+  "id": "appear:\"destroyCostly\"",
+  "group": "Super-Villain first appearance (type Boss)",
+  "k": "appear",
+  "v": "destroyCostly",
+  "label": "Each player destroys a card costing 1+",
+  "text": "FIRST APPEARANCE ATTACK: each player destroys a card costing 1 or more from their hand.",
+  "needs": "Boss"
+ },
+ {
+  "id": "appear:\"costliest\"",
+  "group": "Super-Villain first appearance (type Boss)",
+  "k": "appear",
+  "v": "costliest",
+  "label": "Costliest hand loses a random card",
+  "text": "FIRST APPEARANCE ATTACK: the player with the costliest hand destroys a random card from it.",
+  "needs": "Boss"
+ },
+ {
+  "id": "appear:\"discardGear\"",
+  "group": "Super-Villain first appearance (type Boss)",
+  "k": "appear",
+  "v": "discardGear",
+  "label": "Each player discards an Equipment",
+  "text": "FIRST APPEARANCE ATTACK: each player discards an Equipment card, or two random cards if they have no Equipment.",
+  "needs": "Boss"
+ },
+ {
+  "id": "appear:\"gainTopWeak\"",
+  "group": "Super-Villain first appearance (type Boss)",
+  "k": "appear",
+  "v": "gainTopWeak",
+  "label": "Each player gains top main deck card",
+  "text": "FIRST APPEARANCE ATTACK: each player gains the top card of the main deck; if it costs 4 or more, they also gain two Weakness.",
+  "needs": "Boss"
+ },
+ {
+  "id": "appear:\"destroyHero\"",
+  "group": "Super-Villain first appearance (type Boss)",
+  "k": "appear",
+  "v": "destroyHero",
+  "label": "Each player destroys a Hero",
+  "text": "FIRST APPEARANCE ATTACK: each player destroys a Hero in their hand or discard pile.",
+  "needs": "Boss"
+ },
+ {
+  "id": "appear:\"discardTwo\"",
+  "group": "Super-Villain first appearance (type Boss)",
+  "k": "appear",
+  "v": "discardTwo",
+  "label": "Each player discards two cards",
+  "text": "FIRST APPEARANCE ATTACK: each player discards two cards.",
+  "needs": "Boss"
+ },
+ {
+  "id": "appear:\"costliest3Weak\"",
+  "group": "Super-Villain first appearance (type Boss)",
+  "k": "appear",
+  "v": "costliest3Weak",
+  "label": "Costliest hand gains three Weakness",
+  "text": "FIRST APPEARANCE ATTACK: the player with the costliest hand gains three Weakness.",
+  "needs": "Boss"
+ },
+ {
+  "id": "appear:\"swapOne\"",
+  "group": "Super-Villain first appearance (type Boss)",
+  "k": "appear",
+  "v": "swapOne",
+  "label": "Players swap a card",
+  "text": "FIRST APPEARANCE ATTACK: both players swap a card from their hands.",
+  "needs": "Boss"
+ },
+ {
+  "id": "appear:\"gearToLineup\"",
+  "group": "Super-Villain first appearance (type Boss)",
+  "k": "appear",
+  "v": "gearToLineup",
+  "label": "Wreck the line-up Equipment",
+  "text": "FIRST APPEARANCE ATTACK: destroy all Equipment in the line-up; each player puts an Equipment from their hand into the line-up.",
+  "needs": "Boss"
+ },
+ {
+  "id": "appear:\"reveal3\"",
+  "group": "Super-Villain first appearance (type Boss)",
+  "k": "appear",
+  "v": "reveal3",
+  "label": "Each player reveals three, destroys costly",
+  "text": "FIRST APPEARANCE ATTACK: each player reveals the top three cards of their deck and destroys those costing 1 or more.",
+  "needs": "Boss"
+ },
+ {
+  "id": "appear:\"destroyCompare\"",
+  "group": "Super-Villain first appearance (type Boss)",
+  "k": "appear",
+  "v": "destroyCompare",
+  "label": "Each destroys a card, costliest gains Weakness",
+  "text": "FIRST APPEARANCE ATTACK: each player destroys a card from their hand; whoever destroyed the costliest card gains a Weakness.",
+  "needs": "Boss"
+ },
+ {
+  "id": "ring:true",
+  "group": "Special",
+  "k": "ring",
+  "v": true,
+  "label": "This card is a Power Ring",
+  "text": ""
+ },
+ {
+  "id": "crown:true",
+  "group": "Special",
+  "k": "crown",
+  "v": true,
+  "label": "Puppeteer combo with Mister Whimsy",
+  "text": "If you play or have played Mister Whimsy this turn, play each Hero and Villain in the line-up, then return them."
+ }
+]
