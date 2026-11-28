@@ -1507,7 +1507,7 @@ function renderPlayers(){
     <button class="big sub ${soloPick?'':'primary'}" onclick="${pick(false)}"><span class="gbtn"><span style="font-size:38px">🤜🤛</span><span>2 Players<small>You and a friend</small></span></span></button></div>`;
 }
 // Game library: games grouped in sections. More games can be added to LIBRARY later.
-const LIBRARY = [{ section: 'DC', games: [{ id: 'apes', name: 'Apes Together Strong', sub: 'Heroes Unite', players: [1, 2], ready: true, icon: () => APE }] }];
+const LIBRARY = [{ section: 'Based on DC Deck Builder', games: [{ id: 'apes', name: 'Apes Together Strong', sub: 'Heroes Unite', players: [1, 2], ready: true, icon: () => APE }] }];
 function renderLibrary(){
   $('#app').innerHTML = `${topbar("view='players';render()",'Games')}<div class="home" style="align-items:stretch">
     <p class="muted" style="margin:0;font-size:13px;text-align:center">Games for ${soloPick?'1 player':'2 players'}. <a href="#" onclick="view='players';render();return false" style="color:var(--accent)">Change</a></p>
