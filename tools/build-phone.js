@@ -15,7 +15,11 @@ if (logic.length < 1000) throw new Error('Could not find the game logic in serve
 // Cards, with their art built in so nothing has to be downloaded.
 const uri = f => 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(ROOT, f)).toString('base64');
 const cards = JSON.parse(read('cards/cards.json'));
-for (const c of cards) if (c.image && fs.existsSync(path.join(ROOT, c.image))) c.image = uri(c.image);
+for (const c of cards) {
+  const poster = `cards/art/poster-${c.id}.svg`; // poster card style, only while the card keeps its own art
+  if (c.image && fs.existsSync(path.join(ROOT, poster)) && fs.existsSync(path.join(ROOT, c.image))) c.poster = uri(poster);
+  if (c.image && fs.existsSync(path.join(ROOT, c.image))) c.image = uri(c.image);
+}
 const engine = read('phone/engine-shim.js').replace('/*LOGIC*/', () => logic);
 
 const html = read('public/index.html');
@@ -56,7 +60,7 @@ fs.writeFileSync(path.join(ROOT, 'public', 'apes.html'), apes);
 const maker = read('public/maker.html');
 const engineScript = `<script>
 (function () {
-const CARDS_JSON = ${JSON.stringify(JSON.stringify(cards))};
+const CARDS_JSON = ${JSON.stringify(JSON.stringify(cards.map(({ poster, ...c }) => c)))}; // the studio shows the classic frame, so no posters
 const EFFECTS_JSON = ${JSON.stringify(read('cards/effects.json'))};
 ${noClose(engine)}
 })();

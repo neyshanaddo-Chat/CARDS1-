@@ -255,6 +255,23 @@ h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)
 /* in-game sized cards keep the art visible: rules clamp to 3 lines, the viewer shows them all */
 .card:not(.big):not(.sm) .fx{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:.64em}
 .card:not(.big):not(.sm) .plate{padding-top:1.2em}
+/* ---- poster cards (Shadow King layout): the art file carries title, figure and side columns ---- */
+.card.poster{box-shadow:0 6px 14px -6px #000c,0 0 0 1px color-mix(in srgb,var(--k) 55%,#000)}
+.card.poster.Hero{--k:#38b6ff}.card.poster.Villain{--k:#ff2e6e}.card.poster.Boss{--k:#e3192b}.card.poster.Power{--k:#ff6a13}.card.poster.Gear{--k:#2ee6c8}.card.poster.Place{--k:#39ff88}.card.poster.Character{--k:#39ff88}.card.poster.Starter{--k:#c4ccd8}.card.poster.Weakness{--k:#9acd32}
+.card.poster .frame{display:none}
+.card.poster .art{background-color:#07070a;background-position:center top}
+.card.poster .top{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+.card.poster .vp{display:none}
+.card.poster .plate{left:3%;right:3%;bottom:2.2%;padding:.42em .55em .5em;background:#07070aeb;border:1px solid var(--k);border-radius:2px}
+.card.poster .type{justify-content:flex-start;gap:0;letter-spacing:.18em;font-size:.54em;margin-bottom:.3em}
+.card.poster .type::before,.card.poster .type::after{display:none}
+.card.poster .fx{text-align:left;color:#f2f2f2;padding:0}
+.card.poster .fx::before{display:none}
+.card.poster.sm .plate,.charbar .card.poster .plate{display:none}
+.card.poster:not(.big):not(.sm) .plate{padding:.35em .45em .4em}
+.card.poster.big .plate{padding-bottom:.55em}
+.card.poster:not(.big) .pn{display:none}
+.card.poster.Boss{box-shadow:0 0 0 1px #000,0 0 14px -2px #ff3b4780}
 </style>
 </head>
 <body>
@@ -691,19 +708,32 @@ function effects(c){
   return out;
 }
 function initials(n){ return n.split(/\s+/).filter(w=>!/^the$/i.test(w)).map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
+// Card look: 'poster' (default) or 'classic'. Posters exist for the built-in cards whose art is unchanged.
+const POSTERS = {"jab":"punch","slip-up":"vulnerability","haymaker":"kick","wound":"weakness","night-sparrow":"night-sparrow","captain-ember":"captain-ember","tidecaller":"tidecaller","iron-wren":"iron-wren","quickstep":"quickstep","lantern-monk":"lantern-monk","grinner":"grinner","mister-mirror":"mister-mirror","rust-widow":"rust-widow","blackjaw":"blackjaw","static-twins":"static-twins","thunder-fist":"thunder-fist","updraft":"updraft","sharp-sight":"sharp-sight","shockwave":"shockwave","titan-strength":"titan-strength","grapple-line":"grapple-line","force-shield":"force-shield","utility-pack":"utility-pack","phase-cloak":"phase-cloak","power-gauntlet":"power-gauntlet","sky-citadel":"sky-citadel","sunken-lab":"sunken-lab","whirlwind":"whirlwind","cinderhorn":"cinderhorn","swamp-brute":"swamp-brute","rage-legion":"rage-legion","clockwork-assassin":"clockwork-assassin","deepwater-usurper":"deepwater-usurper","mister-whimsy":"mister-whimsy","the-leech":"the-leech","matron-malice":"matron-malice","hunter-drone":"hunter-drone","tally-blade":"tally-blade","doctor-quell":"doctor-quell","bound-scholar":"bound-scholar","ringbearer-nova":"ringbearer-nova","thunder-paragon":"thunder-paragon","hover-bot-zip":"hover-bot-zip","crimson-titan":"crimson-titan","pale-sovereign":"pale-sovereign","warlord-vantor":"warlord-vantor","grimtide-matriarch":"grimtide-matriarch","many-faced-tyrant":"many-faced-tyrant","professor-gloam":"professor-gloam","ironclad-baroness":"ironclad-baroness","mirrorlord":"mirrorlord","scrapjaw":"scrapjaw","hollow-seer":"hollow-seer","viceroy-hask":"viceroy-hask","overboss-krell":"overboss-krell","bolt-herald":"bolt-herald","talon-warden":"talon-warden","gale-engine":"gale-engine","midnight-swift":"midnight-swift","echo-lark":"echo-lark","duskglider":"duskglider","gilded-ace":"gilded-ace","steel-scion":"steel-scion","night-daughter":"night-daughter","reaper-blade":"reaper-blade","oracle-helm":"oracle-helm","puppeteers-crown":"puppeteers-crown","shrill-vesper":"shrill-vesper","scarlet-cyclone":"scarlet-cyclone","lasso-squire":"lasso-squire","feathered-vanguard":"feathered-vanguard","mimic-morph":"mimic-morph","future-sentinel":"future-sentinel","skyband-ring":"skyband-ring","wing-shuriken":"wing-shuriken","ghost-drifter":"ghost-drifter","dread-ring":"holding-cell","plume-striker":"plume-striker","masked-blade":"masked-blade","quick-cadet":"quick-cadet","skyline-city":"skyline-city","shadow-harbor":"shadow-harbor","dawn-isle":"dawn-isle","ember-pit":"ember-pit","lantern-world":"lantern-world","gold-ring":"gold-ring","amber-ring":"amber-ring","crimson-ring":"crimson-ring","violet-ring":"violet-ring","verdant-ring":"verdant-ring","azure-ring":"azure-ring","rose-ring":"rose-ring","ring-forge":"ring-forge","calm-wanderer":"calm-wanderer","siren-shout":"siren-shout","wild-growth":"wild-growth","star-flare":"star-flare","storm-word":"storm-word","blink-step":"blink-step","barrier-field":"barrier-field","iron-sight":"iron-sight","bloodhorn-priest":"bloodhorn-priest","hoarder-kraal":"hoarder-kraal"};
+function cardLook(){ try { return localStorage.getItem('hdb-cardlook') || 'poster'; } catch(e) { return 'poster'; } }
+function setCardLook(v){ try { localStorage.setItem('hdb-cardlook', v); } catch(e) {} render(); }
+function posterOf(id, c){
+  if (cardLook() !== 'poster' || c.fullArt) return '';
+  if (c.poster) return c.poster;
+  const a = POSTERS[id];
+  return a && c.image && c.image.endsWith('/' + a + '.svg') ? 'cards/art/poster-' + id + '.svg' : '';
+}
 function cardTier(c){ const k=+c.cost||0; return c.type==='Boss'||k>=7?'t3':k>=4?'t2':'t1'; }
 function cardHTML(id, opts={}){
   const c = d(id);
   const big = opts.size==='big';
-  const cls = ['card', c.type, opts.size||'', c.fullArt && c.image ? 'full' : '', c.type==='Boss'?'boss':'', c.type==='Character'?'':cardTier(c), opts.cls||''].join(' ');
-  const art = c.image ? `style="background-image:url('${esc(c.image)}')"` : '';
+  const pz = posterOf(id, c);
+  const cls = ['card', c.type, opts.size||'', pz?'poster':'', !pz && c.fullArt && c.image ? 'full' : '', c.type==='Boss'?'boss':'', c.type==='Character'?'':cardTier(c), opts.cls||''].join(' ');
+  const img = pz || c.image;
+  const art = img ? `style="background-image:url('${esc(img)}')"` : '';
   const showCost = c.type!=='Character' && c.cost || ['Hero','Villain','Power','Gear','Place','Boss'].includes(c.type) || id==='haymaker';
   const fx = effects(c);
+  const typeName = {Power:'Super Power',Character:'Your character',Boss:'Super-Villain',Gear:'Equipment',Place:'Location'}[c.type]||c.type;
   const face = `<div class="${cls}" style="--c:var(--${esc(c.type)},#555)" ${opts.attrs||''}>
-    <div class="art" ${art}>${c.image?'':esc(initials(c.name))}</div>
+    <div class="art" ${art}>${img?'':esc(initials(c.name))}</div>
     <div class="frame"></div>
     <div class="top"><div class="name">${esc(c.name)}</div>${showCost?`<div class="cost">${c.cost||0}</div>`:''}</div>
-    <div class="plate"><div class="type">${esc({Power:'Super Power',Character:'Your character',Boss:'Super-Villain',Gear:'Equipment',Place:'Location'}[c.type]||c.type)}</div>
+    <div class="plate"><div class="type">${esc(typeName)}${pz?`<span class="pn">&nbsp;· ${esc(c.name)}</span>`:''}</div>
     <div class="fx">${fx.map(esc).join('<br>')}</div></div>
     ${c.vp?`<div class="vp ${c.vp<0?'neg':''}">${c.vp} VP</div>`:''}
   </div>`;
@@ -883,6 +913,8 @@ function settingsSheet(){
     ${a && a.id==='neesh' ? `<h2>Invite a friend</h2><button onclick="inviteSheet()">📱 Show wifi QR code</button>` : ''}
     <h2>Colour theme</h2>
     <div class="swatches">${THEMES.map(([id,name,c])=>`<button class="swatch ${id===cur?'on':''}" style="background:${c[0]};color:${id==='daylight'?'#1d1a24':'#f3f0fa'}" onclick="applyTheme('${id}');settingsSheet()"><span class="chips">${c.map(x=>`<span style="background:${x}"></span>`).join('')}</span>${name}</button>`).join('')}</div>
+    <h2>Card style</h2>
+    <div class="seg"><button class="${cardLook()==='poster'?'primary':''}" onclick="setCardLook('poster');settingsSheet()">Poster</button><button class="${cardLook()==='classic'?'primary':''}" onclick="setCardLook('classic');settingsSheet()">Classic frame</button></div>
     <h2>Sound and vibration</h2>
     <div class="seg"><button class="${prefOn('hdb-sound')?'primary':''}" onclick="setPref('hdb-sound',${!prefOn('hdb-sound')})">🔊 Sound ${prefOn('hdb-sound')?'on':'off'}</button><button class="${prefOn('hdb-vibe')?'primary':''}" onclick="setPref('hdb-vibe',${!prefOn('hdb-vibe')})">📳 Vibration ${prefOn('hdb-vibe')?'on':'off'}</button></div>
     <h2>Stats</h2><button onclick="statsSheet()">🏆 Stats and achievements</button>
