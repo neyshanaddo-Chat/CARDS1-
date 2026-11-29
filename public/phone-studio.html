@@ -146,7 +146,7 @@ const EFFECTS_JSON = "[\n {\n  \"id\": \"cond:{\\\"need\\\":\\\"Hero\\\",\\\"pow
 const BASE_CARDS = 'base', CUSTOM_CARDS = 'custom', SAVE_PATH = 'save';
 const fs = {
   readFileSync(p) { if (p === BASE_CARDS) return CARDS_JSON; if (/effects\.json$/.test(p)) return EFFECTS_JSON; const v = (() => { try { return localStorage.getItem('hdb-fs:' + p); } catch { return null; } })(); if (v == null) throw new Error('none'); return v; },
-  writeFileSync(p, d) { if (d && d.b64) { const e = (path.extname(p).slice(1) || 'jpg'); IMGS[path.basename(p)] = 'data:image/' + (e === 'jpg' ? 'jpeg' : e) + ';base64,' + d.b64; return; } if (/(save|accounts\.json|learned\.json|custom)(\.tmp)?$/.test(p)) try { localStorage.setItem('hdb-fs:' + p, d); } catch {} },
+  writeFileSync(p, d) { if (d && d.b64) { const e = (path.extname(p).slice(1) || 'jpg'); IMGS[path.basename(p)] = 'data:image/' + (e === 'jpg' ? 'jpeg' : e) + ';base64,' + d.b64; return; } if (/(save|accounts\.json|learned\.json|lab\.json|tweaks\.json|custom)(\.tmp)?$/.test(p)) try { localStorage.setItem('hdb-fs:' + p, d); } catch {} },
   renameSync(a, b) { try { const v = localStorage.getItem('hdb-fs:' + a); if (v != null) { localStorage.setItem('hdb-fs:' + b, v); localStorage.removeItem('hdb-fs:' + a); } } catch {} },
   existsSync() { return false; }, mkdirSync() {}, readdirSync() { return []; },
 };
@@ -160,11 +160,16 @@ const Buffer = { from: (s, enc) => ({ b64: String(s) }), isBuffer: () => false }
 function readJson(p, fallback) {
   try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return fallback; }
 }
+// Card Lab changes to any card (original or your own): cost, power, VP, cards drawn, rarity and release limit.
+const TWEAKS_PATH = path.join(CARDS_DIR, 'card-tweaks.json');
+const TWEAK_KEYS = ['cost', 'power', 'vp', 'draw', 'rarity', 'limit'];
 function loadDefs() {
   const base = readJson(BASE_CARDS, []);
   const custom = readJson(CUSTOM_CARDS, []).map(c => ({ ...c, custom: true }));
+  const tweaks = readJson(TWEAKS_PATH, {});
   const map = {};
   for (const c of [...base, ...custom]) map[c.id] = c;
+  for (const id in tweaks) if (map[id]) { const t = {}; for (const k of TWEAK_KEYS) if (tweaks[id][k] !== undefined) t[k] = tweaks[id][k]; map[id] = { ...map[id], ...t, tweaked: true, orig: Object.fromEntries(TWEAK_KEYS.map(k => [k, map[id][k]])) }; }
   return map;
 }
 let DEFS = loadDefs();
@@ -237,12 +242,14 @@ function draw(p, n) {
 // Custom mode: the players' own numbers from the lobby, falling back to the pack count.
 function packCount(d) { return d.placeholder ? 0 : (d.count === undefined ? 1 : Number(d.count)); }
 function countFor(d) {
+  if (game.deckMode === 'collection') return game.collection ? (game.collection[d.id] || 0) : packCount(d);
   if (game.deckMode === 'custom' && game.counts && game.counts[d.id] !== undefined) return Math.max(0, Number(game.counts[d.id]) || 0);
   return packCount(d);
 }
 function startGame() {
   DEFS = loadDefs();
   const all = Object.values(DEFS).filter(d => !d.deleted);
+  game.collection = game.deckMode === 'collection' ? collectionCounts(all) : null;
   // How many copies of each card: the real pack's numbers, or the players' own numbers in Custom mode.
   const n = d => countFor(d);
   let mainDefs = all.filter(d => !NOT_MAIN.has(d.type) && !SPECIAL.has(d.id));
@@ -250,6 +257,10 @@ function startGame() {
 
   const mainDeck = [];
   for (const d of mainDefs) for (let i = 0; i < n(d); i++) mainDeck.push(inst(d.id));
+  if (game.collection) { // Collection game: a standard-sized deck, picked at random from the cards you own
+    const size = all.filter(d => !NOT_MAIN.has(d.type) && !SPECIAL.has(d.id)).reduce((t, d) => t + packCount(d), 0);
+    shuffle(mainDeck); mainDeck.splice(Math.max(15, size));
+  }
   if (mainDeck.length < 15) {
     // Too few cards for a game: top up with the placeholder cards.
     for (const d of all.filter(d => !NOT_MAIN.has(d.type) && !SPECIAL.has(d.id) && d.placeholder))
@@ -904,6 +915,7 @@ function finishGame(reason) {
   // Agent mode learns which cards end up in winning decks.
   game.players.forEach((p, i) => { const won = winner && game.scores[i].name === winner; for (const id of new Set(ownedCards(p).map(c => c.id))) lc(id)[won ? 'won' : 'lost']++; });
   learned.games++; saveLearned();
+  try { labGameCoins(winner); } catch (e) { console.error('Card Lab coins:', e.message); }
   log(`Game over. ${reason} ${winner ? winner + ' wins!' : "It's a tie!"}`);
 }
 
@@ -921,6 +933,7 @@ function viewFor(token) {
     botMode: game.botMode || 'agent',
     botLevel: game.botLevel || 'medium',
     learned: { games: learned.games, buys: learned.buys },
+    labN: lab.n || 0,
     accounts: accounts.map(x => ({ id: x.id, name: x.name, owner: x.device ? String(x.device).slice(0, 8) : null })),
     log: game.log.slice(-40),
     logN: game.logN || 0,
@@ -1023,6 +1036,7 @@ function act(token, a) {
 function actInner(token, a) {
   const seat = game.players.findIndex(p => p.token === token);
   const me = game.players[seat];
+  if (/^lab[A-Z]?/.test(String(a.type))) return labAction(a);
   switch (a.type) {
     case 'claimAccount': {
       const acc = accounts.find(x => x.id === a.id);
@@ -1080,7 +1094,7 @@ function actInner(token, a) {
       }
       if (game.players.filter(p => !p.bot).length >= 2) throw new Error('Two players are already seated. Open Settings and choose "Clear seats".');
       if (!game.players.length) { // the first player picks the game
-        if (a.deckMode === 'pack' || a.deckMode === 'custom') game.deckMode = a.deckMode;
+        if (['pack', 'custom', 'collection'].includes(a.deckMode)) game.deckMode = a.deckMode;
         if (a.botMode === 'agent' || a.botMode === 'simple') game.botMode = a.botMode;
         if (['easy', 'medium', 'hard'].includes(a.botLevel)) game.botLevel = a.botLevel;
       }
@@ -1104,7 +1118,7 @@ function actInner(token, a) {
       if (game.phase !== 'lobby') throw new Error('Change settings before starting.');
       if (typeof a.usePlaceholders === 'boolean') game.usePlaceholders = a.usePlaceholders;
       if (a.bossCount) game.bossCount = Math.min(12, Math.max(2, Number(a.bossCount)));
-      if (a.deckMode === 'pack' || a.deckMode === 'custom') game.deckMode = a.deckMode;
+      if (['pack', 'custom', 'collection'].includes(a.deckMode)) game.deckMode = a.deckMode;
       if (a.count && DEFS[a.count.id]) { game.counts = game.counts || {}; game.counts[a.count.id] = Math.min(40, Math.max(0, Math.round(Number(a.count.n) || 0))); }
       if (a.resetCounts) game.counts = {};
       if (['easy', 'medium', 'hard'].includes(a.botLevel)) game.botLevel = a.botLevel;
@@ -1238,6 +1252,126 @@ function deleteCustomCard(id) {
   fs.writeFileSync(CUSTOM_CARDS, JSON.stringify(list, null, 2));
   DEFS = { ...DEFS, ...loadDefs() };
   defsVersion++;
+}
+
+// ---------- Card Lab: coins, a card collection, rarity limits, sending and swapping ----------
+// Rarity sets the price and how many copies may exist across everyone's collections (0 = no limit).
+const RARITY = { common: { limit: 0, price: 10 }, rare: { limit: 10, price: 30 }, epic: { limit: 4, price: 60 }, legendary: { limit: 1, price: 120 } };
+const LAB_PATH = path.join(path.dirname(SAVE_PATH), 'lab.json');
+const START_COINS = 100, GAME_COINS = 15, WIN_COINS = 10;
+let lab = readJson(LAB_PATH, null) || { coins: {}, owned: {}, swaps: [], n: 0 };
+function saveLab() { lab.n = (lab.n || 0) + 1; try { fs.writeFileSync(LAB_PATH, JSON.stringify(lab)); } catch (e) { console.error('Could not save Card Lab:', e.message); } }
+const rarityOf = d => RARITY[d.rarity] ? d.rarity : 'common';
+const limitOf = d => d.limit !== undefined && d.limit !== null && d.limit !== '' ? Math.max(0, Number(d.limit) || 0) : RARITY[rarityOf(d)].limit;
+const priceOf = d => RARITY[rarityOf(d)].price;
+const collectable = d => d && !d.deleted && !d.placeholder && !NOT_MAIN.has(d.type) && !SPECIAL.has(d.id) && !['Starter', 'Weakness'].includes(d.type);
+function labStart(id) { // first visit: 100 coins and one copy of every common card
+  if (lab.coins[id] !== undefined) return;
+  lab.coins[id] = START_COINS; lab.owned[id] = {};
+  for (const d of Object.values(DEFS)) if (collectable(d) && rarityOf(d) === 'common') lab.owned[id][d.id] = 1;
+}
+function inStock(id) { let n = 0; for (const a in lab.owned) n += lab.owned[a][id] || 0; return n; }
+function labAccount(a) {
+  const acc = accounts.find(x => x.id === a.account);
+  if (!acc || !acc.device || acc.device !== String(a.device || '')) throw new Error('Pick your name on this phone first.');
+  labStart(acc.id); return acc;
+}
+function cardList(x) { // {cardId: n} from the client, checked
+  const out = {};
+  for (const [id, n] of Object.entries(x && typeof x === 'object' ? x : {}).slice(0, 30)) { const k = Math.min(99, Math.max(0, Math.round(Number(n) || 0))); if (k && collectable(DEFS[id])) out[id] = k; }
+  return out;
+}
+const hasAll = (acc, list) => Object.entries(list).every(([id, n]) => (lab.owned[acc][id] || 0) >= n);
+function moveCards(from, to, list) { for (const [id, n] of Object.entries(list)) { lab.owned[from][id] -= n; if (!lab.owned[from][id]) delete lab.owned[from][id]; lab.owned[to][id] = (lab.owned[to][id] || 0) + n; } }
+const listText = l => Object.entries(l).map(([id, n]) => `${n} × ${def(id).name}`).join(', ') || 'nothing';
+function collectionCounts(all) { // Collection game: every seated player's cards added together
+  const out = {};
+  for (const p of game.players) if (p.account && lab.owned[p.account]) for (const [id, n] of Object.entries(lab.owned[p.account])) out[id] = (out[id] || 0) + n;
+  return out;
+}
+function labGameCoins(winner) {
+  let any = false;
+  game.players.forEach((p, i) => { if (p.bot || !p.account || !accounts.some(x => x.id === p.account)) return; labStart(p.account); lab.coins[p.account] += GAME_COINS + (winner && game.scores[i].name === winner ? WIN_COINS : 0); any = true; });
+  if (any) saveLab();
+}
+function labView(acc) {
+  const mine = x => x.from === acc.id || x.to === acc.id;
+  const stock = {}; for (const d of Object.values(DEFS)) if (collectable(d)) stock[d.id] = inStock(d.id);
+  return {
+    me: acc.id, coins: lab.coins[acc.id], owned: lab.owned[acc.id], stock, rarity: RARITY,
+    people: accounts.filter(x => x.id !== acc.id).map(x => ({ id: x.id, name: x.name, owned: lab.owned[x.id] || null })),
+    swaps: lab.swaps.filter(mine).slice(-30), owner: isOwnerDevice(acc.device),
+  };
+}
+function labAction(a) {
+  const acc = labAccount(a);
+  const me = acc.id;
+  const other = () => { const o = accounts.find(x => x.id === a.to && x.id !== me); if (!o) throw new Error('Pick who to send to.'); labStart(o.id); return o; };
+  switch (a.type) {
+    case 'lab': return labView(acc);
+    case 'labBuy': {
+      const d = DEFS[a.id]; if (!collectable(d)) throw new Error("That card can't be bought.");
+      const lim = limitOf(d); if (lim && inStock(d.id) >= lim) throw new Error(`Sold out: only ${lim} ${d.name} can exist.`);
+      if (lab.coins[me] < priceOf(d)) throw new Error(`You need ${priceOf(d)} coins. Win games to earn more.`);
+      lab.coins[me] -= priceOf(d); lab.owned[me][d.id] = (lab.owned[me][d.id] || 0) + 1; saveLab(); return labView(acc);
+    }
+    case 'labSell': { // sell back for half price, which frees a copy for limited cards
+      const d = DEFS[a.id]; if (!collectable(d) || !(lab.owned[me][d.id] > 0)) throw new Error("You don't have that card.");
+      lab.owned[me][d.id]--; if (!lab.owned[me][d.id]) delete lab.owned[me][d.id]; lab.coins[me] += Math.floor(priceOf(d) / 2); saveLab(); return labView(acc);
+    }
+    case 'labSend': {
+      const o = other(), list = cardList(a.cards), coins = Math.max(0, Math.round(Number(a.coins) || 0));
+      if (!Object.keys(list).length && !coins) throw new Error('Pick something to send.');
+      if (!hasAll(me, list)) throw new Error("You don't have all of those cards.");
+      if (coins > lab.coins[me]) throw new Error("You don't have that many coins.");
+      moveCards(me, o.id, list); lab.coins[me] -= coins; lab.coins[o.id] += coins;
+      lab.swaps.push({ id: crypto.randomBytes(4).toString('hex'), kind: 'gift', from: me, to: o.id, give: list, coins, at: Date.now(), status: 'done' });
+      saveLab(); return labView(acc);
+    }
+    case 'labOffer': {
+      const o = other(), give = cardList(a.give), want = cardList(a.want);
+      if (!Object.keys(give).length || !Object.keys(want).length) throw new Error('Pick a card to give and a card you want.');
+      if (!hasAll(me, give)) throw new Error("You don't have all the cards you're offering.");
+      if (!hasAll(o.id, want)) throw new Error(`${o.name} doesn't have all the cards you asked for.`);
+      lab.swaps.push({ id: crypto.randomBytes(4).toString('hex'), kind: 'swap', from: me, to: o.id, give, want, at: Date.now(), status: 'open' });
+      if (lab.swaps.length > 200) lab.swaps.splice(0, lab.swaps.length - 200);
+      saveLab(); return labView(acc);
+    }
+    case 'labAnswer': case 'labCancel': {
+      const w = lab.swaps.find(x => x.id === a.swap && x.status === 'open');
+      if (!w) throw new Error('That swap has already been answered.');
+      if (a.type === 'labCancel') { if (w.from !== me) throw new Error('Only the person who offered it can cancel.'); w.status = 'cancelled'; saveLab(); return labView(acc); }
+      if (w.to !== me) throw new Error('This swap is for someone else.');
+      if (a.yes) {
+        if (!hasAll(w.from, w.give)) throw new Error(`${accounts.find(x => x.id === w.from)?.name || 'They'} no longer has those cards.`);
+        if (!hasAll(me, w.want)) throw new Error("You no longer have the cards they asked for.");
+        moveCards(w.from, me, w.give); moveCards(me, w.from, w.want); w.status = 'done';
+      } else w.status = 'declined';
+      saveLab(); return labView(acc);
+    }
+    case 'labEdit': { // change a card's numbers (owner's phone only)
+      if (!isOwnerDevice(a.device)) throw new Error(`Only ${accounts.find(x => x.id === OWNER_ID)?.name || 'the owner'}'s phone can change cards.`);
+      const d = DEFS[a.id]; if (!d) throw new Error('Card not found.');
+      const tweaks = readJson(TWEAKS_PATH, {});
+      if (a.reset) delete tweaks[d.id];
+      else {
+        const num = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(v) || 0)));
+        const base = d.orig || d, t = {};
+        const set = (k, v) => { if (v !== undefined && v !== base[k]) t[k] = v; };
+        set('cost', num(a.cost, 0, 20)); set('power', num(a.power, 0, 20)); set('vp', num(a.vp, -5, 20)); set('draw', num(a.draw, 0, 5));
+        if (RARITY[a.rarity] && a.rarity !== (base.rarity || 'common')) t.rarity = a.rarity;
+        if (a.limit !== undefined && a.limit !== null && a.limit !== '') t.limit = num(a.limit, 0, 99);
+        if (base.power === undefined && t.power === 0) delete t.power;
+        if (base.draw === undefined && t.draw === 0) delete t.draw;
+        if (base.vp === undefined && t.vp === 0) delete t.vp;
+        if (Object.keys(t).length) tweaks[d.id] = t; else delete tweaks[d.id];
+      }
+      fs.writeFileSync(TWEAKS_PATH, JSON.stringify(tweaks, null, 1));
+      DEFS = { ...DEFS, ...loadDefs() }; defsVersion++; saveLab();
+      return labView(acc);
+    }
+  }
+  throw new Error('Under development');
 }
 
 
