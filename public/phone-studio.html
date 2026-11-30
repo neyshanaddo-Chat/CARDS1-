@@ -293,7 +293,7 @@ function countFor(d) {
 function startGame() {
   DEFS = loadDefs();
   const all = Object.values(DEFS).filter(d => !d.deleted);
-  game.collection = game.deckMode === 'collection' ? collectionCounts(all) : null;
+  game.collection = game.deckMode === 'collection' ? collectionCounts() : null;
   // How many copies of each card: the real pack's numbers, or the players' own numbers in Custom mode.
   const n = d => countFor(d);
   let mainDefs = all.filter(d => !NOT_MAIN.has(d.type) && !SPECIAL.has(d.id));
@@ -1163,7 +1163,7 @@ function actInner(token, a) {
       if (typeof a.usePlaceholders === 'boolean') game.usePlaceholders = a.usePlaceholders;
       if (a.bossCount) game.bossCount = Math.min(12, Math.max(2, Number(a.bossCount)));
       if (['pack', 'custom', 'collection'].includes(a.deckMode)) game.deckMode = a.deckMode;
-      if (a.count && DEFS[a.count.id]) { game.counts = game.counts || {}; game.counts[a.count.id] = Math.min(40, Math.max(0, Math.round(Number(a.count.n) || 0))); }
+      if (a.count && DEFS[a.count.id]) { game.counts = game.counts || {}; const cd = DEFS[a.count.id]; game.counts[a.count.id] = Math.min(collectable(cd) ? supplyOf(cd) : ECON.supply.standard, Math.max(0, Math.round(Number(a.count.n) || 0))); } // no more copies than can exist
       if (a.resetCounts) game.counts = {};
       if (['easy', 'medium', 'hard'].includes(a.botLevel)) game.botLevel = a.botLevel;
       if (a.botMode === 'agent' || a.botMode === 'simple') game.botMode = a.botMode;
@@ -1304,103 +1304,452 @@ function deleteCustomCard(id) {
   defsVersion++;
 }
 
-// ---------- Card Lab: coins, a card collection, rarity limits, sending and swapping ----------
-// Rarity sets the price and how many copies may exist across everyone's collections (0 = no limit).
-const RARITY = { common: { limit: 0, price: 10 }, rare: { limit: 10, price: 30 }, epic: { limit: 4, price: 60 }, legendary: { limit: 1, price: 120 } };
+// ---------- Card economy: numbered copies, supply limits, rarity, popularity, estimated value and Card Swap ----------
+// This part runs on the laptop server and inside the phone version (tools/build-phone.js copies it).
+//
+// THE CONFIGURATION. Every number the economy uses is here. On the laptop you can also put any of these keys
+// in economy.json (next to server.js) to change them without touching the code. The owner's phone can change
+// the Weakness, Punch and Vulnerability limits in Card Lab > Economy.
+const ECONOMY_DEFAULTS = {
+  // Most copies of one card design that can ever exist, across every player on this game.
+  supply: {
+    standard: 5,      // every normal card (Heroes, Villains, Super Powers, Equipment, Locations, Kick, cards you make)
+    supervillain: 1,  // every Super-Villain: one copy only
+    weakness: 30,     // the three basic cards keep this order: Weakness > Punch > Vulnerability
+    punch: 20,
+    vulnerability: 10,
+  },
+  basicOrder: ['weakness', 'punch', 'vulnerability'], // most common first; enforced whenever the limits change
+  // Rarity = how hard a card is to get. It comes from the permitted supply, then moves up one step once every copy is out.
+  // It never sets the value.
+  rarityTiers: ['common', 'uncommon', 'rare', 'epic', 'unique'],
+  rarityNames: { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', unique: 'Unique' },
+  rarityBySupply: [[1, 'unique'], [5, 'rare'], [15, 'uncommon']], // supply up to N copies -> tier; above the last = common
+  soldOutStep: 1, // all copies issued: one tier rarer (never up to Unique)
+  // Shop price for a fresh copy from the bank. This is a fixed issue price, not the card's value.
+  shopPrice: { standard: 30, supervillain: 80, weakness: 3, punch: 5, vulnerability: 8 },
+  sellBack: 0.5, // selling a copy back to the bank gives this share of its shop price
+  // Card packs: each slot picks a category by these weights (Weakness most likely, then Punch, then Vulnerability),
+  // then a random card in it that still has copies left.
+  pack: { price: 40, size: 5, weights: { weakness: 40, punch: 28, vulnerability: 16, standard: 15, supervillain: 1 } },
+  start: { coins: 100, packs: 2 }, // a new player's first visit
+  gameCoins: 15, winCoins: 10,
+  // Estimated value, in coins. It is an estimate of demand, never a sale price.
+  //   popularity  = like×likes + want×wants + owner×owners + request×swap requests + trade×completed trades
+  //                 + play×times bought in games + history×(average popularity over the last 14 days)
+  //   scarcity    = 0.5×(1/√supply) + 0.5×(issued/supply)            (0 to 1)
+  //   pressure    = min(pressureCap, (wants + swap requests) / (copies left in the bank + 1))
+  //   model value = base + scarcityPoints×scarcity + popularity×coinsPerPoint×(1 + scarcityBoost×scarcity)×(1 + pressureBoost×pressure)
+  //   value       = model value blended with the median of recent trade prices (more weight the more trades there are)
+  // Scarcity only adds a little on its own (at most base + scarcityPoints); demand has no ceiling. So a Unique card
+  // nobody wants stays cheap, and a Common card everybody wants can be worth far more.
+  value: {
+    base: 1, scarcityPoints: 10, coinsPerPoint: 2, scarcityBoost: 0.5, pressureBoost: 0.25, pressureCap: 3,
+    points: { like: 6, want: 8, owner: 3, request: 4, trade: 10, play: 0.5, history: 0.3 },
+    playCap: 40,                // times-bought-in-games counted at most this many
+    market: { days: 30, maxTrades: 7, weightPerTrade: 0.15, maxWeight: 0.5 },
+    tradeDays: 30,              // completed trades in the last N days count toward popularity
+    washDays: 7,                // the same two players trading the same card again within N days does not count again
+  },
+  gameValue: { coinsPerPoint: 2, points: { like: 6, player: 5, play: 1, repeat: 8, creator: 0.5 } },
+  creatorPoints: { like: 1, want: 1, trade: 2, gameLike: 2 },
+  // Stopping fake popularity: one like and one want per player per card, a cap on how fast anyone can change them,
+  // and a player who keeps flipping the same like gets flagged (their likes count for less for a while).
+  antiSpam: { changesPer10Min: 30, togglesPerDay: 4, flaggedWeight: 0.5, flagDays: 7, selfLikes: false },
+};
+const ECON_PATH = path.join(path.dirname(SAVE_PATH), 'economy.json');
+function deepMerge(a, b) { if (!b || typeof b !== 'object' || Array.isArray(b)) return b === undefined ? a : b; const o = { ...a }; for (const k in b) o[k] = a && typeof a[k] === 'object' && !Array.isArray(a[k]) ? deepMerge(a[k], b[k]) : b[k]; return o; }
 const LAB_PATH = path.join(path.dirname(SAVE_PATH), 'lab.json');
-const START_COINS = 100, GAME_COINS = 15, WIN_COINS = 10;
-let lab = readJson(LAB_PATH, null) || { coins: {}, owned: {}, swaps: [], n: 0 };
-function saveLab() { lab.n = (lab.n || 0) + 1; try { fs.writeFileSync(LAB_PATH, JSON.stringify(lab)); } catch (e) { console.error('Could not save Card Lab:', e.message); } }
-const rarityOf = d => RARITY[d.rarity] ? d.rarity : 'common';
-const limitOf = d => d.limit !== undefined && d.limit !== null && d.limit !== '' ? Math.max(0, Number(d.limit) || 0) : RARITY[rarityOf(d)].limit;
-const priceOf = d => RARITY[rarityOf(d)].price;
-const collectable = d => d && !d.deleted && !d.placeholder && !NOT_MAIN.has(d.type) && !SPECIAL.has(d.id) && !['Starter', 'Weakness'].includes(d.type);
-function labStart(id) { // first visit: 100 coins and one copy of every common card
-  if (lab.coins[id] !== undefined) return;
-  lab.coins[id] = START_COINS; lab.owned[id] = {};
-  for (const d of Object.values(DEFS)) if (collectable(d) && rarityOf(d) === 'common') lab.owned[id][d.id] = 1;
+let lab = readJson(LAB_PATH, null) || {};
+let econNow = () => Date.now(); // swapped out by the tests
+function econ() {
+  const e = deepMerge(ECONOMY_DEFAULTS, readJson(ECON_PATH, {}));
+  e.supply = { ...e.supply, ...((lab.config && lab.config.supply) || {}) };
+  e.supply.standard = Math.min(ECONOMY_DEFAULTS.supply.standard, Math.max(1, Number(e.supply.standard) || 5)); // nobody can raise these two
+  e.supply.supervillain = 1;
+  return e;
 }
-function inStock(id) { let n = 0; for (const a in lab.owned) n += lab.owned[a][id] || 0; return n; }
+let ECON = econ();
+function checkBasicOrder(s, order) {
+  for (const k of order) if (!(Number.isInteger(s[k]) && s[k] >= 1 && s[k] <= 999)) throw new Error('Each limit must be a whole number from 1 to 999.');
+  for (let i = 1; i < order.length; i++) if (!(s[order[i - 1]] > s[order[i]])) throw new Error('Keep the order: Weakness more than Punch, Punch more than Vulnerability.');
+}
+// quiet: keep it on disk without telling the phones to reload (used when someone only looks)
+function saveLab(quiet) { if (!quiet) lab.n = (lab.n || 0) + 1; try { fs.writeFileSync(LAB_PATH, JSON.stringify(lab)); } catch (e) { console.error('Could not save Card Lab:', e.message); } }
+const HOUSE = 'house'; // the original card set
+const collectable = d => !!(d && !d.deleted && !d.placeholder && d.type !== 'Character');
+function cardCat(d) {
+  if (d.type === 'Boss') return 'supervillain';
+  if (d.id === WOUND || d.type === 'Weakness') return 'weakness';
+  if (d.id === STARTER_POWER) return 'punch';
+  if (d.id === STARTER_BLANK) return 'vulnerability';
+  return 'standard';
+}
+// Permitted supply: the category limit, or lower if the owner set a lower release limit for that card. Never higher.
+function supplyOf(d) {
+  const cap = ECON.supply[cardCat(d)];
+  const own = d.limit !== undefined && d.limit !== null && d.limit !== '' ? Math.round(Number(d.limit)) : 0;
+  return own >= 1 ? Math.min(cap, own) : cap;
+}
+const creatorOf = d => d.creator || (d.custom ? OWNER_ID : HOUSE);
+const priceOf = d => ECON.shopPrice[cardCat(d)];
+const accName = id => id === HOUSE ? 'Deck Builder (original set)' : ((accounts.find(x => x.id === id) || {}).name || id);
+
+// ----- the ledger: every copy, every move -----
+function newId(p) { return p + econNow().toString(36) + crypto.randomBytes(3).toString('hex'); }
+function tx(kind, f) { const t = { id: newId('t'), at: econNow(), kind, ...f }; lab.tx.push(t); return t; }
+function labInit() {
+  lab.v = lab.v || 0;
+  for (const k of ['coins', 'copies', 'minted', 'likes', 'wants', 'gameLikes', 'gameStats', 'privacy', 'hist']) lab[k] = lab[k] || {};
+  for (const k of ['tx', 'listings', 'offers', 'likeLog', 'flags', 'swaps']) lab[k] = lab[k] || [];
+  if (lab.v < 2) { const had = !!lab.owned; migrateLab(); if (had) saveLab(); }
+}
+// Old Card Lab saves kept a count per card. Turn each into numbered copies, up to the new limits; any extra copies are paid back in coins.
+function migrateLab() {
+  const old = lab.owned || {};
+  const queue = [];
+  const accs = Object.keys(old);
+  for (let round = 0; accs.some(a => Object.values(old[a]).some(n => n > round)); round++) // one copy each in turn, so nobody loses out first
+    for (const a of accs) for (const [id, n] of Object.entries(old[a])) if (n > round) queue.push([a, id]);
+  for (const [a, id] of queue) {
+    const d = DEFS[id];
+    if (collectable(d) && (lab.minted[id] || 0) < supplyOf(d)) mint(id, a, 'migrate');
+    else { lab.coins[a] = (lab.coins[a] || 0) + (d ? priceOf(d) : 10); tx('refund', { to: a, card: id, coins: d ? priceOf(d) : 10, note: 'Over the new copy limit' }); }
+  }
+  delete lab.owned;
+  lab.v = 2;
+}
+// A new copy from the bank: reuses a copy that was sold back first, otherwise the next copy number. Refuses past the limit.
+function mint(cardId, to, how) {
+  const d = DEFS[cardId];
+  if (!collectable(d)) throw new Error("That card isn't a collectable card.");
+  // A copy whose number is above a lowered limit stays in the bank unused, and comes back if the limit goes up again.
+  const back = Object.values(lab.copies).filter(c => c.card === cardId && !c.owner && c.no <= supplyOf(d)).sort((a, b) => a.no - b.no)[0];
+  let c = back;
+  if (!c) {
+    const no = (lab.minted[cardId] || 0) + 1;
+    if (no > supplyOf(d)) throw new Error(`Sold out: only ${supplyOf(d)} ${d.name} can exist.`);
+    const id = `${cardId}#${no}`;
+    if (lab.copies[id]) throw new Error('Copy number already used.'); // never happens: numbers only go up
+    c = lab.copies[id] = { id, card: cardId, no, owner: null, issuedAt: econNow() };
+    lab.minted[cardId] = no;
+  }
+  c.owner = to;
+  tx(how, { copies: [c.id], to });
+  return c;
+}
+const copiesOf = acc => Object.values(lab.copies).filter(c => c.owner === acc);
+const issuedOf = cardId => Object.values(lab.copies).filter(c => c.card === cardId && c.owner).length;
+function bankLeft(d) { return supplyOf(d) - issuedOf(d.id); }
+function transfer(ids, from, to) { for (const id of ids) { const c = lab.copies[id]; if (!c || c.owner !== from) throw new Error('A card in this swap has changed hands.'); } for (const id of ids) lab.copies[id].owner = to; }
+// Copies that move stop being listed, and any other open offer that needed them is closed.
+function afterMove(ids, keep) {
+  const set = new Set(ids);
+  for (const l of lab.listings) if (l.status === 'open' && set.has(l.copy)) { l.status = 'swapped'; l.closedAt = econNow(); }
+  for (const o of lab.offers) if (o.status === 'open' && o !== keep && [...o.give, ...o.want].some(id => set.has(id))) { o.status = 'void'; o.closedAt = econNow(); }
+}
+function labStart(id) { // first visit: coins and two free packs
+  if (lab.coins[id] !== undefined) return;
+  lab.coins[id] = ECON.start.coins;
+  for (let i = 0; i < ECON.start.packs; i++) openPack(id, 'start');
+}
+// A card pack: Weakness is the most likely, then Punch, then Vulnerability, then normal cards; a Super-Villain is rarest.
+function openPack(acc, how) {
+  const got = [];
+  const pool = cat => Object.values(DEFS).filter(d => collectable(d) && cardCat(d) === cat && bankLeft(d) > 0);
+  for (let i = 0; i < ECON.pack.size; i++) {
+    const cats = Object.entries(ECON.pack.weights).filter(([k, w]) => w > 0 && pool(k).length);
+    if (!cats.length) break;
+    let r = crypto.randomInt(0, cats.reduce((t, [, w]) => t + Math.round(w * 100), 0));
+    let cat = cats[0][0]; for (const [k, w] of cats) { r -= Math.round(w * 100); if (r < 0) { cat = k; break; } }
+    const list = pool(cat);
+    got.push(mint(list[crypto.randomInt(0, list.length)].id, acc, how).id);
+  }
+  return got;
+}
+// Self-check: every copy number is unique, nothing is over its limit, every owner is real. Run after loading and by the tests.
+function auditLab() {
+  const problems = [], seen = new Set(), per = {};
+  for (const [k, c] of Object.entries(lab.copies)) {
+    const key = c.card + '#' + c.no;
+    if (k !== c.id || seen.has(key)) problems.push('Duplicate copy ' + c.id);
+    seen.add(key);
+    if (!c.owner) continue;
+    per[c.card] = (per[c.card] || 0) + 1;
+    const d = DEFS[c.card]; if (d && c.no > supplyOf(d)) problems.push(`${c.id} is above the limit of ${supplyOf(d)}`);
+    if (c.owner && !accounts.some(a => a.id === c.owner)) problems.push(`${c.id} belongs to an unknown player`);
+  }
+  for (const [id, n] of Object.entries(per)) { const d = DEFS[id]; if (d && n > supplyOf(d)) problems.push(`${d.name}: ${n} copies, limit ${supplyOf(d)}`); }
+  return problems;
+}
+// Who owns a copy, worked out only from the transaction history (so ownership can be checked).
+function ownerFromHistory(copyId) {
+  let o = null;
+  for (const t of lab.tx) {
+    if (t.kind === 'swap') { if ((t.give || []).includes(copyId)) o = t.to; else if ((t.want || []).includes(copyId)) o = t.from; }
+    else if ((t.copies || []).includes(copyId)) o = t.kind === 'sell' ? null : t.to;
+  }
+  return o;
+}
+
+// ----- likes, wants and stopping fake popularity -----
+function flagged(acc) { const since = econNow() - ECON.antiSpam.flagDays * 864e5; return lab.flags.some(f => f.acc === acc && f.at > since); }
+function engage(acc, kind, target, on) {
+  const now = econNow(), A = ECON.antiSpam;
+  lab.likeLog = lab.likeLog.filter(x => x.at > now - 864e5);
+  const recent = lab.likeLog.filter(x => x.acc === acc && x.at > now - 6e5).length;
+  if (recent >= A.changesPer10Min) { lab.flags.push({ acc, at: now, why: 'Too many likes or wants in 10 minutes' }); throw new Error('Slow down a little: too many likes in a few minutes.'); }
+  const flips = lab.likeLog.filter(x => x.acc === acc && x.kind === kind && x.target === target).length;
+  if (flips >= A.togglesPerDay) { if (!lab.flags.some(f => f.acc === acc && f.target === target && f.at > now - 864e5)) lab.flags.push({ acc, at: now, target, why: `Changed the same ${kind} ${flips} times today` }); throw new Error(`You've changed that ${kind} a lot today. Try again tomorrow.`); }
+  const store = kind === 'gameLike' ? lab.gameLikes : kind === 'want' ? lab.wants : lab.likes;
+  const m = store[target] = store[target] || {};
+  if (on && m[acc]) return; if (!on && !m[acc]) return; // a second like does nothing
+  if (on) m[acc] = now; else delete m[acc];
+  lab.likeLog.push({ acc, kind, target, at: now });
+}
+// A like or want counts 1, less from a flagged player, and not at all from the card's own creator or a computer player.
+function genuine(map, creator) { let n = 0; for (const a in map || {}) { if (!accounts.some(x => x.id === a)) continue; if (!ECON.antiSpam.selfLikes && a === creator) continue; n += flagged(a) ? ECON.antiSpam.flaggedWeight : 1; } return n; }
+
+// ----- popularity and value -----
+const median = l => { const s = [...l].sort((a, b) => a - b), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
+function tradesOf(cardId) { // completed swaps that included this card, without repeat trades between the same two players
+  const V = ECON.value, since = econNow() - V.tradeDays * 864e5, out = [], last = {};
+  for (const t of lab.tx) {
+    if (t.kind !== 'swap') continue;
+    const has = [...t.give, ...t.want].some(id => lab.copies[id] && lab.copies[id].card === cardId);
+    if (!has) continue;
+    const pair = [t.from, t.to].sort().join('|');
+    if (last[pair] && t.at - last[pair] < V.washDays * 864e5) continue;
+    last[pair] = t.at;
+    if (t.at > since) out.push(t);
+  }
+  return out;
+}
+function cardStats(d, memo) {
+  if (memo && memo[d.id]) return memo[d.id];
+  const V = ECON.value, P = V.points, creator = creatorOf(d);
+  const supply = supplyOf(d), issued = issuedOf(d.id), left = supply - issued;
+  const owners = new Set(Object.values(lab.copies).filter(c => c.card === d.id && c.owner).map(c => c.owner)).size;
+  const likes = genuine(lab.likes[d.id], creator), wants = genuine(lab.wants[d.id], null);
+  const requesters = new Set(lab.offers.filter(o => o.status === 'open' && o.want.some(id => lab.copies[id] && lab.copies[id].card === d.id)).map(o => o.from)).size; // one per player, however many offers
+  const trades = tradesOf(d.id);
+  const plays = Math.min(V.playCap, (learned.cards[d.id] || {}).bought || 0);
+  const past = (lab.hist[d.id] || []).filter(h => h[0] > econNow() - 14 * 864e5 && h[0] < econNow() - 864e5 / 2).map(h => h[1]);
+  const historyAvg = past.length ? past.reduce((a, b) => a + b, 0) / past.length : 0;
+  const now = P.like * likes + P.want * wants + P.owner * owners + P.request * requesters + P.trade * trades.length + P.play * plays;
+  const popularity = now + P.history * historyAvg;
+  const scarcity = 0.5 / Math.sqrt(supply) + 0.5 * (issued / supply);
+  const pressure = Math.min(V.pressureCap, (wants + requesters) / (left + 1));
+  const model = V.base + V.scarcityPoints * scarcity + popularity * V.coinsPerPoint * (1 + V.scarcityBoost * scarcity) * (1 + V.pressureBoost * pressure);
+  const prices = trades.map(t => (t.prices || {})[d.id]).filter(x => x > 0).slice(-V.market.maxTrades);
+  const market = median(prices);
+  const w = market == null ? 0 : Math.min(V.market.maxWeight, V.market.weightPerTrade * prices.length);
+  const value = Math.max(0, Math.round((1 - w) * model + w * (market || 0)));
+  // Rarity: from the permitted supply, one tier rarer once every copy is out. Unrelated to value.
+  const T = ECON.rarityTiers;
+  let tier = 'common'; for (const [n, k] of ECON.rarityBySupply) if (supply <= n) { tier = k; break; }
+  if (left <= 0 && tier !== 'unique') tier = T[Math.min(T.indexOf('unique') - 1, T.indexOf(tier) + ECON.soldOutStep)];
+  const h = lab.hist[d.id] || [], weekAgo = h.filter(x => x[0] <= econNow() - 6 * 864e5).pop() || (h.length && h[0][0] <= econNow() - 864e5 ? h[0] : null);
+  const s = { id: d.id, cat: cardCat(d), supply, issued, left, rarity: tier, rarityName: ECON.rarityNames[tier], creator, creatorName: accName(creator),
+    likes, wants, owners, requests: requesters, trades: trades.length, plays, popularity: Math.round(popularity), scarcity: +scarcity.toFixed(2),
+    value, market: market == null ? null : Math.round(market), price: priceOf(d), move: weekAgo && weekAgo[2] > 0 ? Math.round((value - weekAgo[2]) / weekAgo[2] * 100) : null, moveSince: weekAgo ? weekAgo[0] : null };
+  if (memo) memo[d.id] = s;
+  return s;
+}
+function allStats() { const memo = {}; for (const d of Object.values(DEFS)) if (collectable(d)) cardStats(d, memo); return memo; }
+function snapshot(stats) { // one popularity/value point per card per day, for history and value movement
+  const day = Math.floor(econNow() / 864e5) * 864e5;
+  for (const s of Object.values(stats)) { const h = lab.hist[s.id] = lab.hist[s.id] || []; const row = [day, s.popularity, s.value]; if (h.length && h[h.length - 1][0] === day) h[h.length - 1] = row; else h.push(row); if (h.length > 45) h.splice(0, h.length - 45); }
+}
+// Trade prices: what each card in a finished swap cost, measured by what the other side gave (coins plus the value of their cards).
+function tradePrices(o, stats) {
+  const val = ids => ids.reduce((t, id) => t + (((stats[lab.copies[id].card] || {}).value) || 0), 0);
+  const sides = [[o.give, val(o.want) + (o.wantCoins || 0)], [o.want, val(o.give) + (o.coins || 0)]];
+  const out = {};
+  for (const [ids, paid] of sides) { const tot = val(ids) || ids.length; for (const id of ids) { const c = lab.copies[id].card, share = (val([id]) || 1) / tot; out[c] = Math.round(paid * share); } }
+  return out;
+}
+function gameStats(id, stats) {
+  const G = ECON.gameValue, P = G.points, g = lab.gameStats[id] || { plays: 0, players: {} };
+  const players = Object.keys(g.players).filter(a => accounts.some(x => x.id === a)).length;
+  const repeat = Object.entries(g.players).filter(([a, n]) => n >= 2 && accounts.some(x => x.id === a)).length;
+  const creator = HOUSE, likes = genuine(lab.gameLikes[id], creator), rep = creatorRep(creator, stats);
+  const popularity = P.like * likes + P.player * players + P.play * g.plays + P.repeat * repeat + P.creator * rep;
+  return { id, likes, players, plays: g.plays, repeat, creator, creatorName: accName(creator), creatorRep: Math.round(rep), popularity: Math.round(popularity), value: Math.round(popularity * G.coinsPerPoint) };
+}
+function creatorRep(creator, stats) {
+  const C = ECON.creatorPoints; let r = 0;
+  for (const s of Object.values(stats)) if (s.creator === creator) r += C.like * s.likes + C.want * s.wants + C.trade * s.trades;
+  if (creator === HOUSE) for (const g in lab.gameLikes) r += C.gameLike * genuine(lab.gameLikes[g], creator);
+  return r;
+}
+const GAMES = [{ id: 'apes', name: 'Apes Together Strong' }];
+
+// ----- accounts and coins -----
 function labAccount(a) {
   const acc = accounts.find(x => x.id === a.account);
   if (!acc || !acc.device || acc.device !== String(a.device || '')) throw new Error('Pick your name on this phone first.');
   labStart(acc.id); return acc;
 }
-function cardList(x) { // {cardId: n} from the client, checked
+function collectionCounts() { // Collection game: every seated player's main deck cards added together
   const out = {};
-  for (const [id, n] of Object.entries(x && typeof x === 'object' ? x : {}).slice(0, 30)) { const k = Math.min(99, Math.max(0, Math.round(Number(n) || 0))); if (k && collectable(DEFS[id])) out[id] = k; }
-  return out;
-}
-const hasAll = (acc, list) => Object.entries(list).every(([id, n]) => (lab.owned[acc][id] || 0) >= n);
-function moveCards(from, to, list) { for (const [id, n] of Object.entries(list)) { lab.owned[from][id] -= n; if (!lab.owned[from][id]) delete lab.owned[from][id]; lab.owned[to][id] = (lab.owned[to][id] || 0) + n; } }
-const listText = l => Object.entries(l).map(([id, n]) => `${n} × ${def(id).name}`).join(', ') || 'nothing';
-function collectionCounts(all) { // Collection game: every seated player's cards added together
-  const out = {};
-  for (const p of game.players) if (p.account && lab.owned[p.account]) for (const [id, n] of Object.entries(lab.owned[p.account])) out[id] = (out[id] || 0) + n;
+  for (const p of game.players) if (p.account) for (const c of copiesOf(p.account)) { const d = DEFS[c.card]; if (d && cardCat(d) === 'standard' && !SPECIAL.has(d.id)) out[c.card] = (out[c.card] || 0) + 1; }
   return out;
 }
 function labGameCoins(winner) {
   let any = false;
-  game.players.forEach((p, i) => { if (p.bot || !p.account || !accounts.some(x => x.id === p.account)) return; labStart(p.account); lab.coins[p.account] += GAME_COINS + (winner && game.scores[i].name === winner ? WIN_COINS : 0); any = true; });
-  if (any) saveLab();
+  const g = lab.gameStats.apes = lab.gameStats.apes || { plays: 0, players: {} };
+  game.players.forEach((p, i) => {
+    if (p.bot || !p.account || !accounts.some(x => x.id === p.account)) return;
+    labStart(p.account); lab.coins[p.account] += ECON.gameCoins + (winner && game.scores[i].name === winner ? ECON.winCoins : 0);
+    g.players[p.account] = (g.players[p.account] || 0) + 1; any = true;
+  });
+  if (any) { g.plays++; saveLab(); }
 }
+const ownCopies = (acc, ids) => { const l = [...new Set((Array.isArray(ids) ? ids : []).map(String))].slice(0, 20); for (const id of l) if (!lab.copies[id] || lab.copies[id].owner !== acc) throw new Error("One of those cards isn't yours any more."); return l; };
+function canSee(viewer, acc) { return viewer === acc || (lab.privacy[acc] || 'everyone') === 'everyone'; } // 'listed' = others only see the cards you list
+
+function suggestions(me, stats) { // swaps where both sides get something they asked for, or close in value
+  const mine = copiesOf(me), out = [];
+  const dupes = new Set(mine.filter((c, i) => mine.findIndex(x => x.card === c.card) !== i).map(c => c.id));
+  for (const other of accounts) {
+    if (other.id === me) continue;
+    const theirs = copiesOf(other.id).filter(c => canSee(me, other.id) || lab.listings.some(l => l.status === 'open' && l.copy === c.id));
+    for (const t of theirs) {
+      const iWant = !!(lab.wants[t.card] || {})[me];
+      if (!iWant && !lab.listings.some(l => l.status === 'open' && l.copy === t.id)) continue;
+      if (mine.some(c => c.card === t.card)) continue;
+      let best = null;
+      for (const m of mine) {
+        const theyWant = !!(lab.wants[m.card] || {})[other.id];
+        if (!theyWant && !dupes.has(m.id)) continue;
+        if (copiesOf(other.id).some(c => c.card === m.card) && !theyWant) continue;
+        const gap = Math.abs(stats[m.card].value - stats[t.card].value);
+        const score = (iWant ? 2 : 0) + (theyWant ? 2 : 0) - gap / 50;
+        if (!best || score > best.score) best = { give: m.id, get: t.id, with: other.id, withName: other.name, score, why: theyWant && iWant ? 'You each want the other card' : theyWant ? `${other.name} wants your card` : iWant ? 'You want their card' : 'Your spare copy for a listed card' };
+      }
+      if (best) out.push(best);
+    }
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, 6);
+}
+
 function labView(acc) {
-  const mine = x => x.from === acc.id || x.to === acc.id;
-  const stock = {}; for (const d of Object.values(DEFS)) if (collectable(d)) stock[d.id] = inStock(d.id);
+  const me = acc.id, stats = allStats();
+  snapshot(stats);
+  const copy = c => c && { id: c.id, card: c.card, no: c.no, owner: c.owner, ownerName: c.owner ? accName(c.owner) : null, listed: lab.listings.some(l => l.status === 'open' && l.copy === c.id) };
+  const offerOut = o => ({ ...o, give: o.give.map(id => copy(lab.copies[id])), want: o.want.map(id => copy(lab.copies[id])), fromName: accName(o.from), toName: accName(o.to) });
+  const wantedBy = {}; for (const [card, m] of Object.entries(lab.wants)) { const l = Object.keys(m).filter(a => a !== me && accounts.some(x => x.id === a)); if (l.length) wantedBy[card] = l.map(accName); }
+  const people = accounts.filter(x => x.id !== me).map(x => ({ id: x.id, name: x.name, visible: canSee(me, x.id), copies: canSee(me, x.id) ? copiesOf(x.id).map(copy) : null }));
+  const creators = [...new Set(Object.values(stats).map(s => s.creator))].map(c => ({ id: c, name: accName(c), cards: Object.values(stats).filter(s => s.creator === c).length,
+    likes: Object.values(stats).filter(s => s.creator === c).reduce((t, s) => t + s.likes, 0), reputation: Math.round(creatorRep(c, stats)),
+    top: Object.values(stats).filter(s => s.creator === c).sort((a, b) => b.popularity - a.popularity || b.value - a.value).slice(0, 6).map(s => s.id),
+    games: c === HOUSE ? GAMES.map(g => g.id) : [] }));
+  const owner = isOwnerDevice(acc.device);
   return {
-    me: acc.id, coins: lab.coins[acc.id], owned: lab.owned[acc.id], stock, rarity: RARITY,
-    people: accounts.filter(x => x.id !== acc.id).map(x => ({ id: x.id, name: x.name, owned: lab.owned[x.id] || null })),
-    swaps: lab.swaps.filter(mine).slice(-30), owner: isOwnerDevice(acc.device),
+    me, coins: lab.coins[me], owner, stats, privacy: lab.privacy[me] || 'everyone',
+    copies: copiesOf(me).map(copy),
+    people,
+    listings: lab.listings.filter(l => l.status === 'open').map(l => ({ ...l, copy: copy(lab.copies[l.copy]), ownerName: accName(l.owner) })),
+    myLikes: Object.keys(lab.likes).filter(k => lab.likes[k][me]), myWants: Object.keys(lab.wants).filter(k => lab.wants[k][me]), myGameLikes: Object.keys(lab.gameLikes).filter(k => lab.gameLikes[k][me]),
+    wantedBy,
+    offers: lab.offers.filter(o => o.from === me || o.to === me).slice(-60).map(offerOut),
+    history: lab.tx.filter(t => t.to === me || t.from === me).slice(-60),
+    legacy: lab.swaps.filter(x => x.from === me || x.to === me).slice(-20),
+    suggestions: suggestions(me, stats).map(s => ({ ...s, give: copy(lab.copies[s.give]), get: copy(lab.copies[s.get]) })),
+    games: GAMES.map(g => ({ ...g, ...gameStats(g.id, stats) })),
+    creators,
+    econ: { supply: ECON.supply, shopPrice: ECON.shopPrice, pack: ECON.pack, sellBack: ECON.sellBack, value: ECON.value, rarityBySupply: ECON.rarityBySupply, gameValue: ECON.gameValue },
+    flags: owner ? lab.flags.slice(-30).map(f => ({ ...f, name: accName(f.acc) })) : [],
   };
 }
+function copyHistory(id) { return lab.tx.filter(t => (t.copies || []).includes(id) || (t.give || []).includes(id) || (t.want || []).includes(id)).map(t => ({ kind: t.kind, at: t.at, from: t.from ? accName(t.from) : null, to: t.to ? accName(t.to) : null, toId: t.to, fromId: t.from })); }
+
 function labAction(a) {
-  const acc = labAccount(a);
-  const me = acc.id;
-  const other = () => { const o = accounts.find(x => x.id === a.to && x.id !== me); if (!o) throw new Error('Pick who to send to.'); labStart(o.id); return o; };
+  labInit();
+  const acc = labAccount(a), me = acc.id;
+  const other = id => { const o = accounts.find(x => x.id === id && x.id !== me); if (!o) throw new Error('Pick another player.'); labStart(o.id); return o; };
+  const done = () => { saveLab(); return labView(acc); };
   switch (a.type) {
-    case 'lab': return labView(acc);
+    case 'lab': { const v = labView(acc); saveLab(true); return v; } // looking changes nothing, so phones aren't told to reload
+    case 'labCopy': { const c = lab.copies[a.id]; if (!c) throw new Error('Card not found.'); return { history: copyHistory(c.id), owner: c.owner ? accName(c.owner) : 'the bank', verified: ownerFromHistory(c.id) === c.owner }; }
     case 'labBuy': {
       const d = DEFS[a.id]; if (!collectable(d)) throw new Error("That card can't be bought.");
-      const lim = limitOf(d); if (lim && inStock(d.id) >= lim) throw new Error(`Sold out: only ${lim} ${d.name} can exist.`);
+      if (bankLeft(d) <= 0) throw new Error(`Sold out: only ${supplyOf(d)} ${d.name} can exist.`);
       if (lab.coins[me] < priceOf(d)) throw new Error(`You need ${priceOf(d)} coins. Win games to earn more.`);
-      lab.coins[me] -= priceOf(d); lab.owned[me][d.id] = (lab.owned[me][d.id] || 0) + 1; saveLab(); return labView(acc);
+      mint(d.id, me, 'buy'); lab.coins[me] -= priceOf(d); lab.tx[lab.tx.length - 1].coins = priceOf(d);
+      return done();
     }
-    case 'labSell': { // sell back for half price, which frees a copy for limited cards
-      const d = DEFS[a.id]; if (!collectable(d) || !(lab.owned[me][d.id] > 0)) throw new Error("You don't have that card.");
-      lab.owned[me][d.id]--; if (!lab.owned[me][d.id]) delete lab.owned[me][d.id]; lab.coins[me] += Math.floor(priceOf(d) / 2); saveLab(); return labView(acc);
+    case 'labPack': {
+      if (lab.coins[me] < ECON.pack.price) throw new Error(`A pack costs ${ECON.pack.price} coins.`);
+      const got = openPack(me, 'pack'); if (!got.length) throw new Error('Every card has run out.');
+      lab.coins[me] -= ECON.pack.price;
+      const v = done(); v.opened = got; return v;
+    }
+    case 'labSell': { // back to the bank for part of its shop price; the copy keeps its number for the next buyer
+      const [id] = ownCopies(me, [a.copy]); const c = lab.copies[id], d = DEFS[c.card];
+      c.owner = null; afterMove([id]);
+      const coins = Math.floor(priceOf(d) * ECON.sellBack); lab.coins[me] += coins;
+      tx('sell', { copies: [id], from: me, coins });
+      return done();
     }
     case 'labSend': {
-      const o = other(), list = cardList(a.cards), coins = Math.max(0, Math.round(Number(a.coins) || 0));
-      if (!Object.keys(list).length && !coins) throw new Error('Pick something to send.');
-      if (!hasAll(me, list)) throw new Error("You don't have all of those cards.");
+      const o = other(a.to), ids = ownCopies(me, a.copies), coins = Math.max(0, Math.round(Number(a.coins) || 0));
+      if (!ids.length && !coins) throw new Error('Pick something to send.');
       if (coins > lab.coins[me]) throw new Error("You don't have that many coins.");
-      moveCards(me, o.id, list); lab.coins[me] -= coins; lab.coins[o.id] += coins;
-      lab.swaps.push({ id: crypto.randomBytes(4).toString('hex'), kind: 'gift', from: me, to: o.id, give: list, coins, at: Date.now(), status: 'done' });
-      saveLab(); return labView(acc);
+      transfer(ids, me, o.id); afterMove(ids); lab.coins[me] -= coins; lab.coins[o.id] += coins;
+      tx('gift', { copies: ids, from: me, to: o.id, coins });
+      return done();
+    }
+    case 'labLike': case 'labWant': engage(me, a.type === 'labLike' ? 'like' : 'want', String(a.id), !!a.on); return done();
+    case 'labGameLike': if (!GAMES.some(g => g.id === a.id)) throw new Error('Game not found.'); engage(me, 'gameLike', String(a.id), !!a.on); return done();
+    case 'labPrivacy': lab.privacy[me] = a.value === 'listed' ? 'listed' : 'everyone'; return done();
+    case 'labList': {
+      const [id] = ownCopies(me, [a.copy]);
+      if (lab.listings.some(l => l.status === 'open' && l.copy === id)) throw new Error('That card is already listed.');
+      const looking = (Array.isArray(a.looking) ? a.looking : []).filter(x => collectable(DEFS[x])).slice(0, 5);
+      lab.listings.push({ id: newId('l'), copy: id, owner: me, at: econNow(), note: String(a.note || '').slice(0, 80), looking, status: 'open' });
+      return done();
+    }
+    case 'labUnlist': {
+      const l = lab.listings.find(x => x.id === a.id && x.status === 'open'); if (!l) throw new Error('That listing has already closed.');
+      if (l.owner !== me) throw new Error('Only the person who listed it can cancel it.');
+      l.status = 'cancelled'; l.closedAt = econNow(); return done();
     }
     case 'labOffer': {
-      const o = other(), give = cardList(a.give), want = cardList(a.want);
-      if (!Object.keys(give).length || !Object.keys(want).length) throw new Error('Pick a card to give and a card you want.');
-      if (!hasAll(me, give)) throw new Error("You don't have all the cards you're offering.");
-      if (!hasAll(o.id, want)) throw new Error(`${o.name} doesn't have all the cards you asked for.`);
-      lab.swaps.push({ id: crypto.randomBytes(4).toString('hex'), kind: 'swap', from: me, to: o.id, give, want, at: Date.now(), status: 'open' });
-      if (lab.swaps.length > 200) lab.swaps.splice(0, lab.swaps.length - 200);
-      saveLab(); return labView(acc);
+      const want = [...new Set((Array.isArray(a.want) ? a.want : []).map(String))].slice(0, 20);
+      if (!want.length) throw new Error('Pick a card you want.');
+      const owners = new Set(want.map(id => lab.copies[id] && lab.copies[id].owner));
+      if (owners.size !== 1 || owners.has(null) || owners.has(undefined) || owners.has(me)) throw new Error('Pick cards from one other player.');
+      const o = other([...owners][0]);
+      const listed = want.every(id => lab.listings.some(l => l.status === 'open' && l.copy === id));
+      if (!listed && !canSee(me, o.id)) throw new Error(`${o.name} only swaps cards they've listed.`);
+      const give = ownCopies(me, a.give), coins = Math.max(0, Math.round(Number(a.coins) || 0));
+      if (!give.length && !coins) throw new Error('Offer at least one card or some coins.');
+      if (coins > lab.coins[me]) throw new Error("You don't have that many coins.");
+      if (lab.offers.some(x => x.status === 'open' && x.from === me && x.to === o.id && JSON.stringify([...x.give].sort()) === JSON.stringify([...give].sort()) && JSON.stringify([...x.want].sort()) === JSON.stringify([...want].sort()))) throw new Error('You already made that offer.');
+      lab.offers.push({ id: newId('o'), from: me, to: o.id, give, want, coins, at: econNow(), status: 'open', note: String(a.note || '').slice(0, 80) });
+      return done();
     }
     case 'labAnswer': case 'labCancel': {
-      const w = lab.swaps.find(x => x.id === a.swap && x.status === 'open');
-      if (!w) throw new Error('That swap has already been answered.');
-      if (a.type === 'labCancel') { if (w.from !== me) throw new Error('Only the person who offered it can cancel.'); w.status = 'cancelled'; saveLab(); return labView(acc); }
-      if (w.to !== me) throw new Error('This swap is for someone else.');
-      if (a.yes) {
-        if (!hasAll(w.from, w.give)) throw new Error(`${accounts.find(x => x.id === w.from)?.name || 'They'} no longer has those cards.`);
-        if (!hasAll(me, w.want)) throw new Error("You no longer have the cards they asked for.");
-        moveCards(w.from, me, w.give); moveCards(me, w.from, w.want); w.status = 'done';
-      } else w.status = 'declined';
-      saveLab(); return labView(acc);
+      const o = lab.offers.find(x => x.id === a.offer && x.status === 'open');
+      if (!o) throw new Error('That offer has already been answered.');
+      if (a.type === 'labCancel') { if (o.from !== me) throw new Error('Only the person who made the offer can cancel it.'); o.status = 'cancelled'; o.closedAt = econNow(); return done(); }
+      if (o.to !== me) throw new Error('This offer is for someone else.');
+      if (!a.yes) { o.status = 'rejected'; o.closedAt = econNow(); return done(); }
+      if (!o.give.every(id => lab.copies[id] && lab.copies[id].owner === o.from) || !o.want.every(id => lab.copies[id] && lab.copies[id].owner === me)) { o.status = 'void'; saveLab(); throw new Error('Some of those cards have changed hands, so this offer has closed.'); }
+      if ((lab.coins[o.from] || 0) < (o.coins || 0)) throw new Error(`${accName(o.from)} doesn't have the coins any more.`);
+      const prices = tradePrices(o, allStats());
+      // The existing copies change owner. No new copy is made.
+      transfer(o.give, o.from, me); transfer(o.want, me, o.from);
+      lab.coins[o.from] -= o.coins || 0; lab.coins[me] += o.coins || 0;
+      o.status = 'accepted'; o.closedAt = econNow();
+      tx('swap', { from: o.from, to: me, give: o.give, want: o.want, coins: o.coins || 0, offer: o.id, prices });
+      afterMove([...o.give, ...o.want], o);
+      return done();
     }
-    case 'labEdit': { // change a card's numbers (owner's phone only)
-      if (!isOwnerDevice(a.device)) throw new Error(`Only ${accounts.find(x => x.id === OWNER_ID)?.name || 'the owner'}'s phone can change cards.`);
+    case 'labEdit': { // the owner changes a card's numbers. The release limit can only go down from the category limit.
+      if (!isOwnerDevice(a.device)) throw new Error(`Only ${accName(OWNER_ID)}'s phone can change cards.`);
       const d = DEFS[a.id]; if (!d) throw new Error('Card not found.');
       const tweaks = readJson(TWEAKS_PATH, {});
       if (a.reset) delete tweaks[d.id];
@@ -1409,20 +1758,37 @@ function labAction(a) {
         const base = d.orig || d, t = {};
         const set = (k, v) => { if (v !== undefined && v !== base[k]) t[k] = v; };
         set('cost', num(a.cost, 0, 20)); set('power', num(a.power, 0, 20)); set('vp', num(a.vp, -5, 20)); set('draw', num(a.draw, 0, 5));
-        if (RARITY[a.rarity] && a.rarity !== (base.rarity || 'common')) t.rarity = a.rarity;
-        if (a.limit !== undefined && a.limit !== null && a.limit !== '') t.limit = num(a.limit, 0, 99);
+        if (a.limit !== undefined && a.limit !== null && a.limit !== '') {
+          const cap = ECON.supply[cardCat(d)], lim = num(a.limit, 1, cap);
+          const highest = Math.max(0, ...Object.values(lab.copies).filter(c => c.card === d.id && c.owner).map(c => c.no));
+          if (lim < highest) throw new Error(`Copy #${highest} is already in someone's collection, so the limit can't go below ${highest}.`);
+          if (lim < cap) t.limit = lim;
+        }
         if (base.power === undefined && t.power === 0) delete t.power;
         if (base.draw === undefined && t.draw === 0) delete t.draw;
         if (base.vp === undefined && t.vp === 0) delete t.vp;
         if (Object.keys(t).length) tweaks[d.id] = t; else delete tweaks[d.id];
       }
       fs.writeFileSync(TWEAKS_PATH, JSON.stringify(tweaks, null, 1));
-      DEFS = { ...DEFS, ...loadDefs() }; defsVersion++; saveLab();
-      return labView(acc);
+      DEFS = { ...DEFS, ...loadDefs() }; defsVersion++;
+      return done();
+    }
+    case 'labLimits': { // the owner changes the Weakness, Punch and Vulnerability limits (they must stay in order)
+      if (!isOwnerDevice(a.device)) throw new Error(`Only ${accName(OWNER_ID)}'s phone can change the limits.`);
+      const s = {}; for (const k of ECON.basicOrder) s[k] = Math.round(Number((a.supply || {})[k]));
+      checkBasicOrder(s, ECON.basicOrder);
+      for (const k of ECON.basicOrder) for (const d of Object.values(DEFS)) if (collectable(d) && cardCat(d) === k) {
+        const highest = Math.max(0, ...Object.values(lab.copies).filter(c => c.card === d.id && c.owner).map(c => c.no));
+        if (s[k] < highest) throw new Error(`${d.name} copy #${highest} is already in someone's collection, so its limit can't go below ${highest}.`);
+      }
+      lab.config = { ...(lab.config || {}), supply: s }; ECON = econ();
+      return done();
     }
   }
   throw new Error('Under development');
 }
+labInit();
+{ const p = auditLab(); if (p.length) console.error('Card Lab check:', p.join('; ')); }
 
 
 function phoneSaveCard(body) {

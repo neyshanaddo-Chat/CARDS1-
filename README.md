@@ -83,6 +83,18 @@ The phone version has no Create (card maker) yet. That stays on the laptop.
 - **Remove** effects let you throw a weak card (Vulnerability, Wound) out of your deck for good.
 - The game ends when the last Super-Villain is defeated, or the main deck runs out. Every card you own adds up its points (VP). Highest total wins.
 
+## Cards you collect, Card Swap and card values
+
+The main screen has **Play**, **Card Swap**, then **Card Collection**, **Card Lab**, **Game Creation**, **Discover**, **Creator Profiles** and the **Card calculator**.
+
+- **Every card copy has its own number**, like *Oracle Helm #2 of 5*. A normal card has **5 copies** in total for everyone on this game, and each **Super-Villain has 1**. Weakness, Punch and Vulnerability have more copies (30, 20 and 10 to start), always in that order. Neyshan's phone can change those three in Card Lab > Economy. Nobody can raise the 5 or the 1.
+- **Card Collection**: your copies, the Shop (a new copy from the bank) and card packs (5 random cards; Weakness turns up most, a Super-Villain least). A new player starts with 100 coins and 2 free packs. Games still pay 15 coins, plus 10 for a win.
+- **Card Swap**: list a copy for swapping, browse what others listed, see the cards people want and suggested swaps, make an offer (cards and coins), accept or reject, cancel your own offers and listings, and see every finished swap. A swap moves the real copies; it never makes new ones. Tap a copy and choose **Ownership history** to see everywhere it has been.
+- **Rarity, popularity and value are three different things.** Rarity is how hard a card is to get. Popularity is how much people like, want, own, swap and play it. Estimated value comes mostly from popularity, plus a little for scarcity, so a Common card everyone wants can be worth far more than a Unique Super-Villain nobody wants. Values are estimates in coins, not sale prices. Card Lab > How value works shows the formula.
+- **Fair play**: one like and one want per player per card, your likes on your own cards don't count, liking too fast or flipping the same like gets refused and flagged, and swapping the same card back and forth with the same friend only counts once.
+
+**For whoever edits the game:** all the economy numbers are in `ECONOMY_DEFAULTS` near the Card economy section of `server.js` (or put the same keys in an `economy.json` file next to `server.js`). The tests are `node tests/economy.test.js`. Collections saved by the old Card Lab are turned into numbered copies the first time the new version starts; any copies over the new limits are paid back in coins.
+
 ## Characters
 
 In the lobby, each player picks a character (or gets a random one). Each has an ability that lasts the whole game:
