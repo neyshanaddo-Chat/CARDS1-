@@ -66,7 +66,10 @@ ${noClose(engine)}
 })();
 window.__HOME__ = 'phone.html';
 </script>`;
+const inline = f => `<script>${noClose(read('public/' + f))}</script>`; // the Card Creator's drawing kit, built in
 const studio = maker.replace('<body>', '<body>\n' + engineScript)
+  .replace('<script src="/artkit.js"></script>', () => inline('artkit.js'))
+  .replace('<script src="/creator.js"></script>', () => inline('creator.js'))
   .split("url('cards/art/card-back.svg')").join(`url('${uri('cards/art/card-back.svg')}')`);
 fs.writeFileSync(path.join(ROOT, 'public', 'phone-studio.html'), studio);
 console.log('Wrote public/phone.html (' + Math.round(out.length / 1024) + ' KB)');
