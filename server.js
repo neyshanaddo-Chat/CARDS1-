@@ -1098,6 +1098,8 @@ function saveCustomCard(body) {
     text: String(c.text || '').slice(0, 200),
     note: String(c.note || c.text || '').slice(0, 200),
     fullArt: !!c.fullArt,
+    pack: String(c.pack || '').trim().slice(0, 30),
+    addOnFor: String(c.pack || '').trim() ? String(c.addOnFor || '').trim().slice(0, 30) : '',
     design: cleanDesign(c.design),
     image: existing ? existing.image : null,
   };
@@ -1415,6 +1417,72 @@ function creatorRep(creator, stats) {
   if (creator === HOUSE) for (const g in lab.gameLikes) r += C.gameLike * genuine(lab.gameLikes[g], creator);
   return r;
 }
+// ----- card packs a creator makes, and which of their packs work well together -----
+// A pack is the name a creator gives a group of their cards in Card Studio. Two packs by the same creator "work well
+// together" when one was built as an add-on for the other, when one rewards the card types the other is full of,
+// or when they share mechanics, card types and colours. A pack that works well with another gets the ➕ Addition badge.
+const PACK_TYPE_NAMES = { Hero: 'Hero', Villain: 'Villain', Power: 'Super Power', Gear: 'Equipment', Place: 'Location', Boss: 'Super-Villain' };
+const PACK_RULES = { addOn: 3, feeds: 2, mechanic: 1, mechanicMax: 3, type: 0.5, typeMax: 1.5, colour: 1, goodScore: 2 };
+const packKey = s => String(s || '').trim().toLowerCase();
+function cardMechanics(d) { // plain-English mechanics a card uses
+  const m = new Set();
+  if (d.draw > 0) m.add('drawing cards');
+  if (d.attack > 0) m.add('attacks');
+  if (d.defense) m.add('defense');
+  if (d.remove > 0) m.add('removing cards');
+  for (const f of d.fx || []) { const e = EFFECTS.find(x => x.id === f.id); if (e && e.group) m.add(e.group.replace(/\s*\(.*\)$/, '').toLowerCase()); }
+  return m;
+}
+function cardFeeds(d) { // card types this card gets stronger with
+  const t = new Set();
+  for (const f of d.fx || []) {
+    const e = EFFECTS.find(x => x.id === f.id); if (!e) continue;
+    if (e.v && CARD_TYPES.includes(e.v.need)) t.add(e.v.need);
+    const k = e.k.toLowerCase();
+    if (/hero/.test(k)) t.add('Hero'); if (/villain/.test(k)) t.add('Villain'); if (/gear/.test(k)) t.add('Gear');
+    if (/^power/.test(k)) t.add('Power'); if (/location/.test(k)) t.add('Place');
+  }
+  return t;
+}
+function hexDist(a, b) {
+  const p = h => /^#[0-9a-f]{6}$/i.test(h || '') ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) : null;
+  const x = p(a), y = p(b); return x && y ? Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) : Infinity;
+}
+function packsOf(creator, defs = DEFS) {
+  const byKey = {};
+  for (const d of Object.values(defs)) {
+    if (!d || d.deleted || !d.pack || creatorOf(d) !== creator) continue;
+    const k = packKey(d.pack);
+    const p = byKey[k] = byKey[k] || { name: String(d.pack).trim(), cards: [], types: {}, mechanics: new Set(), feeds: new Set(), palettes: new Set(), accents: [], addOnFor: '' };
+    p.cards.push(d.id);
+    p.types[d.type] = (p.types[d.type] || 0) + 1;
+    cardMechanics(d).forEach(x => p.mechanics.add(x));
+    cardFeeds(d).forEach(x => p.feeds.add(x));
+    const look = d.design && d.design.present;
+    if (look && look.paletteId) p.palettes.add(look.paletteId);
+    if (look && look.a) p.accents.push(look.a);
+    if (d.addOnFor && !p.addOnFor && packKey(d.addOnFor) !== k) p.addOnFor = String(d.addOnFor).trim();
+  }
+  const packs = Object.values(byKey);
+  const R = PACK_RULES;
+  const pairOf = (a, b) => { // how well packs a and b go together, from a's side
+    const why = []; let score = 0;
+    if (a.addOnFor && packKey(a.addOnFor) === packKey(b.name)) { score += R.addOn; why.push(`made as an add-on for ${b.name}`); }
+    else if (b.addOnFor && packKey(b.addOnFor) === packKey(a.name)) { score += R.addOn; why.push(`${b.name} was made as its add-on`); }
+    const fed = [...new Set([...a.feeds].filter(t => b.types[t]).concat([...b.feeds].filter(t => a.types[t])))];
+    if (fed.length) { score += R.feeds * fed.length; why.push(`boosts ${fed.map(t => PACK_TYPE_NAMES[t] || t).join(' and ')} cards`); }
+    const mech = [...a.mechanics].filter(x => b.mechanics.has(x));
+    if (mech.length) { score += Math.min(R.mechanicMax, R.mechanic * mech.length); why.push(`both use ${mech.slice(0, 3).join(', ')}`); }
+    const types = Object.keys(a.types).filter(t => b.types[t]);
+    if (types.length) { score += Math.min(R.typeMax, R.type * types.length); why.push(`same card types (${types.map(t => PACK_TYPE_NAMES[t] || t).join(', ')})`); }
+    if ([...a.palettes].some(x => b.palettes.has(x)) || a.accents.some(x => b.accents.some(y => hexDist(x, y) < 60))) { score += R.colour; why.push('matching colours'); }
+    return { with: b.name, score: +score.toFixed(1), why };
+  };
+  return packs.map(p => {
+    const pairs = packs.filter(q => q !== p).map(q => pairOf(p, q)).filter(x => x.score >= R.goodScore).sort((x, y) => y.score - x.score);
+    return { name: p.name, cards: p.cards, types: p.types, addOnFor: p.addOnFor, addition: pairs.length > 0, worksWith: pairs.slice(0, 3) };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
 const GAMES = [{ id: 'apes', name: 'Apes Together Strong' }];
 
 // ----- accounts and coins -----
@@ -1476,7 +1544,7 @@ function labView(acc) {
   const creators = [...new Set(Object.values(stats).map(s => s.creator))].map(c => ({ id: c, name: accName(c), cards: Object.values(stats).filter(s => s.creator === c).length,
     likes: Object.values(stats).filter(s => s.creator === c).reduce((t, s) => t + s.likes, 0), reputation: Math.round(creatorRep(c, stats)),
     top: Object.values(stats).filter(s => s.creator === c).sort((a, b) => b.popularity - a.popularity || b.value - a.value).slice(0, 6).map(s => s.id),
-    games: c === HOUSE ? GAMES.map(g => g.id) : [] }));
+    games: c === HOUSE ? GAMES.map(g => g.id) : [], packs: packsOf(c) }));
   const owner = isOwnerDevice(acc.device);
   return {
     me, coins: lab.coins[me], owner, stats, privacy: lab.privacy[me] || 'everyone',

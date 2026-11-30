@@ -76,6 +76,8 @@ h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)
 .rar{position:absolute;left:4px;top:4px;z-index:6;border-radius:8px;padding:1px 6px;font-weight:900;font-size:10px;letter-spacing:.04em;text-transform:uppercase;background:#000;border:1px solid currentColor}
 .rar-common{color:#b9b9c8}.rar-uncommon{color:#5fe39a}.rar-rare{color:#4da3ff}.rar-epic{color:#c06bff}.rar-unique{color:#ff7a3d}
 .econ h2{margin:12px 0 4px}.val{color:var(--accent);font-weight:800;white-space:nowrap}.val .up{color:var(--ok,#2bff88);font-size:11px}.val .down{color:var(--danger);font-size:11px}
+.addon{display:inline-block;background:var(--accent);color:#000;border:2px solid #000;border-radius:999px;padding:1px 8px;font-weight:900;font-size:11px;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;vertical-align:middle}
+.packbox{background:var(--panel2);border:2px solid #000;border-radius:14px;padding:10px 12px;margin:8px 0}.packbox.pairs{border-color:var(--accent)}
 .allcards .cap{flex-wrap:wrap}.tag{background:var(--accent);color:#000;border-radius:6px;padding:0 5px;font-size:11px}
 .navgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
 .navtile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px;border-radius:14px;min-height:96px}
@@ -649,6 +651,7 @@ async function joinGame(solo, opts={}){
 }
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
+  {v:'2026-11-30-2', items:['Packs: give your cards a pack name in Card Studio, and mark a pack as an add-on for another of your packs','➕ Addition badge on packs that work well with another pack by the same creator, with a note saying why (Creator Profiles and the card sheet)']},
   {v:'2026-11-30-1', items:['Card Swap on the main screen: list cards, make offers, accept or reject, see every swap','Every card copy has its own number. Normal cards have 5 copies, each Super-Villain has just 1','Like and want cards. Popular cards go up in estimated value, even common ones','Card packs, Discover, Creator Profiles and Game Creation','Card Studio now lives inside Card Lab']},
   {v:'2026-11-29-10', items:['Card Lab: collect cards with coins, send and swap cards with your friend','Rarity: Common, Rare, Epic and Legendary cards, with a limit on how many copies exist','Change any card\'s cost, power and VP, including the original cards','Collection game: play with the cards you both own']},
   {v:'2026-11-28-17', items:['Anything not ready yet shows an Under development message']},
@@ -870,6 +873,7 @@ function cardInfo(id, copyId){
     ${row('Estimated value', `≈${coinsTxt(s.value)} ${moveTxt(s)}`)}
     ${s.move == null ? '' : row('Value movement', `${s.move > 0 ? '+' : ''}${s.move}% since ${new Date(s.moveSince).toLocaleDateString()}`)}
     ${s.market != null ? row('Recent swap price', '≈' + coinsTxt(s.market)) : ''}
+    ${(p => p ? row('Pack', `📦 ${esc(p.name)} ${p.addition ? '<span class="addon">➕ Addition</span>' : ''}`) + (p.worksWith[0] ? `<p class="muted" style="margin:4px 0;font-size:12px">Works well with <b style="color:var(--accent)">${esc(p.worksWith[0].with)}</b>: ${esc(p.worksWith[0].why.join(', '))}</p>` : '') : '')(cardPack(id))}
     ${row('Creator', `<a href="#" style="color:var(--accent)" onclick="event.preventDefault();LAB.creator='${esc(s.creator)}';closeSheet();openEcon('creators')">${esc(s.creatorName)}</a>`)}
     <p class="muted" style="margin:6px 0 0;font-size:12px">♥ ${s.likes} likes · ⭐ ${s.wants} want it · ${s.owners} own it · ${s.requests} asking to swap · ${s.trades} swaps lately. Estimated value is not a sale price.</p>`;
   openSheet(cardHTML(id, {size:'big'}) + `<div class="panel" style="width:min(92vw,380px)">${info}</div>
@@ -1032,11 +1036,26 @@ function viewCreators(){
   const L = LAB.data, c = L.creators.find(x => x.id === LAB.creator);
   if (c) return `<button onclick="LAB.creator='';renderEcon()">← All creators</button><div class="panel"><b style="font-size:20px">${esc(c.name)}</b>
       <p class="muted" style="margin:4px 0">${c.cards} cards · ♥ ${c.likes} likes · reputation <b>${c.reputation}</b></p><p class="muted" style="margin:0;font-size:12px">Reputation grows when other players like, want and swap this creator's cards and games.</p></div>
+    ${c.packs && c.packs.length ? `<h2>Packs</h2>${c.packs.map(packBox).join('')}` : ''}
     <h2>Most popular cards</h2>${grid(c.top.map(id => tile(id)))}
     <h2>All cards</h2>${grid(Object.values(L.stats).filter(s => s.creator === c.id && matchQ(s.id)).sort((a, b) => b.popularity - a.popularity).map(s => tile(s.id)))}
     ${c.games.length ? `<h2>Games</h2>${L.games.filter(g => c.games.includes(g.id)).map(gameRow).join('')}` : ''}`;
   return L.creators.slice().sort((a, b) => b.reputation - a.reputation).map(x => `<button class="big sub" onclick="LAB.creator='${esc(x.id)}';renderEcon()">👤 ${esc(x.name)}<small>${x.cards} cards · ♥ ${x.likes} likes · reputation ${x.reputation}</small></button>`).join('')
     + '<p class="muted" style="font-size:13px">Cards you make in Card Lab show under your name.</p>';
+}
+
+// A creator's pack, with the ➕ Addition badge when it works well with another pack by the same creator.
+function packBox(p){
+  const n = p.cards.length, kinds = Object.entries(p.types).map(([t, k]) => `${k} ${({Place:'Location',Gear:'Equipment',Power:'Super Power',Boss:'Super-Villain'})[t] || t}`).join(' · ');
+  return `<div class="packbox${p.addition ? ' pairs' : ''}"><div class="row spread" style="gap:8px"><b style="font-size:16px">📦 ${esc(p.name)}</b>${p.addition ? '<span class="addon">➕ Addition</span>' : ''}</div>
+    <p class="muted" style="margin:2px 0 0;font-size:12px">${n} card${n === 1 ? '' : 's'} · ${esc(kinds)}</p>
+    ${p.worksWith.map(w => `<p style="margin:6px 0 0;font-size:13px">Works well with <b style="color:var(--accent)">📦 ${esc(w.with)}</b><br><span class="muted">${esc(w.why.join(' · '))}</span></p>`).join('')}
+    ${grid(p.cards.filter(id => LAB.data.stats[id]).map(id => tile(id)))}</div>`;
+}
+function cardPack(id){ // the pack a card is in, for the card sheet
+  const d = DEFS[id], L = LAB.data; if (!d || !d.pack || !L) return null;
+  for (const c of L.creators) for (const p of c.packs || []) if (p.cards.includes(id)) return p;
+  return null;
 }
 
 // ----- Game Creation -----

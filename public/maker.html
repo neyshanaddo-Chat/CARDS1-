@@ -251,7 +251,9 @@ const TEMPLATES=[
   {t:'Hideout',type:'Place',cost:5,vp:1,fx:[['reveal:"Hero"']],d:['#2fae6d','#06170e','#d6ffe8','grid','star']},
   {t:'Super-Villain',type:'Boss',cost:10,power:4,vp:6,fx:[['appear:"discardTwo"']],d:['#16121f','#3b0d18','#ff3b5c','halftone','claw']},
 ];
-const blank=()=>({name:'',type:'Hero',cost:3,power:1,draw:0,attack:0,defense:false,remove:0,vp:1,count:1,note:'',fullArt:false});
+let lastPack='', lastAddOn=''; // new cards go in the pack you used last
+const blank=()=>({name:'',type:'Hero',cost:3,power:1,draw:0,attack:0,defense:false,remove:0,vp:1,count:1,note:'',fullArt:false,pack:lastPack,addOnFor:lastAddOn});
+const myPacks=()=>[...new Map(Object.values(DEFS).filter(x=>x.custom&&!x.deleted&&x.pack).map(x=>[x.pack.trim().toLowerCase(),x.pack.trim()])).values()].sort();
 const newDesign=d=>({art:window.CardCreator?'creator':'hero',c1:d?d[0]:'#2f7cf6',c2:d?d[1]:'#0c1a3a',c3:d?d[2]:'#ffd23f',pattern:d?d[3]:'rays',emblem:d?d[4]:'bolt',cape:true,mask:true,skin:'#c68642'});
 const effById=id=>EFFECTS.find(e=>e.id===id);
 const fxText=()=>picks.map(p=>{const e=effById(p.id);return e&&e.text?e.text.split('{n}').join(p.n):''}).filter(Boolean);
@@ -278,6 +280,8 @@ function view(){
       <div style="flex:1;min-width:190px">
         <label>Name</label><input id="name" maxlength="40" value="${esc(c.name)}" placeholder="e.g. Midnight Falcon">
         <div class="two"><label>Type<select id="type">${TYPES.map(([t,n])=>`<option value="${t}" ${t===c.type?'selected':''}>${n}</option>`).join('')}</select></label>${num('count','Copies',1,10)}</div>
+        <label>Pack <span class="muted" style="font-weight:500">(group your cards)</span></label><input id="pack" maxlength="30" list="packList" value="${esc(c.pack||'')}" placeholder="e.g. Night Watch"><datalist id="packList">${myPacks().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+        <label>Add-on for another pack?</label><select id="addOnFor"><option value="">No, it stands alone</option>${myPacks().filter(n=>n.toLowerCase()!==String(c.pack||'').trim().toLowerCase()).map(n=>`<option value="${esc(n)}" ${n===c.addOnFor?'selected':''}>➕ ${esc(n)}</option>`).join('')}</select>
       </div></div>
     <h2>What it does</h2>
     <div class="three">${num('cost','Cost',0,20)}${num('vp','Points (VP)',-5,20)}${num('power','+Power',0,10)}</div>
@@ -307,9 +311,9 @@ function view(){
     <p class="err" id="err"></p>
   </div>
   <h2>Your cards (${mine.length} kinds, ${mine.reduce((s,c)=>s+(+c.count||1),0)} cards)</h2>
-  <div class="list">${mine.map(c=>`<div class="item">${cardHTML(c,c.image)}<div style="flex:1"><b>${esc(c.name)}</b><div class="muted" style="font-size:13px">${esc((TYPES.find(t=>t[0]===c.type)||[0,c.type])[1])} · cost ${c.cost} · ${c.vp} VP · ×${c.count}</div>
+  <div class="list">${mine.map(c=>`<div class="item">${cardHTML(c,c.image)}<div style="flex:1"><b>${esc(c.name)}</b><div class="muted" style="font-size:13px">${esc((TYPES.find(t=>t[0]===c.type)||[0,c.type])[1])} · cost ${c.cost} · ${c.vp} VP · ×${c.count}${c.pack?` · 📦 ${esc(c.pack)}${c.addOnFor?` (➕ ${esc(c.addOnFor)})`:''}`:''}</div>
     <div class="row" style="margin-top:8px"><button onclick="edit('${c.id}')">Edit</button><button onclick="edit('${c.id}',true)">Copy</button><button class="danger" onclick="del('${c.id}')">Delete</button></div></div></div>`).join('')||'<p class="muted">No cards yet.</p>'}</div>`;
-  for(const id of ['name','type','count','cost','vp','power','draw','attack','remove','note','defense','fullArt']) { const el=$('#'+id); if(el) el.addEventListener('input',()=>{keep();preview();}); }
+  for(const id of ['name','type','count','cost','vp','power','draw','attack','remove','note','defense','fullArt','pack','addOnFor']) { const el=$('#'+id); if(el) el.addEventListener('input',()=>{keep();preview();}); }
   const f=$('#file'); if(f) f.addEventListener('change',e=>readPhoto(e.target.files[0]));
   if(rawImg===null && design.rawImage){ const im=new Image(); im.onload=()=>{rawImg=im;preview();}; im.src=imgSrc(design.rawImage); rawImg=false; }
   preview(); if(PHOTOS) showPhotos();
@@ -340,7 +344,7 @@ function copyCard(id){ const x=DEFS[id]; if(!x) return; resetEditor();
   else if(x.image){ design.art='photo'; const im=new Image(); im.onload=()=>{rawImg=im;preview();}; im.src=imgSrc(x.image); rawImg=false; }
   view(); scrollTo(0,0); }
 function form(){const g=id=>$('#'+id);return{id:editing&&editing.id,name:g('name').value,type:g('type').value,count:+g('count').value,cost:+g('cost').value,vp:+g('vp').value,
-  power:+g('power').value,draw:+g('draw').value,attack:+g('attack').value,remove:+g('remove').value,defense:g('defense').checked,note:g('note').value,fullArt:g('fullArt')?g('fullArt').checked:false};}
+  power:+g('power').value,draw:+g('draw').value,attack:+g('attack').value,remove:+g('remove').value,defense:g('defense').checked,note:g('note').value,fullArt:g('fullArt')?g('fullArt').checked:false,pack:g('pack').value.trim(),addOnFor:g('pack').value.trim()?g('addOnFor').value:''};}
 
 // ---- card art: colours, pattern, then a hero figure, an emblem or your photo ----
 function emblemPath(x,name,cx,cy,r,col){
@@ -398,7 +402,7 @@ const CSTEPS=[['preset','Preset'],['style','Style'],['character','Character'],['
 function cbig(){ if(!creatorSVG) return; const o=document.createElement('div'); o.className='cc-big'; o.setAttribute('role','dialog'); o.setAttribute('aria-label','Card, tap to close');
   o.innerHTML=`<img alt="Your card" src="${CardCreator.svgURL(creatorSVG)}"><p>Tap to close</p>`; o.onclick=()=>o.remove(); document.body.appendChild(o); }
 // Random card: name, numbers and a whole look. Everything stays editable afterwards.
-function rollCard(){ const c=CardCreator.randomCard(); resetEditor(); editing=c; picks=[]; design={...newDesign(),art:'creator'}; ensureCreator(); CardCreator.randomLook(c,design); cstep='preset'; view(); scrollTo({top:0,behavior:'smooth'}); }
+function rollCard(){ const c=CardCreator.randomCard(); resetEditor(); editing={pack:lastPack,addOnFor:lastAddOn,...c}; picks=[]; design={...newDesign(),art:'creator'}; ensureCreator(); CardCreator.randomLook(c,design); cstep='preset'; view(); scrollTo({top:0,behavior:'smooth'}); }
 function rollLook(){ keep(); ensureCreator(); CardCreator.randomLook(editing||blank(),design); view(); }
 function ensureCreator(){
   if(design.character&&design.present) return;
@@ -491,6 +495,7 @@ async function saveCard(){
   if(card.fullArt&&design.art!=='photo') card.fullArt=false;
   $('#err').textContent='Saving…';
   if(design.art==='creator'){ card.fullArt=false; try{ artURL=await CardCreator.toJPEG(creatorSVG||CardCreator.render(card,design)); }catch(e){ return $('#err').textContent='Could not draw the card picture. Try again.'; } }
+  lastPack=card.pack; lastAddOn=card.addOnFor;
   const body={card,device:DEVICE}; if(artURL) body.imageData=artURL; if(rawPhoto) body.rawData=rawPhoto;
   const r=await fetch('/api/cards',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));
