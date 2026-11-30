@@ -862,5 +862,13 @@
   "v": "starterOrTop",
   "label": "Foe destroys a Starter (or their top card)",
   "text": "ATTACK: your opponent destroys a Starter card in their hand. If they cannot, they destroy the top card of their deck."
+ },
+ {
+  "id": "trashHero:true",
+  "group": "Destroy and clean up",
+  "k": "trashHero",
+  "v": true,
+  "label": "Bring back a destroyed Hero, or +2 power",
+  "text": "You may take a Hero from the destroyed pile and put it into any player's discard pile. If you do not, +2 power."
  }
 ]

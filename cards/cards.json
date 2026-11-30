@@ -1357,5 +1357,19 @@
   "text": "ATTACK: your opponent destroys a Starter card in their hand. If they cannot, they destroy the top card of their deck.",
   "image": "cards/art/bone-archer.svg",
   "poster": "cards/art/poster-bone-archer.svg"
+ },
+ {
+  "id": "pale-ring",
+  "name": "Pale Dawn Ring",
+  "type": "Gear",
+  "cost": 5,
+  "vp": 0,
+  "vpRings": true,
+  "ring": true,
+  "count": 1,
+  "trashHero": true,
+  "text": "You may take a Hero from the destroyed pile and put it into any player's discard pile. If you do not, +2 power. At the end of the game, worth 1 VP for each Power Ring you own.",
+  "image": "cards/art/pale-ring.svg",
+  "poster": "cards/art/poster-pale-ring.svg"
  }
 ]

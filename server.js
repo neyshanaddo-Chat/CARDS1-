@@ -449,6 +449,17 @@ function answerOffer(p, offerId, choice) {
       const k = p.played.findIndex(c => c.uid === copy.uid); if (k >= 0) p.played.splice(k, 1);
       return;
     }
+  } else if (o.kind === 'trashHero') {
+    const c = choice && choice !== 'none' ? game.trashed.find(x => x.uid === choice && def(x.id).type === 'Hero') : null;
+    if (c) offer(p, { kind: 'heroWhere', source: o.source, card: c });
+    else { p.power += 2; log(`${o.source}: +2 power.`); }
+  } else if (o.kind === 'heroWhere') {
+    const j = game.trashed.findIndex(x => x.uid === o.card.uid);
+    if (j >= 0) {
+      const who = choice === 'foe' ? game.players[1 - game.players.indexOf(p)] : p;
+      const c = game.trashed.splice(j, 1)[0]; who.discard.push(c);
+      log(`${p.name} takes ${def(c.id).name} from the destroyed pile and puts it in ${who === p ? 'their own' : who.name + "'s"} discard pile (${o.source}).`);
+    }
   } else if (o.kind === 'destroyHand' && o.optional && (!choice || choice === 'skip')) {
     // chose not to destroy
   } else if (o.kind === 'destroyHand') {
@@ -472,6 +483,8 @@ function autoAnswer(p) {
     else if (o.kind === 'purgeFoeZero') answerOffer(p, o.id, 'yes');
     else if (o.kind === 'trashPick') answerOffer(p, o.id, o.cards.slice().sort((x, y) => (Number(def(y.id).vp) || 0) - (Number(def(x.id).vp) || 0))[0].uid);
     else if (o.kind === 'maceWho') answerOffer(p, o.id, 'me');
+    else if (o.kind === 'trashHero') { const h = o.cards.slice().sort((x, y) => cost(y) - cost(x))[0]; answerOffer(p, o.id, h && cost(h) >= 3 ? h.uid : 'none'); }
+    else if (o.kind === 'heroWhere') answerOffer(p, o.id, 'me');
     else if (o.kind === 'borrowFoe') answerOffer(p, o.id, cost(o.card) > 0 ? 'yes' : 'no');
     else if (o.kind === 'gainGear' || o.kind === 'budgetGain') answerOffer(p, o.id, 'none');
     else if (o.kind === 'keepOne') { const best = o.cards.slice().sort((a, b) => cost(b) - cost(a))[0]; answerOffer(p, o.id, best.uid); }
@@ -672,6 +685,7 @@ function playCard(p, uid) {
     else log(`${d.name}: no line-up card shares a name with a destroyed card.`);
   }
   if (d.maceReveal) offer(p, { kind: 'maceWho', source: d.name });
+  if (d.trashHero) { const hs = uniqueById(game.trashed.filter(x => def(x.id).type === 'Hero')); if (hs.length) offer(p, { kind: 'trashHero', source: d.name, cards: hs }); else { p.power += 2; log(`${d.name}: +2 power.`); } }
   if (d.attackKind) {
     const o = game.players[1 - game.players.indexOf(p)];
     if (!tryBlock(o, d.name)) {

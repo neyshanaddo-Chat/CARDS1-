@@ -1,5 +1,5 @@
-// Tests for the eight cards added from Neyshan's Crisis 2 photos (Blood Tithe, Mote Knight, Grave Relic,
-// Starfall Mace, Prism Surge, The Drowned King, The Grave Mind, Bone Archer). Run from the project folder:  node tests/photo-cards.test.js
+// Tests for the nine cards added from Neyshan's Crisis 2 photos (Blood Tithe, Mote Knight, Grave Relic,
+// Starfall Mace, Prism Surge, The Drowned King, The Grave Mind, Bone Archer, Pale Dawn Ring). Run from the project folder:  node tests/photo-cards.test.js
 // It loads the game logic from server.js into a sandbox with an in-memory file system, so nothing on disk changes.
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), assert = require('assert');
 const ROOT = path.join(__dirname, '..');
@@ -34,17 +34,17 @@ function play(T, p, id) { const c = T.inst(id); p.hand.push(c); T.playCard(p, c.
 const offer = (p, kind) => { const o = p.fx.offers.find(x => x.kind === kind); assert.ok(o, 'expected a ' + kind + ' choice'); return o; };
 
 console.log('Card data');
-test('all eight cards exist with art and poster files', () => {
+test('all nine cards exist with art and poster files', () => {
   const T = world();
-  for (const id of ['blood-tithe', 'mote-knight', 'grave-relic', 'starfall-mace', 'prism-surge', 'drowned-king', 'grave-mind', 'bone-archer']) {
+  for (const id of ['blood-tithe', 'mote-knight', 'grave-relic', 'starfall-mace', 'prism-surge', 'drowned-king', 'grave-mind', 'bone-archer', 'pale-ring']) {
     const d = T.def(id); assert.ok(d && !d.placeholder, id);
     assert.ok(fs.existsSync(path.join(ROOT, d.image)) && fs.existsSync(path.join(ROOT, d.poster)), id + ' art');
   }
 });
 test('no card is a DC name', () => {
   const T = world();
-  for (const id of ['blood-tithe', 'mote-knight', 'grave-relic', 'starfall-mace', 'prism-surge', 'drowned-king', 'grave-mind', 'bone-archer'])
-    assert.ok(!/rage blood|atom|batman|nth metal|emotional spectrum|aquaman|lantern|martian|manhunter|green arrow/i.test(T.def(id).name + T.def(id).text));
+  for (const id of ['blood-tithe', 'mote-knight', 'grave-relic', 'starfall-mace', 'prism-surge', 'drowned-king', 'grave-mind', 'bone-archer', 'pale-ring'])
+    assert.ok(!/rage blood|atom|batman|nth metal|emotional spectrum|aquaman|lantern|martian|manhunter|green arrow|white lantern/i.test(T.def(id).name + T.def(id).text));
 });
 
 console.log('Blood Tithe');
@@ -180,6 +180,24 @@ test('no Starter in hand: top card of their deck is destroyed', () => {
   b.hand.push(T.inst('grinner')); b.deck.push(T.inst('jab'), T.inst('quick-cadet'));
   play(T, a, 'bone-archer');
   assert.deepEqual(ids(g.trashed), ['quick-cadet']); assert.equal(b.deck.length, 1);
+});
+
+console.log('Pale Dawn Ring');
+test('brings a destroyed Hero back into your opponent\'s discard pile', () => {
+  const { T, g, a, b } = fresh();
+  g.trashed.push(T.inst('quick-cadet'), T.inst('grinner'));
+  play(T, a, 'pale-ring');
+  const o = offer(a, 'trashHero'); assert.deepEqual(ids(o.cards), ['quick-cadet']);
+  T.answerOffer(a, o.id, o.cards[0].uid);
+  T.answerOffer(a, offer(a, 'heroWhere').id, 'foe');
+  assert.deepEqual(ids(b.discard), ['quick-cadet']); assert.deepEqual(ids(g.trashed), ['grinner']); assert.equal(a.power, 0);
+});
+test('+2 power if you decline, or if no Hero was destroyed', () => {
+  const { T, g, a } = fresh(); g.trashed.push(T.inst('quick-cadet'));
+  play(T, a, 'pale-ring'); T.answerOffer(a, offer(a, 'trashHero').id, 'none');
+  assert.equal(a.power, 2);
+  const w = fresh(); play(w.T, w.a, 'pale-ring'); assert.equal(w.a.power, 2);
+  assert.ok(T.def('pale-ring').ring && T.def('pale-ring').vpRings);
 });
 
 console.log('Bot / end of turn');

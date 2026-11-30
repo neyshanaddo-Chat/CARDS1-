@@ -1478,6 +1478,9 @@ function offerSheet(){
   if (o.kind==='trashPick') body = pick(o.cards, 'Tap a destroyed card to put it into your hand.');
   if (o.kind==='borrowFoe') body = `<div class="grid" style="justify-content:center">${cardHTML(o.card.id)}</div><div class="muted" style="text-align:center">Your opponent discarded this. Play it now? It goes back to their discard pile afterwards.</div>
     <div class="actions" style="width:100%"><button class="primary" ${ans('yes')}>Play it</button><button ${ans('no')}>No</button></div>`;
+  if (o.kind==='trashHero') body = pick(o.cards, 'Tap a destroyed Hero to bring it back. You choose whose discard pile it goes to next.') + `<div class="actions" style="width:100%"><button ${ans('none')}>Take +2 power instead</button></div>`;
+  if (o.kind==='heroWhere') body = `<div class="grid" style="justify-content:center">${cardHTML(o.card.id)}</div><div class="muted" style="text-align:center">Whose discard pile does it go to?</div>
+    <div class="actions" style="width:100%"><button class="primary" ${ans('me')}>Mine</button><button ${ans('foe')}>My opponent's</button></div>`;
   if (o.kind==='maceWho') body = `<div class="panel" style="text-align:center">Who reveals the top card of their deck? If it is a Hero, they draw it. If not, they may discard it.</div>
     <div class="actions"><button class="primary" ${ans('me')}>Me</button><button ${ans('foe')}>My opponent</button></div>`;
   if (o.kind==='discardToTop') body = pick((S.discard||[]).filter(c=>!o.filter||d(c.id).type===o.filter), 'Tap a card to put on top of your deck.') + `<div class="actions" style="width:100%"><button ${ans('skip')}>Skip</button></div>`;
