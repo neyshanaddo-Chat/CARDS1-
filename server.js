@@ -11,6 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
@@ -1302,9 +1303,21 @@ function cookies(req) {
   return out;
 }
 const authed = req => cookies(req).pin === PIN;
+// Pages are big (the phone version is several MB), so send them gzipped: phones load them much faster over wifi.
+const gzCache = new Map();
+function gzip(buf) {
+  const key = crypto.createHash('md5').update(buf).digest('hex');
+  let z = gzCache.get(key);
+  if (!z) { z = zlib.gzipSync(buf, { level: 6 }); gzCache.set(key, z); if (gzCache.size > 24) gzCache.delete(gzCache.keys().next().value); }
+  return z;
+}
 function send(res, code, body, type = 'application/json') {
-  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
-  res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+  let out = typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);
+  const headers = { 'Content-Type': type, 'Cache-Control': 'no-store' };
+  const accepts = res.req && /\bgzip\b/.test(res.req.headers['accept-encoding'] || '');
+  if (accepts && out.length > 2048) { out = gzip(Buffer.isBuffer(out) ? out : Buffer.from(out)); headers['Content-Encoding'] = 'gzip'; headers.Vary = 'Accept-Encoding'; }
+  res.writeHead(code, headers);
+  res.end(out);
 }
 function readBody(req, limit = 8 * 1024 * 1024) {
   return new Promise((resolve, reject) => {

@@ -1,8 +1,8 @@
 // ---- Classic card games: the screens for Crazy Eights, Gin Rummy and Blackjack. ----
 // The rules live in classic-games.js. This file runs after the main game page script and uses its helpers
 // (S, act, api, render, topbar, openSheet, toast, beep, buzz...). The phone build copies it into phone.html.
-const CL = { kind: 'eights', sel: null, lastSeq: 0, gameId: null, bet: 10, level: 'medium', target: 100, hands: 10, flying: 0 };
-try { Object.assign(CL, JSON.parse(localStorage.getItem('hdb-classic') || '{}'), { sel: null, lastSeq: 0, flying: 0 }); } catch {}
+const CL = { kind: 'eights', sel: null, lastSeq: 0, gameId: null, bet: 10, level: 'medium', target: 100, hands: 10 };
+try { Object.assign(CL, JSON.parse(localStorage.getItem('hdb-classic') || '{}'), { sel: null, lastSeq: 0 }); } catch {}
 const clSave = () => { try { localStorage.setItem('hdb-classic', JSON.stringify({ kind: CL.kind, bet: CL.bet, level: CL.level, target: CL.target, hands: CL.hands })); } catch {} };
 
 // ---------- the cards themselves: an original four-colour deck ----------
@@ -284,7 +284,8 @@ function classicUpdate(prev, v) {
   if (v.phase === 'playing' && v.turn === v.seat && prev.turn !== v.turn) { setTimeout(() => { beep('turn'); buzz(40); }, 500); }
 }
 // Keep the fans the right size when the phone turns.
-addEventListener('resize', () => { if (S && S.kind && S.kind !== 'apes' && S.seat >= 0 && S.phase !== 'lobby') render(); });
+let clResize = null;
+addEventListener('resize', () => { clearTimeout(clResize); clResize = setTimeout(() => { if (S && S.kind && S.kind !== 'apes' && S.seat >= 0 && S.phase !== 'lobby') render(); }, 150); });
 
 // When a friend has set up a game, show it at the top of the Games page.
 (function () {
