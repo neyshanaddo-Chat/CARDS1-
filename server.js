@@ -267,6 +267,9 @@ const cheapestIdx = (list, min = 0) => {
   list.forEach((c, i) => { if (cost(c) >= min && (best < 0 || cost(c) < cost(list[best]))) best = i; });
   return best;
 };
+// Index of a cost-0 card in a pile, taking the ids in `order` first (or -1).
+const zeroPick = (list, order) => { for (const id of order) { const j = list.findIndex(c => c.id === id && cost(c) === 0); if (j >= 0) return j; } return list.findIndex(c => cost(c) === 0); };
+const uniqueById = list => list.filter((c, i) => list.findIndex(x => x.id === c.id) === i);
 const toHandOk = (c, o) => (!o.cardId || c.id === o.cardId) && (!o.cardType || def(c.id).type === o.cardType);
 function offer(p, o) { p.fx.offers.push({ id: 'o' + (uidCounter++), ...o }); }
 function answerOffer(p, offerId, choice) {
@@ -400,6 +403,52 @@ function answerOffer(p, offerId, choice) {
       const k = p.played.findIndex(c => c.uid === copy.uid); if (k >= 0) p.played.splice(k, 1);
       return;
     }
+  } else if (o.kind === 'purgeOwnZero') {
+    if (choice && choice !== 'skip') {
+      const j = p.discard.findIndex(c => c.uid === choice && cost(c) === 0);
+      if (j < 0) throw new Error('Pick a card costing 0 from your discard pile.');
+      const c = p.discard.splice(j, 1)[0]; game.trashed.push(c); log(`${p.name} destroys ${def(c.id).name} from their discard pile (${o.source}).`);
+    }
+  } else if (o.kind === 'purgeFoeZero') {
+    const f = game.players[1 - game.players.indexOf(p)];
+    if (choice === 'yes') {
+      const j = zeroPick(f.discard, [WOUND, STARTER_BLANK, STARTER_POWER]);
+      if (j >= 0) { const c = f.discard.splice(j, 1)[0]; game.trashed.push(c); log(`${f.name} destroys ${def(c.id).name} from their discard pile, so ${p.name} draws a card (${o.source}).`); draw(p, 1); }
+      else log(`${f.name} has no card costing 0 in their discard pile (${o.source}).`);
+    }
+  } else if (o.kind === 'shrinkSwap') {
+    if (choice && choice !== 'skip') {
+      const j = p.hand.findIndex(c => c.uid === choice);
+      if (j < 0) throw new Error('Pick a card in your hand.');
+      const c = p.hand.splice(j, 1)[0]; game.trashed.push(c);
+      const k = cost(c), same = game.trashed.filter(x => x !== c && cost(x) === k);
+      log(`${p.name} destroys ${def(c.id).name} (${o.source}).`);
+      if (same.length === 1) { game.trashed.splice(game.trashed.indexOf(same[0]), 1); p.hand.push(same[0]); log(`${p.name} takes ${def(same[0].id).name} from the destroyed pile into their hand.`); }
+      else if (same.length) offer(p, { kind: 'trashPick', source: o.source, cards: uniqueById(same) });
+      else log(`No other card costing ${k} is in the destroyed pile.`);
+    }
+  } else if (o.kind === 'trashPick') {
+    const j = game.trashed.findIndex(c => c.uid === choice && o.cards.some(x => x.uid === choice));
+    if (j < 0) throw new Error('Pick one of the destroyed cards.');
+    const c = game.trashed.splice(j, 1)[0]; p.hand.push(c); log(`${p.name} takes ${def(c.id).name} from the destroyed pile into their hand.`);
+  } else if (o.kind === 'maceWho') {
+    const who = choice === 'foe' ? game.players[1 - game.players.indexOf(p)] : p;
+    const t = revealTop(who);
+    if (!t) log(`${who.name} has no cards to reveal (${o.source}).`);
+    else if (def(t.id).type === 'Hero') { who.hand.push(who.deck.pop()); log(`${who.name} reveals ${def(t.id).name}, a Hero, and draws it (${o.source}).`); }
+    else if (who === p) { log(`${p.name} reveals ${def(t.id).name} on top of their deck.`); offer(p, { kind: 'peekKeep', source: o.source, card: t }); }
+    else if (cost(t) === 0) { who.discard.push(who.deck.pop()); log(`${who.name} reveals ${def(t.id).name} and discards it (${o.source}).`); }
+    else log(`${who.name} reveals ${def(t.id).name} and keeps it on top of their deck (${o.source}).`);
+  } else if (o.kind === 'borrowFoe') {
+    if (choice === 'yes') {
+      p.fx.offers.splice(i, 1);
+      const copy = { uid: 'u' + (uidCounter++), id: o.card.id };
+      log(`${p.name} plays their opponent's ${def(o.card.id).name}, which stays in its owner's discard pile (${o.source}).`);
+      p.hand.push(copy); p.fx.copying = true;
+      try { playCard(p, copy.uid); } finally { p.fx.copying = false; }
+      const k = p.played.findIndex(c => c.uid === copy.uid); if (k >= 0) p.played.splice(k, 1);
+      return;
+    }
   } else if (o.kind === 'destroyHand' && o.optional && (!choice || choice === 'skip')) {
     // chose not to destroy
   } else if (o.kind === 'destroyHand') {
@@ -419,6 +468,11 @@ function autoAnswer(p) {
     else if (o.kind === 'destroyHand' && p.hand.length) answerOffer(p, o.id, p.hand[cheapestIdx(p.hand)].uid);
     else if (o.fallback || ['destroyForPower', 'borrowLineup', 'mainPeek2'].includes(o.kind)) answerOffer(p, o.id, 'none');
     else if (o.kind === 'heroTopOrDraw' || o.kind === 'villainTopOrDraw') answerOffer(p, o.id, 'draw');
+    else if (o.kind === 'purgeOwnZero') { const j = zeroPick(p.discard, [WOUND, STARTER_BLANK]); answerOffer(p, o.id, j >= 0 ? p.discard[j].uid : 'skip'); }
+    else if (o.kind === 'purgeFoeZero') answerOffer(p, o.id, 'yes');
+    else if (o.kind === 'trashPick') answerOffer(p, o.id, o.cards.slice().sort((x, y) => (Number(def(y.id).vp) || 0) - (Number(def(x.id).vp) || 0))[0].uid);
+    else if (o.kind === 'maceWho') answerOffer(p, o.id, 'me');
+    else if (o.kind === 'borrowFoe') answerOffer(p, o.id, cost(o.card) > 0 ? 'yes' : 'no');
     else if (o.kind === 'gainGear' || o.kind === 'budgetGain') answerOffer(p, o.id, 'none');
     else if (o.kind === 'keepOne') { const best = o.cards.slice().sort((a, b) => cost(b) - cost(a))[0]; answerOffer(p, o.id, best.uid); }
     else if (o.kind === 'discardToHand') answerOffer(p, o.id, p.discard.filter(c => toHandOk(c, o)).slice(0, o.max).map(c => c.uid).join(','));
@@ -606,6 +660,18 @@ function playCard(p, uid) {
     const playedRings = new Set(p.played.filter(x => def(x.id).ring).map(x => x.id));
     if (playedRings.size >= 3) { log(`${p.name} has played three different Power Rings with ${d.name}!`); game.instantWinner = p.name; }
   }
+  if (d.purgeZero) { // You, your opponent, both or neither destroy a cost-0 card from the discard pile. If your opponent does, you draw.
+    if (p.discard.some(x => cost(x) === 0)) offer(p, { kind: 'purgeOwnZero', source: d.name });
+    offer(p, { kind: 'purgeFoeZero', source: d.name });
+  }
+  if (d.shrinkSwap && p.hand.length) offer(p, { kind: 'shrinkSwap', source: d.name });
+  if (d.trashNameGain) {
+    const names = new Set(game.trashed.map(x => def(x.id).name));
+    const got = game.lineup.filter(x => !x.borrowedBy && names.has(def(x.id).name));
+    if (got.length) { game.lineup = game.lineup.filter(x => !got.includes(x)); p.discard.push(...got); log(`${p.name} gains ${got.map(x => def(x.id).name).join(', ')} from the line-up (${d.name}).`); }
+    else log(`${d.name}: no line-up card shares a name with a destroyed card.`);
+  }
+  if (d.maceReveal) offer(p, { kind: 'maceWho', source: d.name });
   if (d.attackKind) {
     const o = game.players[1 - game.players.indexOf(p)];
     if (!tryBlock(o, d.name)) {
@@ -626,6 +692,22 @@ function playCard(p, uid) {
       }
       if (d.attackKind === 'randomDiscard' && o.hand.length) {
         const x = o.hand.splice(Math.floor(Math.random() * o.hand.length), 1)[0]; o.discard.push(x); log(`${o.name} discards ${def(x.id).name} at random (${d.name}).`);
+      }
+      if (d.attackKind === 'zeroToBottom') {
+        const moved = [];
+        for (let k = 0; k < 2; k++) { const j = zeroPick(o.discard, [STARTER_POWER, STARTER_BLANK, WOUND]); if (j < 0) break; moved.push(o.discard.splice(j, 1)[0]); }
+        o.deck.unshift(...moved);
+        log(moved.length ? `${o.name} puts ${moved.map(x => def(x.id).name).join(' and ')} from their discard pile on the bottom of their deck (${d.name}).` : `${o.name} has no card costing 0 in their discard pile (${d.name}).`);
+      }
+      if (d.attackKind === 'starterOrTop') {
+        const k = zeroPick(o.hand.filter(x => def(x.id).type === 'Starter'), [STARTER_BLANK, STARTER_POWER]);
+        const starters = o.hand.filter(x => def(x.id).type === 'Starter');
+        if (k >= 0) { const x = starters[k]; o.hand.splice(o.hand.indexOf(x), 1); game.trashed.push(x); log(`${o.name} destroys ${def(x.id).name} from their hand (${d.name}).`); }
+        else { const t = revealTop(o); if (t) { o.deck.pop(); game.trashed.push(t); log(`${o.name} has no Starter in hand, so destroys ${def(t.id).name} from the top of their deck (${d.name}).`); } }
+      }
+      if (d.attackKind === 'randomBorrow' && o.hand.length) {
+        const x = o.hand.splice(crypto.randomInt(0, o.hand.length), 1)[0]; o.discard.push(x); log(`${o.name} discards ${def(x.id).name} at random (${d.name}).`);
+        if (!['Boss', 'Place', 'Character'].includes(def(x.id).type)) offer(p, { kind: 'borrowFoe', source: d.name, card: x });
       }
       if (d.attackKind === 'oddTop') {
         const t = revealTop(o);

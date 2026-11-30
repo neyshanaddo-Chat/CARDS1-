@@ -806,5 +806,61 @@
   "v": true,
   "label": "Puppeteer combo with Mister Whimsy",
   "text": "If you play or have played Mister Whimsy this turn, play each Hero and Villain in the line-up, then return them."
+ },
+ {
+  "id": "purgeZero:true",
+  "group": "Destroy and clean up",
+  "k": "purgeZero",
+  "v": true,
+  "label": "Clear cost-0 cards; draw if your foe does",
+  "text": "You may destroy a card costing 0 in your discard pile. You may make your opponent destroy a card costing 0 in their discard pile. If they do, draw a card."
+ },
+ {
+  "id": "shrinkSwap:true",
+  "group": "Destroy and clean up",
+  "k": "shrinkSwap",
+  "v": true,
+  "label": "Destroy a card, take one with the same cost back",
+  "text": "You may destroy a card in your hand. If you do, take a card with the same cost from the destroyed pile into your hand."
+ },
+ {
+  "id": "trashNameGain:true",
+  "group": "Line-up and main deck",
+  "k": "trashNameGain",
+  "v": true,
+  "label": "Gain line-up cards that match destroyed cards",
+  "text": "Gain every card in the line-up that has the same name as a card in the destroyed pile."
+ },
+ {
+  "id": "maceReveal:true",
+  "group": "Draw and search",
+  "k": "maceReveal",
+  "v": true,
+  "label": "You or your foe reveal: draw it if a Hero",
+  "text": "Choose yourself or your opponent. That player reveals the top card of their deck. If it is a Hero, they draw it. If not, they may discard it."
+ },
+ {
+  "id": "attackKind:\"zeroToBottom\"",
+  "group": "Attacks",
+  "k": "attackKind",
+  "v": "zeroToBottom",
+  "label": "Foe puts two cost-0 cards under their deck",
+  "text": "ATTACK: your opponent puts two cards costing 0 from their discard pile on the bottom of their deck."
+ },
+ {
+  "id": "attackKind:\"randomBorrow\"",
+  "group": "Attacks",
+  "k": "attackKind",
+  "v": "randomBorrow",
+  "label": "Foe discards at random; you may play it",
+  "text": "ATTACK: your opponent discards a random card. You may play that card, then it goes back to their discard pile."
+ },
+ {
+  "id": "attackKind:\"starterOrTop\"",
+  "group": "Attacks",
+  "k": "attackKind",
+  "v": "starterOrTop",
+  "label": "Foe destroys a Starter (or their top card)",
+  "text": "ATTACK: your opponent destroys a Starter card in their hand. If they cannot, they destroy the top card of their deck."
  }
 ]
