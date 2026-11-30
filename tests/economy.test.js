@@ -22,7 +22,7 @@ function world(files = {}) {
     econNow = () => clock;
     this.T = { get lab() { return lab; }, get DEFS() { return DEFS; }, get ECON() { return ECON; }, set clock(v) { clock = v; }, get clock() { return clock; },
       act: (acc, type, extra = {}) => labAction({ type, account: acc, device: 'dev-' + acc, ...extra }),
-      supplyOf, cardCat, auditLab, ownerFromHistory, cardStats, allStats, mint, engage, game: () => game, setGame: g => { game = g; }, labGameCoins, startGame, actInner, learned };`, ctx);
+      supplyOf, cardCat, auditLab, ownerFromHistory, cardStats, allStats, mint, engage, packsOf, saveCustomCard, game: () => game, setGame: g => { game = g; }, labGameCoins, startGame, actInner, learned };`, ctx);
   ctx.mem = mem;
   return ctx;
 }
@@ -292,6 +292,37 @@ test('game popularity counts likes, players, games played and repeat players', (
   const g = T.act('neesh', 'lab').games[0];
   assert.equal(g.plays, 2); assert.equal(g.players, 2); assert.equal(g.repeat, 2); assert.equal(g.likes, 1);
   assert.ok(g.value > g0.value);
+});
+
+console.log('Creator packs');
+const mk = (T, card) => T.saveCustomCard({ card });
+test('a pack made as an add-on, or that boosts the other pack, gets the Addition badge', () => {
+  const { T } = world();
+  mk(T, { name: 'Owl', type: 'Hero', pack: 'Night Watch', cost: 3, power: 2 });
+  mk(T, { name: 'Bat', type: 'Hero', pack: 'Night Watch', cost: 4, draw: 1 });
+  mk(T, { name: 'Gadget', type: 'Gear', pack: 'Toolkit', addOnFor: 'Night Watch', cost: 2, power: 1 });
+  mk(T, { name: 'Rally', type: 'Power', pack: 'Team Up', cost: 3, effects: [{ id: 'cond:{"need":"Hero","power":"{n}"}', n: 2 }] });
+  mk(T, { name: 'Lone', type: 'Place', pack: 'Swamp', cost: 5, vp: 2 });
+  const packs = Object.fromEntries(T.packsOf('neesh').map(p => [p.name, p]));
+  assert.equal(packs['Night Watch'].cards.length, 2);
+  assert.ok(packs.Toolkit.addition); assert.match(packs.Toolkit.worksWith[0].why.join(), /add-on for Night Watch/);
+  assert.ok(packs['Team Up'].addition); assert.equal(packs['Team Up'].worksWith[0].with, 'Night Watch'); assert.match(packs['Team Up'].worksWith[0].why.join(), /boosts Hero/);
+  assert.ok(packs['Night Watch'].addition, 'the base pack also shows what goes with it');
+  assert.equal(packs.Swamp.addition, false); assert.equal(packs.Swamp.worksWith.length, 0);
+});
+test('same-name packs ignore capital letters, and cards with no pack stay out', () => {
+  const { T } = world();
+  mk(T, { name: 'A', type: 'Hero', pack: 'Storm ' }); mk(T, { name: 'B', type: 'Hero', pack: 'storm' }); mk(T, { name: 'C', type: 'Hero' });
+  const packs = T.packsOf('neesh'); assert.equal(packs.length, 1); assert.equal(packs[0].cards.length, 2);
+});
+test('a card cannot be an add-on for its own pack, and add-on needs a pack', () => {
+  const { T } = world();
+  const a = mk(T, { name: 'A', type: 'Hero', pack: 'Solo', addOnFor: 'Solo' }); const b = mk(T, { name: 'B', type: 'Hero', addOnFor: 'Solo' });
+  assert.equal(b.addOnFor, ''); const p = T.packsOf('neesh'); assert.equal(p[0].addOnFor, ''); assert.equal(a.pack, 'Solo');
+});
+test('Creator Profiles lists the packs', () => {
+  const { T } = world(); mk(T, { name: 'A', type: 'Hero', pack: 'One' }); rich(T, 'neesh');
+  const c = T.act('neesh', 'lab').creators.find(x => x.id === 'neesh'); assert.equal(c.packs[0].name, 'One');
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ', some failed' : ''}`);
