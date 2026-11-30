@@ -2191,6 +2191,7 @@ function renderHome(){
       ${tileBtn('✨','Discover','Popular, valuable, rising',"openEcon('discover')")}
       ${tileBtn('👤','Creator Profiles','Who made what',"LAB.creator='';openEcon('creators')")}
       ${tileBtn('🧮','Card calculator','For the real cards',"view='calc';render()")}
+      <button class="navtile" style="grid-column:1/-1" onclick="underDev('Comic Studio (Studio version)')"><span>📖</span><b>Comic Studio</b><small>Studio version: make comic books from your characters and the cards you've made</small></button>
     </div></div>`;
 }
 function goPlay(){ if (S.seat >= 0) { view='game'; return render(); } view = myAccount() ? 'players' : 'who'; render(); }
@@ -2371,6 +2372,7 @@ async function joinGame(solo, opts={}){
 }
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
+  {v:'2026-11-30-2', items:['Comic Studio on the main screen (coming in the Studio version): make comic books from your characters and the cards you have made']},
   {v:'2026-11-30-1', items:['Card Swap on the main screen: list cards, make offers, accept or reject, see every swap','Every card copy has its own number. Normal cards have 5 copies, each Super-Villain has just 1','Like and want cards. Popular cards go up in estimated value, even common ones','Card packs, Discover, Creator Profiles and Game Creation','Card Studio now lives inside Card Lab']},
   {v:'2026-11-29-10', items:['Card Lab: collect cards with coins, send and swap cards with your friend','Rarity: Common, Rare, Epic and Legendary cards, with a limit on how many copies exist','Change any card\'s cost, power and VP, including the original cards','Collection game: play with the cards you both own']},
   {v:'2026-11-28-17', items:['Anything not ready yet shows an Under development message']},
