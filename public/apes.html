@@ -183,6 +183,60 @@ h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)
 .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--danger);color:#fff;padding:10px 14px;border-radius:10px;z-index:20;display:none;max-width:90vw}
 .grid{display:flex;flex-wrap:wrap;gap:8px}
 .scores td{padding:6px 10px}
+/* ---------- Comics & Episodes ---------- */
+.eprow{display:flex;gap:12px;align-items:stretch;text-align:left;width:100%;padding:10px;border-radius:16px;position:relative}
+.eprow .th{flex:0 0 78px;height:104px;border-radius:10px;border:2px solid #000;background:#111 center/cover no-repeat;position:relative;overflow:hidden}
+.eprow .th::after{content:'▶';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;color:#fff;text-shadow:0 2px 6px #000;background:linear-gradient(180deg,transparent 40%,#0008)}
+.eprow .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.eprow .tx b{font-size:17px}.eprow .tx small{font-weight:400;color:var(--muted);font-size:12px}
+.eprow .new{position:absolute;top:8px;right:8px;background:var(--accent);color:#04140b;border-radius:999px;font-size:11px;font-weight:900;padding:2px 8px}
+.edpanel{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:16px;background:var(--panel);border:2px solid #000;box-shadow:0 3px 0 #000}
+.edpanel .th{flex:0 0 72px;height:100px;border-radius:10px;border:2px solid #000;background:#111 center/cover no-repeat;position:relative}
+.edpanel .th span{position:absolute;left:-6px;top:-6px;background:var(--accent);color:#04140b;border-radius:999px;font-weight:900;font-size:12px;padding:1px 7px;border:2px solid #000}
+.edpanel .f{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.edpanel textarea,.edpanel input,.edpanel select,.ed-title{width:100%;box-sizing:border-box;font:inherit;background:var(--input,#15151a);color:var(--text);border:2px solid #000;border-radius:10px;padding:7px 9px}
+.edpanel textarea{min-height:52px;resize:vertical}
+.edpanel .mini{display:flex;gap:6px;min-width:0}.edpanel .mini>*{min-width:0}.edpanel .mini button{flex:1;padding:6px 4px;border-radius:999px;font-size:13px}.ed-seg button{padding:8px 4px;font-size:14px}
+.edbar{position:fixed;left:50%;transform:translateX(-50%);width:min(calc(100vw - 24px),536px);box-sizing:border-box;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;gap:6px;z-index:5;padding:8px;border-radius:18px;background:var(--bg);border:2px solid var(--panel2)}
+.edbar button{flex:1;padding:12px 6px;font-size:14px}
+.pickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;max-height:58vh;overflow-y:auto;padding:2px}
+.pickgrid button{padding:0;border-radius:10px;height:112px;background:#111 center/cover no-repeat;display:flex;align-items:flex-end;overflow:hidden}
+.pickgrid button span{display:block;width:100%;font-size:11px;font-weight:700;background:#000c;color:#fff;padding:3px 4px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pickgrid button.own{border-color:var(--accent)}
+/* the player */
+.ep{position:fixed;inset:0;z-index:200;background:#000;color:#fff;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.ep-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.ep-frame{position:relative;width:min(100vw,calc(100vh * .62));height:min(100vh,calc(100vw / .62));overflow:hidden;background:#000}
+.ep-panel{position:absolute;inset:0;overflow:hidden}
+.ep-bg{position:absolute;inset:-30px;background:center/cover no-repeat;filter:blur(18px) brightness(.45) saturate(1.4)}
+.ep-art{position:absolute;left:4%;right:4%;top:9%;bottom:20%;border:4px solid #000;outline:3px solid #fff;border-radius:6px;background:#111;overflow:hidden;box-shadow:0 10px 40px #000c}
+.ep-img{position:absolute;inset:0;background:center/cover no-repeat;will-change:transform}
+.ep-art::after{content:'';position:absolute;inset:0;background:radial-gradient(#0000 1.2px,transparent 1.3px) 0 0/6px 6px,radial-gradient(circle at 50% 40%,transparent 55%,#0009);mix-blend-mode:multiply;pointer-events:none}
+.ep-who{position:absolute;left:6%;top:calc(9% - 14px);background:var(--accent);color:#04140b;font-weight:900;font-size:13px;letter-spacing:.5px;text-transform:uppercase;padding:3px 10px;border:3px solid #000;border-radius:6px;transform:rotate(-2deg);z-index:2}
+.ep-cap{position:absolute;left:5%;right:5%;bottom:4%;min-height:13%;background:#fff;color:#000;border:4px solid #000;border-radius:14px;padding:10px 12px;font:700 clamp(15px,4.4vw,20px)/1.25 system-ui,sans-serif;box-shadow:5px 5px 0 var(--accent)}
+.ep-cap:empty{display:none}
+.ep-sfx{position:absolute;right:6%;top:16%;font:900 clamp(34px,13vw,66px)/1 Impact,'Arial Black',sans-serif;color:#2bff88;-webkit-text-stroke:3px #000;text-shadow:5px 5px 0 #000,-2px -2px 0 #ff2bd6;transform:rotate(-12deg) scale(0);letter-spacing:1px;z-index:3;pointer-events:none}
+.ep-sfx.go{animation:sfxpop .55s cubic-bezier(.2,1.8,.4,1) forwards}
+.ep-sfx.c1{color:#ff2bd6;text-shadow:5px 5px 0 #000,-2px -2px 0 #2bff88}.ep-sfx.c2{color:#3ad8ff;text-shadow:5px 5px 0 #000,-2px -2px 0 #ff5a1f}.ep-sfx.c3{color:#ff5a1f;text-shadow:5px 5px 0 #000,-2px -2px 0 #3ad8ff}
+@keyframes sfxpop{0%{transform:rotate(-30deg) scale(0)}100%{transform:rotate(-12deg) scale(1)}}
+.ep-panel.in-fade{animation:epfade .5s ease both}.ep-panel.in-zoom{animation:epzoom .55s cubic-bezier(.2,.9,.3,1) both}
+.ep-panel.in-wipe{animation:epwipe .55s cubic-bezier(.7,0,.3,1) both}.ep-panel.in-flash{animation:epfade .25s .12s ease both}
+@keyframes epfade{from{opacity:0}to{opacity:1}}@keyframes epzoom{from{opacity:0;transform:scale(1.5)}to{opacity:1;transform:none}}
+@keyframes epwipe{from{clip-path:polygon(0 0,0 0,-20% 100%,0 100%)}to{clip-path:polygon(0 0,120% 0,100% 100%,0 100%)}}
+.ep-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4}.ep-flash.go{animation:epflash .4s ease}
+@keyframes epflash{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+.ep-title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px}
+.ep-title .no{font:900 14px/1 system-ui;letter-spacing:6px;color:var(--accent);animation:epfade .6s both}
+.ep-title h1{margin:0;font:900 clamp(38px,13vw,72px)/.95 Impact,'Arial Black',sans-serif;text-transform:uppercase;transform:skewX(-8deg);color:#fff;-webkit-text-stroke:2px #000;text-shadow:6px 6px 0 var(--accent),12px 12px 0 #000;animation:epzoom .7s .15s both}
+.ep-title .by{color:#ddd;font-weight:700;animation:epfade .6s .5s both}
+.ep-title .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.ep-bars{position:absolute;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));display:flex;gap:4px;z-index:10}
+.ep-bars i{flex:1;height:4px;border-radius:2px;background:#ffffff40;overflow:hidden}.ep-bars i b{display:block;height:100%;width:0;background:var(--accent)}
+.ep-top{position:absolute;left:8px;right:8px;top:calc(20px + env(safe-area-inset-top));display:flex;justify-content:space-between;z-index:10}
+.ep-top button{padding:8px 14px;border-radius:999px;background:#000a}
+.ep-tap{position:absolute;top:70px;bottom:0;z-index:8}.ep-tap.l{left:0;width:30%}.ep-tap.m{left:30%;width:40%}.ep-tap.r{right:0;width:30%}
+.ep.atend .ep-tap{display:none}
+.ep.paused .ep-panel *,.ep.paused .ep-panel{animation-play-state:paused!important}
+.ep-pausedmark{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:64px;z-index:7;pointer-events:none;text-shadow:0 4px 20px #000}.ep.paused .ep-pausedmark{display:flex}
 </style>
 <style id="card-system">
 /* ===== Card design system (premium gunmetal frame, full-bleed art, flip viewer) =====
@@ -1471,6 +1525,9 @@ const ECONOMY_DEFAULTS = {
   // Stopping fake popularity: one like and one want per player per card, a cap on how fast anyone can change them,
   // and a player who keeps flipping the same like gets flagged (their likes count for less for a while).
   antiSpam: { changesPer10Min: 30, togglesPerDay: 4, flaggedWeight: 0.5, flagDays: 7, selfLikes: false },
+  // Comics and episodes: making a comic is free. Turning it into an episode that everyone can watch costs coins:
+  //   price = base + perPanel × panels. The maker gets viewCoins the first time each other player watches it to the end.
+  episode: { base: 20, perPanel: 5, maxPanels: 12, minPanels: 2, viewCoins: 3, maxComics: 30 },
 };
 const ECON_PATH = path.join(path.dirname(SAVE_PATH), 'economy.json');
 function deepMerge(a, b) { if (!b || typeof b !== 'object' || Array.isArray(b)) return b === undefined ? a : b; const o = { ...a }; for (const k in b) o[k] = a && typeof a[k] === 'object' && !Array.isArray(a[k]) ? deepMerge(a[k], b[k]) : b[k]; return o; }
@@ -1516,7 +1573,7 @@ function tx(kind, f) { const t = { id: newId('t'), at: econNow(), kind, ...f }; 
 function labInit() {
   lab.v = lab.v || 0;
   for (const k of ['coins', 'copies', 'minted', 'likes', 'wants', 'gameLikes', 'gameStats', 'privacy', 'hist']) lab[k] = lab[k] || {};
-  for (const k of ['tx', 'listings', 'offers', 'likeLog', 'flags', 'swaps']) lab[k] = lab[k] || [];
+  for (const k of ['tx', 'listings', 'offers', 'likeLog', 'flags', 'swaps', 'comics']) lab[k] = lab[k] || [];
   if (lab.v < 2) { const had = !!lab.owned; migrateLab(); if (had) saveLab(); }
 }
 // Old Card Lab saves kept a count per card. Turn each into numbered copies, up to the new limits; any extra copies are paid back in coins.
@@ -1749,6 +1806,63 @@ function suggestions(me, stats) { // swaps where both sides get something they a
   return out.sort((a, b) => b.score - a.score).slice(0, 6);
 }
 
+// ----- Comics and episodes -----
+// A comic is a list of panels, each one a card's art with a caption, a sound effect and a camera move. It is free and private.
+// Paying coins turns it into an episode: a fixed copy of the comic that every player can watch as an animated show.
+const MOTIONS = ['zoom-in', 'zoom-out', 'pan-left', 'pan-right', 'shake', 'slam', 'drift'];
+const TRANSITIONS = ['fade', 'wipe', 'zoom', 'flash'];
+function episodePrice(n) { return ECON.episode.base + ECON.episode.perPanel * n; }
+function cleanComic(c) {
+  const E = ECON.episode, str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+  const panels = (Array.isArray(c.panels) ? c.panels : []).slice(0, E.maxPanels).map(p => {
+    const d = DEFS[p && p.card]; if (!d || d.placeholder) throw new Error('One of the panels uses a card that no longer exists.');
+    return { card: d.id, text: str(p.text, 160), sfx: str(p.sfx, 14), motion: MOTIONS.includes(p.motion) ? p.motion : 'zoom-in' };
+  });
+  return { title: str(c.title, 40) || 'Untitled comic', transition: TRANSITIONS.includes(c.transition) ? c.transition : 'fade', panels };
+}
+function comicOut(c, me) {
+  const ep = c.ep && { ...c.ep, views: Object.keys(c.ep.views || {}).length, likes: Object.keys(c.ep.likes || {}).length, watched: !!(c.ep.views || {})[me], liked: !!(c.ep.likes || {})[me] };
+  return { id: c.id, by: c.by, byName: accName(c.by), title: c.title, transition: c.transition, panels: c.panels, at: c.at, upd: c.upd, ep, changed: !!(c.ep && c.dirty) };
+}
+function comicAction(a, me) {
+  const E = ECON.episode, mine = id => { const c = lab.comics.find(x => x.id === id); if (!c) throw new Error('Comic not found.'); if (c.by !== me) throw new Error('Only the person who made it can change it.'); return c; };
+  switch (a.type) {
+    case 'labComicSave': {
+      const body = cleanComic(a.comic || {});
+      if (a.id) { const c = mine(a.id); Object.assign(c, body, { upd: econNow(), dirty: !!c.ep }); return c; }
+      if (lab.comics.filter(c => c.by === me).length >= E.maxComics) throw new Error(`You can keep ${E.maxComics} comics. Delete one first.`);
+      const c = { id: newId('c'), by: me, at: econNow(), upd: econNow(), ...body, ep: null }; lab.comics.push(c); return c;
+    }
+    case 'labComicDelete': { const c = mine(a.id); lab.comics.splice(lab.comics.indexOf(c), 1); return null; }
+    case 'labEpisode': { // pay to release (or re-release) the comic as an episode
+      const c = mine(a.id), n = c.panels.length;
+      if (n < E.minPanels) throw new Error(`An episode needs at least ${E.minPanels} panels.`);
+      const price = episodePrice(n);
+      if (lab.coins[me] < price) throw new Error(`This episode costs ${price} coins. You have ${lab.coins[me]}. Win games to earn more.`);
+      lab.coins[me] -= price;
+      const old = c.ep;
+      c.ep = { no: old ? old.no : (lab.epNo = (lab.epNo || 0) + 1), at: econNow(), title: c.title, transition: c.transition, panels: c.panels.map(p => ({ ...p })), paid: price + (old ? old.paid : 0), views: old ? old.views : {}, likes: old ? old.likes : {} };
+      c.upd = c.ep.at; c.dirty = false;
+      tx('episode', { from: me, coins: price, comic: c.id });
+      return c;
+    }
+    case 'labWatch': { // counted once per viewer, when they reach the end; the maker earns coins from other players watching
+      const c = lab.comics.find(x => x.id === a.id && x.ep); if (!c) throw new Error('Episode not found.');
+      const v = c.ep.views = c.ep.views || {};
+      if (v[me] || c.by === me) return c;
+      v[me] = econNow();
+      if (accounts.some(x => x.id === c.by)) { labStart(c.by); lab.coins[c.by] += E.viewCoins; tx('watch', { from: me, to: c.by, coins: E.viewCoins, comic: c.id }); }
+      return c;
+    }
+    case 'labEpisodeLike': {
+      const c = lab.comics.find(x => x.id === a.id && x.ep); if (!c) throw new Error('Episode not found.');
+      if (c.by === me) throw new Error("You can't like your own episode.");
+      const l = c.ep.likes = c.ep.likes || {}; if (a.on) l[me] = econNow(); else delete l[me];
+      return c;
+    }
+  }
+}
+
 function labView(acc) {
   const me = acc.id, stats = allStats();
   snapshot(stats);
@@ -1774,7 +1888,9 @@ function labView(acc) {
     suggestions: suggestions(me, stats).map(s => ({ ...s, give: copy(lab.copies[s.give]), get: copy(lab.copies[s.get]) })),
     games: GAMES.map(g => ({ ...g, ...gameStats(g.id, stats) })),
     creators,
-    econ: { supply: ECON.supply, shopPrice: ECON.shopPrice, pack: ECON.pack, sellBack: ECON.sellBack, value: ECON.value, rarityBySupply: ECON.rarityBySupply, gameValue: ECON.gameValue },
+    econ: { episode: ECON.episode, supply: ECON.supply, shopPrice: ECON.shopPrice, pack: ECON.pack, sellBack: ECON.sellBack, value: ECON.value, rarityBySupply: ECON.rarityBySupply, gameValue: ECON.gameValue },
+    comics: lab.comics.filter(c => c.by === me).sort((x, y) => y.upd - x.upd).map(c => comicOut(c, me)),
+    episodes: lab.comics.filter(c => c.ep).sort((x, y) => y.ep.at - x.ep.at).map(c => comicOut(c, me)),
     flags: owner ? lab.flags.slice(-30).map(f => ({ ...f, name: accName(f.acc) })) : [],
   };
 }
@@ -1786,7 +1902,10 @@ function labAction(a) {
   const other = id => { const o = accounts.find(x => x.id === id && x.id !== me); if (!o) throw new Error('Pick another player.'); labStart(o.id); return o; };
   const done = () => { saveLab(); return labView(acc); };
   switch (a.type) {
-    case 'lab': { const v = labView(acc); saveLab(true); return v; } // looking changes nothing, so phones aren't told to reload
+    case 'lab': { const v = labView(acc); saveLab(true); return v; }
+    case 'labComicSave': case 'labComicDelete': case 'labEpisode': case 'labWatch': case 'labEpisodeLike': {
+      const c = comicAction(a, me), v = done(); v.comic = c && comicOut(c, me); return v;
+    } // looking changes nothing, so phones aren't told to reload
     case 'labCopy': { const c = lab.copies[a.id]; if (!c) throw new Error('Card not found.'); return { history: copyHistory(c.id), owner: c.owner ? accName(c.owner) : 'the bank', verified: ownerFromHistory(c.id) === c.owner }; }
     case 'labBuy': {
       const d = DEFS[a.id]; if (!collectable(d)) throw new Error("That card can't be bought.");
@@ -2185,6 +2304,7 @@ function renderHome(){
     <p class="muted" style="margin:0 0 10px">${myAccount()?'Hi '+esc(myAccount().name)+'!':'A deck building game'}</p>
     <button class="primary big" onclick="goPlay()">${inGame?'▶ Resume game':'Play'}</button>
     <button class="big sub swapbtn" onclick="openEcon('swap'${inbox?",'offers'":''})">🔄 Card Swap${inbox?`<span class="dot">${inbox}</span>`:''}<small>${inbox?`${inbox} offer${inbox>1?'s':''} waiting for you`:listed?`${listed} card${listed>1?'s':''} up for swapping`:'Trade card copies with your friends'}</small></button>
+    <button class="big sub swapbtn" onclick="openEcon('comics')">🎬 Comics &amp; Episodes${unwatched()?`<span class="dot">${unwatched()}</span>`:''}<small>${unwatched()?`${unwatched()} new episode${unwatched()>1?'s':''} to watch`:'Make comics from your cards, pay coins to turn them into episodes'}</small></button>
     <div class="navgrid">
       ${tileBtn('📚','Card Collection','Your cards, packs and shop',"openEcon('collection')")}
       ${tileBtn('🧪','Card Lab',isOwner()?'Make and change cards':'Cards and how value works',"openEcon('lab')")}
@@ -2372,6 +2492,7 @@ async function joinGame(solo, opts={}){
 }
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
+  {v:'2026-11-30-3', items:['Comics & Episodes on the main screen: make a comic from your cards with captions, sound effects and camera moves','Pay coins to turn a comic into an animated episode your friend can watch','Earn coins each time a friend watches your episode']},
   {v:'2026-11-30-1', items:['Card Swap on the main screen: list cards, make offers, accept or reject, see every swap','Every card copy has its own number. Normal cards have 5 copies, each Super-Villain has just 1','Like and want cards. Popular cards go up in estimated value, even common ones','Card packs, Discover, Creator Profiles and Game Creation','Card Studio now lives inside Card Lab']},
   {v:'2026-11-29-10', items:['Card Lab: collect cards with coins, send and swap cards with your friend','Rarity: Common, Rare, Epic and Legendary cards, with a limit on how many copies exist','Change any card\'s cost, power and VP, including the original cards','Collection game: play with the cards you both own']},
   {v:'2026-11-28-17', items:['Anything not ready yet shows an Under development message']},
@@ -2506,7 +2627,7 @@ function cardHTML(id, opts={}){
 // Every card copy has its own number (#2 of 5). Rarity = how hard it is to get. Popularity = how much people want it.
 // Estimated value comes from both, and is an estimate, never a sale price.
 let LAB = { data: null, n: -1, tab: {}, q: '', sort: 'popular', to: '', give: [], coins: 0, creator: '' };
-const ECON_VIEWS = ['collection', 'swap', 'lab', 'discover', 'creators', 'gamecreate'];
+const ECON_VIEWS = ['collection', 'swap', 'lab', 'discover', 'creators', 'gamecreate', 'comics'];
 const RAR_NAMES = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', unique: 'Unique' };
 const st = id => (LAB.data && LAB.data.stats[id]) || null;
 const rarBadge = id => { const s = st(id); return s ? `<span class="rar rar-${s.rarity}">${RAR_NAMES[s.rarity]}</span>` : ''; };
@@ -2531,12 +2652,14 @@ const matchQ = id => !LAB.q || d(id).name.toLowerCase().includes(LAB.q.toLowerCa
 const estNote = '<p class="muted" style="margin:4px 0 8px;font-size:12px">≈ values are estimates from likes, wants, swaps and how scarce a card is. They are not sale prices.</p>';
 
 function renderEcon(){
+  // While typing in the comic editor, a live update from the other phone must not wipe the keyboard away.
+  const ae = document.activeElement; if (view === 'comics' && LAB.ed && ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && $('#app').contains(ae)) return;
   if (S && LAB.data && S.labN > LAB.n) { LAB.n = S.labN; labLoad().then(() => ECON_VIEWS.includes(view) && renderEcon()); }
-  const titles = { collection: 'Card Collection', swap: 'Card Swap', lab: 'Card Lab', discover: 'Discover', creators: 'Creator Profiles', gamecreate: 'Game Creation' };
+  const titles = { collection: 'Card Collection', swap: 'Card Swap', lab: 'Card Lab', discover: 'Discover', creators: 'Creator Profiles', gamecreate: 'Game Creation', comics: 'Comics & Episodes' };
   const L = LAB.data;
-  const body = !L ? '<p class="muted">Opening…</p>' : ({ collection: viewCollection, swap: viewSwap, lab: viewLabHub, discover: viewDiscover, creators: viewCreators, gamecreate: viewGames })[view]();
+  const body = !L ? '<p class="muted">Opening…</p>' : ({ collection: viewCollection, swap: viewSwap, lab: viewLabHub, discover: viewDiscover, creators: viewCreators, gamecreate: viewGames, comics: viewComics })[view]();
   const y = scrollY;
-  $('#app').innerHTML = `${topbar('goHome()', titles[view])}<div class="home econ" style="justify-content:flex-start;max-width:560px;align-items:stretch">
+  $('#app').innerHTML = `${topbar('econBack()', LAB.ed && view === 'comics' ? (LAB.ed.id ? 'Edit comic' : 'New comic') : titles[view])}<div class="home econ" style="justify-content:flex-start;max-width:560px;align-items:stretch">
     ${L ? `<div class="panel row spread"><span>🪙 <b style="font-size:20px">${L.coins}</b> coins</span><span class="muted">${L.copies.length} cards</span></div>` : ''}${body}</div>`;
   scrollTo(0, y);
 }
@@ -2748,6 +2871,203 @@ function gameRow(g){
   return `<div class="panel" style="margin-bottom:8px"><div class="row spread"><b>${esc(g.name)}</b><span class="val">≈${coinsTxt(g.value)}</span></div>
     <p class="muted" style="margin:4px 0;font-size:13px">♥ ${g.likes} likes · ${g.players} players · ${g.plays} games played · ${g.repeat} came back for more · popularity ${g.popularity} · by ${esc(g.creatorName)} (reputation ${g.creatorRep})</p>
     <div class="row"><button style="flex:1" class="${liked?'primary':''}" onclick="labDo('labGameLike',{id:'${g.id}',on:${!liked}},'${liked?'Like removed':'Liked'}')">${liked?'♥ Liked':'♡ Like'}</button><button style="flex:1" onclick="goPlay()">▶ Play</button></div></div>`;
+}
+
+// ----- Comics & Episodes -----
+// Make a comic from card art (free). Pay coins to release it as an episode: an animated show every player can watch.
+// The maker earns coins the first time each friend watches it to the end.
+const MOTIONS = [['zoom-in','Zoom in'],['zoom-out','Zoom out'],['pan-left','Pan left'],['pan-right','Pan right'],['shake','Shake'],['slam','Slam'],['drift','Drift']];
+const EP_TRANS = [['fade','Fade'],['wipe','Wipe'],['zoom','Zoom'],['flash','Flash']];
+const artOf = id => { const c = d(id); return c.image || ''; };
+const epPrice = n => { const E = LAB.data.econ.episode; return E.base + E.perPanel * n; };
+const unwatched = () => LAB.data && LAB.data.episodes ? LAB.data.episodes.filter(c => c.by !== LAB.data.me && !c.ep.watched).length : 0;
+function viewComics(){
+  const L = LAB.data; if (!L.episodes) return '<p class="muted">Restart the black Deck Builder window on the laptop to get Comics & Episodes.</p>';
+  if (LAB.ed) return viewComicEditor();
+  const E = L.econ.episode, nw = unwatched();
+  const [tab, tabs] = econTabs('comics', [['watch', 'Watch', nw], ['mine', 'My comics']]);
+  let out = tabs;
+  if (tab === 'watch') {
+    out += L.episodes.length ? L.episodes.map(c => `<button class="eprow" onclick="playEpisode('${esc(c.id)}')">
+      <span class="th" style="background-image:url('${esc(artOf(c.ep.panels[0].card))}')"></span>
+      <span class="tx"><small>EPISODE ${c.ep.no} · by ${c.by === L.me ? 'you' : esc(c.byName)}</small><b>${esc(c.ep.title)}</b>
+      <small>${c.ep.panels.length} panels · ♥ ${c.ep.likes} · 👁 ${c.ep.views} watched${c.ep.liked ? ' · you liked it' : ''}</small></span>
+      ${c.by !== L.me && !c.ep.watched ? '<span class="new">NEW</span>' : ''}</button>`).join('')
+      : `<div class="panel" style="text-align:center"><div style="font-size:44px">🎬</div><b>No episodes yet</b><p class="muted" style="margin:6px 0 10px">Make a comic from your cards, then release it as an episode for your friends to watch.</p><button class="primary" onclick="LAB.tab.comics='mine';newComic()">Make a comic</button></div>`;
+  } else {
+    out += `<div class="panel"><b>How it works</b><p class="muted" style="margin:4px 0 0;font-size:13px">Making a comic is free and only you can see it. Releasing it as an episode costs ${coinsTxt(E.base)} + ${coinsTxt(E.perPanel)} for each panel. You get ${coinsTxt(E.viewCoins)} the first time each friend watches yours to the end.</p></div>
+      <div class="row" style="gap:8px"><button class="primary" style="flex:1" onclick="newComic()">➕ New comic</button><button style="flex:1" onclick="autoComic()">🎲 Make one for me</button></div>`;
+    out += L.comics.map(c => `<div class="eprow panel" style="cursor:default">
+      <span class="th" role="button" onclick="previewComic('${esc(c.id)}')" style="background-image:url('${esc(c.panels[0] ? artOf(c.panels[0].card) : '')}')"></span>
+      <span class="tx"><small>${c.ep ? (c.changed ? `EPISODE ${c.ep.no} · changed since release` : `EPISODE ${c.ep.no} · out now`) : 'DRAFT · only you can see it'}</small><b>${esc(c.title)}</b>
+      <small>${c.panels.length} panels${c.ep ? ` · ♥ ${c.ep.likes} · 👁 ${c.ep.views}` : ''}</small>
+      <span class="row" style="gap:6px;margin-top:4px;flex-wrap:wrap"><button onclick="editComic('${esc(c.id)}')">✏️ Edit</button><button onclick="previewComic('${esc(c.id)}')">▶ Preview</button>
+      ${!c.ep || c.changed ? `<button class="primary" onclick="releaseComic('${esc(c.id)}')">🎬 ${c.ep ? 'Re-release' : 'Make episode'} · ${coinsTxt(epPrice(c.panels.length))}</button>` : ''}</span></span></div>`).join('') || '<p class="muted">No comics yet.</p>';
+  }
+  return out;
+}
+// The editor works on a local copy (LAB.ed) until you tap Save.
+function newComic(){ LAB.ed = { id: '', title: '', transition: 'fade', panels: [] }; LAB.edDirty = false; renderEcon(); pickPanelCard(); }
+function editComic(id){ const c = LAB.data.comics.find(x => x.id === id); if (!c) return; LAB.ed = JSON.parse(JSON.stringify({ id: c.id, title: c.title, transition: c.transition, panels: c.panels })); LAB.edDirty = false; renderEcon(); scrollTo(0, 0); }
+function closeEditor(){ if (LAB.edDirty && !confirm('Leave without saving your changes?')) return; LAB.ed = null; renderEcon(); }
+function econBack(){ if (view === 'comics' && LAB.ed) return closeEditor(); goHome(); }
+function viewComicEditor(){
+  const e = LAB.ed, n = e.panels.length, E = LAB.data.econ.episode;
+  const edField = (i, k) => `oninput="LAB.ed.panels[${i}].${k}=this.value;LAB.edDirty=true"`;
+  return `<input class="ed-title" style="font-size:20px;font-weight:800" maxlength="40" placeholder="Comic title" value="${esc(e.title)}" oninput="LAB.ed.title=this.value;LAB.edDirty=true">
+    <div><small class="muted">Between panels</small><div class="seg ed-seg" style="margin-top:4px">${EP_TRANS.map(([k, t]) => `<button class="${e.transition===k?'primary':''}" onclick="LAB.ed.transition='${k}';LAB.edDirty=true;renderEcon()">${t}</button>`).join('')}</div></div>
+    ${e.panels.map((p, i) => `<div class="edpanel"><div class="th" style="background-image:url('${esc(artOf(p.card))}')" role="button" onclick="pickPanelCard(${i})"><span>${i + 1}</span></div>
+      <div class="f"><b>${esc(d(p.card).name)}</b>
+      <textarea maxlength="160" placeholder="What happens? What do they say?" ${edField(i, 'text')}>${esc(p.text)}</textarea>
+      <div class="mini"><input maxlength="14" placeholder="Sound: POW!" value="${esc(p.sfx)}" ${edField(i, 'sfx')}>
+      <select onchange="LAB.ed.panels[${i}].motion=this.value;LAB.edDirty=true">${MOTIONS.map(([k, t]) => `<option value="${k}" ${p.motion===k?'selected':''}>${t}</option>`).join('')}</select></div>
+      <div class="mini"><button ${i?'':'disabled'} onclick="movePanel(${i},-1)" aria-label="Move up">↑</button><button ${i<n-1?'':'disabled'} onclick="movePanel(${i},1)" aria-label="Move down">↓</button><button onclick="pickPanelCard(${i})">Card</button><button onclick="LAB.ed.panels.splice(${i},1);LAB.edDirty=true;renderEcon()" aria-label="Remove panel">✕</button></div></div></div>`).join('')}
+    ${n < E.maxPanels ? `<button onclick="pickPanelCard()">➕ Add a panel</button>` : `<p class="muted">That's the most panels (${E.maxPanels}).</p>`}
+    <p class="muted" style="font-size:12px;margin:0">Tap a picture to change the card. ${n < E.minPanels ? `An episode needs at least ${E.minPanels} panels.` : `Releasing this as an episode costs ${coinsTxt(epPrice(n))}.`}</p>
+    <div style="height:90px"></div><div class="edbar"><button onclick="saveComic()">💾 Save</button><button ${n?'':'disabled'} onclick="playComic(LAB.ed,{preview:true})">▶ Preview</button><button class="primary" ${n < E.minPanels ? 'disabled' : ''} onclick="saveComic().then(c=>c&&releaseComic(c.id))">🎬 Episode · ${coinsTxt(epPrice(n))}</button></div>`;
+}
+function movePanel(i, dir){ const l = LAB.ed.panels; [l[i], l[i + dir]] = [l[i + dir], l[i]]; LAB.edDirty = true; renderEcon(); }
+// Pick a card for a panel: your own cards first, then every other card with a picture.
+function pickPanelCard(slot){
+  const L = LAB.data, own = new Set(L.copies.map(c => c.card));
+  const ids = Object.keys(DEFS).filter(id => !DEFS[id].placeholder && artOf(id));
+  ids.sort((a, b) => (own.has(b) - own.has(a)) || d(a).name.localeCompare(d(b).name));
+  window._pickSlot = slot;
+  const draw = q => ids.filter(id => !q || d(id).name.toLowerCase().includes(q.toLowerCase())).map(id => `<button class="${own.has(id)?'own':''}" style="background-image:url('${esc(artOf(id))}')" onclick="setPanelCard('${esc(id)}')"><span>${esc(d(id).name)}</span></button>`).join('');
+  window._pickDraw = draw;
+  openSheet(`<div class="panel" style="width:min(94vw,520px)"><b style="font-size:18px">${slot === undefined ? 'Add a panel' : 'Change panel ' + (slot + 1)}</b>
+    <p class="muted" style="margin:4px 0 8px;font-size:12px">Green border = in your collection.</p>
+    <input type="search" placeholder="Search cards" style="width:100%;box-sizing:border-box;margin-bottom:8px" oninput="document.getElementById('pickg').innerHTML=_pickDraw(this.value)">
+    <div class="pickgrid" id="pickg">${draw('')}</div><button style="width:100%;margin-top:8px" onclick="closeSheet()">Cancel</button></div>`);
+}
+function setPanelCard(id){
+  const s = window._pickSlot;
+  if (s === undefined) LAB.ed.panels.push({ card: id, text: '', sfx: '', motion: MOTIONS[LAB.ed.panels.length % MOTIONS.length][0] });
+  else LAB.ed.panels[s].card = id;
+  if (!LAB.ed.title) LAB.ed.title = 'The ' + d(id).name + ' Story';
+  LAB.edDirty = true; closeSheet(); renderEcon();
+}
+async function saveComic(){
+  const e = LAB.ed; if (!e.panels.length) { toast('Add a panel first.'); return null; }
+  const j = await labDo('labComicSave', { id: e.id || undefined, comic: e }, 'Saved');
+  if (j && j.comic) { LAB.ed = { id: j.comic.id, title: j.comic.title, transition: j.comic.transition, panels: j.comic.panels }; LAB.edDirty = false; renderEcon(); return j.comic; }
+  return null;
+}
+function releaseComic(id){
+  const c = LAB.data.comics.find(x => x.id === id); if (!c) return;
+  const price = epPrice(c.panels.length), L = LAB.data;
+  openSheet(`<div class="panel" style="width:min(92vw,380px);text-align:center;display:flex;flex-direction:column;gap:10px">
+    <div style="font-size:44px">🎬</div><b style="font-size:20px">${c.ep ? 'Re-release' : 'Release'} “${esc(c.title)}”</b>
+    <p class="muted" style="margin:0">${c.panels.length} panels: ${coinsTxt(L.econ.episode.base)} + ${c.panels.length} × ${coinsTxt(L.econ.episode.perPanel)} = <b style="color:var(--text)">${coinsTxt(price)}</b>. You have ${coinsTxt(L.coins)}.</p>
+    <p class="muted" style="margin:0;font-size:13px">${c.ep ? 'Your episode is replaced with the new version. It keeps its number, likes and views.' : 'Everyone can watch it under Comics & Episodes. You get ' + coinsTxt(L.econ.episode.viewCoins) + ' each time a friend watches it for the first time.'}</p>
+    ${L.coins < price ? `<p style="color:var(--danger);margin:0">You need ${price - L.coins} more coins. Win games to earn more.</p>` : ''}
+    <button class="primary" ${L.coins < price ? 'disabled' : ''} onclick="labDo('labEpisode',{id:'${esc(id)}'},'Episode released!').then(j=>{if(j){LAB.ed=null;LAB.tab.comics='watch';renderEcon();playEpisode('${esc(id)}')}})">Pay ${coinsTxt(price)} and release</button>
+    <button onclick="closeSheet()">Not now</button></div>`);
+}
+function previewComic(id){ const c = LAB.data.comics.find(x => x.id === id); if (c) playComic(c, { preview: true }); }
+function playEpisode(id){ const c = LAB.data.episodes.find(x => x.id === id); if (c) playComic({ ...c.ep, id: c.id, by: c.by, byName: c.byName, liked: c.ep.liked }, { episode: true }); }
+// 🎲 A quick starter comic from your own cards: a hero, a villain, a clash and an ending. Edit it however you like.
+function autoComic(){
+  const L = LAB.data, own = [...new Set(L.copies.map(c => c.card))].filter(id => artOf(id));
+  const pool = t => { const m = own.filter(id => t.includes(d(id).type)); const all = Object.keys(DEFS).filter(id => !DEFS[id].placeholder && artOf(id) && t.includes(d(id).type)); const l = m.length ? m : all; return l[Math.floor(Math.random() * l.length)]; };
+  const hero = pool(['Hero', 'Character']), foe = pool(['Villain', 'Boss']), power = pool(['Power', 'Gear']), place = pool(['Place']) || hero;
+  const H = d(hero).name, F = d(foe).name;
+  const sfx = ['POW!', 'KRAK!', 'WHAM!', 'BOOM!', 'ZZAP!', 'THOOM!'];
+  const r = l => l[Math.floor(Math.random() * l.length)];
+  LAB.ed = { id: '', title: `${H} vs ${F}`, transition: r(['fade', 'wipe', 'zoom', 'flash']), panels: [
+    { card: place, text: r(['Midnight. The city is too quiet.', 'Somewhere out there, trouble is brewing.', 'Rain on the rooftops. Then a scream.']), sfx: '', motion: 'drift' },
+    { card: foe, text: `${F}: ${r(['"This city belongs to me now."', '"Nobody can stop me. Nobody!"', '"At last, my plan is ready."'])}`, sfx: r(['HA HA!', 'GRRR!']), motion: 'slam' },
+    { card: hero, text: `${H}: ${r(['"Not tonight."', '"You picked the wrong city."', '"Time to end this."'])}`, sfx: '', motion: 'zoom-in' },
+    ...(power ? [{ card: power, text: r(['One last trick up the sleeve...', 'Power surges through every muscle.', 'Everything rides on this.']), sfx: r(sfx), motion: 'shake' }] : []),
+    { card: foe, text: r(['The blow lands. The villain staggers.', 'A crash echoes across the skyline.']), sfx: r(sfx), motion: 'shake' },
+    { card: hero, text: r(['The city sleeps safe. For now...', 'To be continued...', 'And the hero walks into the night.']), sfx: '', motion: 'zoom-out' },
+  ] };
+  LAB.edDirty = true; renderEcon(); scrollTo(0, 0);
+}
+
+// The episode player: full screen, panel by panel, with camera moves, captions that type out, sound-effect words and transitions.
+// Tap the right side for the next panel, the left side to go back, the middle to pause.
+let EP = null;
+function playComic(c, opts = {}){
+  stopEpisode();
+  const panels = (c.panels || []).filter(p => DEFS[p.card]); if (!panels.length) return toast('Nothing to play yet.');
+  const steps = [{ kind: 'title' }, ...panels.map(p => ({ kind: 'panel', ...p })), { kind: 'end' }];
+  const el = document.createElement('div'); el.className = 'ep'; el.id = 'ep';
+  el.innerHTML = `<div class="ep-stage"><div class="ep-frame" id="epframe"><div class="ep-flash" id="epflash"></div><div class="ep-pausedmark">❚❚</div></div></div>
+    <div class="ep-bars">${steps.map(() => '<i><b></b></i>').join('')}</div>
+    <div class="ep-top"><button onclick="stopEpisode()" aria-label="Back">← Back</button><button id="eppause" onclick="epPause()" aria-label="Pause">❚❚</button></div>
+    <div class="ep-tap l" onclick="epGo(-1)"></div><div class="ep-tap m" onclick="epPause()"></div><div class="ep-tap r" onclick="epGo(1)"></div>`;
+  document.body.appendChild(el);
+  EP = { c, opts, steps, i: -1, t: 0, last: 0, paused: false, el, raf: 0, cur: null };
+  history.pushState({ ep: 1 }, ''); // the phone's back button closes the player
+  epShow(0);
+  EP.last = performance.now(); EP.raf = requestAnimationFrame(epTick);
+}
+function stopEpisode(fromPop){ if (!EP) return; cancelAnimationFrame(EP.raf); EP.el.remove(); EP = null; if (ECON_VIEWS.includes(view)) renderEcon(); if (!fromPop && history.state && history.state.ep) history.back(); }
+window.addEventListener('popstate', () => { if (EP) stopEpisode(true); });
+const epDur = s => s.kind === 'title' ? 3000 : s.kind === 'end' ? Infinity : Math.min(8000, 2800 + (s.text || '').length * 45 + (s.sfx ? 400 : 0));
+const easeIO = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+function epMotion(m, p, t){
+  const e = easeIO(p);
+  switch (m) {
+    case 'zoom-out': return `scale(${1.28 - .28 * e})`;
+    case 'pan-left': return `scale(1.22) translateX(${7 - 14 * e}%)`;
+    case 'pan-right': return `scale(1.22) translateX(${-7 + 14 * e}%)`;
+    case 'shake': { const k = Math.max(0, 1 - p * 2.2), j = 10 * k * k; return `scale(${1.1 + .06 * e}) translate(${Math.sin(t / 23) * j}px,${Math.cos(t / 31) * j}px) rotate(${Math.sin(t / 47) * k}deg)`; }
+    case 'slam': { const q = Math.min(1, p / .12); const s = q < 1 ? 2.3 - 1.3 * (1 - Math.pow(1 - q, 3)) : 1 + .07 * ((p - .12) / .88); return `scale(${s}) rotate(${q < 1 ? (1 - q) * -6 : 0}deg)`; }
+    case 'drift': return `scale(${1.1 + .04 * e}) translate(${Math.sin(p * Math.PI) * 2}%,${3 - 6 * e}%) rotate(${-1 + 2 * e}deg)`;
+    default: return `scale(${1 + .28 * e})`;
+  }
+}
+function epShow(i){
+  if (!EP || i < 0 || i >= EP.steps.length) return;
+  const prev = EP.cur, s = EP.steps[i], frame = EP.el.querySelector('#epframe'), c = EP.c, L = LAB.data;
+  EP.i = i; EP.t = 0;
+  EP.el.classList.toggle('atend', s.kind === 'end');
+  EP.el.querySelectorAll('.ep-bars i b').forEach((b, k) => b.style.width = k < i ? '100%' : '0');
+  const p = document.createElement('div');
+  p.className = 'ep-panel in-' + (i === 0 ? 'fade' : c.transition || 'fade');
+  if (s.kind === 'panel') {
+    const art = esc(artOf(s.card));
+    p.innerHTML = `<div class="ep-bg" style="background-image:url('${art}')"></div><div class="ep-who">${esc(d(s.card).name)}</div><div class="ep-art"><div class="ep-img" style="background-image:url('${art}')"></div></div>
+      ${s.sfx ? `<div class="ep-sfx c${i % 4}">${esc(s.sfx)}</div>` : ''}<div class="ep-cap"></div>`;
+  } else if (s.kind === 'title') {
+    const first = esc(artOf(c.panels[0].card));
+    p.innerHTML = `<div class="ep-bg" style="background-image:url('${first}')"></div><div class="ep-title"><div class="no">${EP.opts.preview ? 'PREVIEW' : 'EPISODE ' + (c.no || '')}</div><h1>${esc(c.title || 'Untitled')}</h1><div class="by">by ${esc(c.by && L && c.by === L.me ? 'you' : c.byName || (L && accNameOf(L.me)) || '')}</div></div>`;
+  } else {
+    const own = !c.by || (L && c.by === L.me);
+    p.innerHTML = `<div class="ep-bg" style="background-image:url('${esc(artOf(c.panels[c.panels.length - 1].card))}')"></div><div class="ep-title" style="z-index:9"><div class="no">${EP.opts.preview ? 'END OF PREVIEW' : 'EPISODE ' + (c.no || '')}</div><h1>The End</h1>
+      <div class="row">${EP.opts.episode && !own ? `<button id="eplike" class="${c.liked ? 'primary' : ''}" onclick="epLike()">${c.liked ? '♥ Liked' : '♡ Like'}</button>` : ''}
+      <button onclick="epShow(1)">↻ Watch again</button><button onclick="stopEpisode()">← Back</button></div></div>`;
+    if (EP.opts.episode && !own && L) api('/api/action', { type: 'labWatch', id: c.id, account, device: deviceId }).then(j => { LAB.data = j; LAB.n = S.labN + 1; }).catch(() => {});
+  }
+  frame.appendChild(p);
+  if ((c.transition === 'flash' && i > 0)) { const f = frame.querySelector('#epflash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+  if (prev) setTimeout(() => prev.remove(), 600);
+  EP.cur = p;
+}
+const accNameOf = id => ((S && S.accounts || []).find(x => x.id === id) || {}).name || '';
+function epTick(now){
+  if (!EP) return;
+  const dt = Math.min(100, now - EP.last); EP.last = now;
+  if (!EP.paused) EP.t += dt;
+  const s = EP.steps[EP.i], dur = epDur(s), p = Math.min(1, EP.t / dur);
+  const bar = EP.el.querySelectorAll('.ep-bars i b')[EP.i]; if (bar) bar.style.width = (s.kind === 'end' ? 100 : p * 100) + '%';
+  if (s.kind === 'panel') {
+    const art = EP.cur.querySelector('.ep-img'); if (art) art.style.transform = epMotion(s.motion, p, EP.t);
+    const cap = EP.cur.querySelector('.ep-cap'), txt = s.text || '', n = Math.min(txt.length, Math.floor(Math.max(0, EP.t - 350) / 28));
+    if (cap && cap.textContent.length !== n) cap.textContent = txt.slice(0, n);
+    const sfx = EP.cur.querySelector('.ep-sfx'); if (sfx && EP.t > dur * .18 && !sfx.classList.contains('go')) { sfx.classList.add('go'); if (navigator.vibrate) try { navigator.vibrate(40); } catch {} }
+  }
+  if (p >= 1 && s.kind !== 'end') epShow(EP.i + 1);
+  EP.raf = requestAnimationFrame(epTick);
+}
+function epGo(dir){ if (!EP) return; const s = EP.steps[EP.i]; if (dir > 0 && s.kind === 'end') return; epShow(Math.max(0, EP.i + dir)); if (EP.paused) epPause(); }
+function epPause(){ if (!EP) return; EP.paused = !EP.paused; EP.el.classList.toggle('paused', EP.paused); EP.el.querySelector('#eppause').textContent = EP.paused ? '▶' : '❚❚'; }
+async function epLike(){
+  if (!EP) return; const c = EP.c, on = !c.liked;
+  try { const j = await api('/api/action', { type: 'labEpisodeLike', id: c.id, on, account, device: deviceId }); LAB.data = j; LAB.n = S.labN + 1; c.liked = on;
+    const b = document.getElementById('eplike'); if (b) { b.textContent = on ? '♥ Liked' : '♡ Like'; b.className = on ? 'primary' : ''; } } catch {}
 }
 
 // ----- Creator Profiles -----

@@ -144,3 +144,12 @@ Saving turns the design into a picture for the card, and the game always shows t
 - `cards/cards.json` holds the original placeholder cards. You can edit numbers here too.
 - `accounts.json` (made when a name is changed) holds the player names.
 - `config.json` (made on first start) holds the PIN. Change it there if you like, then restart.
+
+## Comics & Episodes
+
+On the main screen, tap **🎬 Comics & Episodes**.
+
+- **My comics:** tap **➕ New comic** (or **🎲 Make one for me**), add panels from any card, and give each one a caption, a sound word (like POW!) and a camera move. Saving is free and only you see it. Tap **▶ Preview** to watch it yourself.
+- **Make episode:** pay coins to release it for everyone: 20 coins plus 5 for each panel. You can edit it later and re-release it; it keeps its number, likes and views.
+- **Watch:** your friend's episodes show here with a NEW badge. Tap the right side for the next panel, the left side to go back, the middle to pause. When a friend watches your episode to the end for the first time, you get 3 coins.
+- The prices are in `ECONOMY_DEFAULTS.episode` in server.js (or `economy.json`). Tests: `node tests/episodes.test.js`.
