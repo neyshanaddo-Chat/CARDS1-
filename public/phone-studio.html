@@ -1356,6 +1356,9 @@ const ECONOMY_DEFAULTS = {
   // Stopping fake popularity: one like and one want per player per card, a cap on how fast anyone can change them,
   // and a player who keeps flipping the same like gets flagged (their likes count for less for a while).
   antiSpam: { changesPer10Min: 30, togglesPerDay: 4, flaggedWeight: 0.5, flagDays: 7, selfLikes: false },
+  // Comics and episodes: making a comic is free. Turning it into an episode that everyone can watch costs coins:
+  //   price = base + perPanel × panels. The maker gets viewCoins the first time each other player watches it to the end.
+  episode: { base: 20, perPanel: 5, maxPanels: 12, minPanels: 2, viewCoins: 3, maxComics: 30 },
 };
 const ECON_PATH = path.join(path.dirname(SAVE_PATH), 'economy.json');
 function deepMerge(a, b) { if (!b || typeof b !== 'object' || Array.isArray(b)) return b === undefined ? a : b; const o = { ...a }; for (const k in b) o[k] = a && typeof a[k] === 'object' && !Array.isArray(a[k]) ? deepMerge(a[k], b[k]) : b[k]; return o; }
@@ -1401,7 +1404,7 @@ function tx(kind, f) { const t = { id: newId('t'), at: econNow(), kind, ...f }; 
 function labInit() {
   lab.v = lab.v || 0;
   for (const k of ['coins', 'copies', 'minted', 'likes', 'wants', 'gameLikes', 'gameStats', 'privacy', 'hist']) lab[k] = lab[k] || {};
-  for (const k of ['tx', 'listings', 'offers', 'likeLog', 'flags', 'swaps']) lab[k] = lab[k] || [];
+  for (const k of ['tx', 'listings', 'offers', 'likeLog', 'flags', 'swaps', 'comics']) lab[k] = lab[k] || [];
   if (lab.v < 2) { const had = !!lab.owned; migrateLab(); if (had) saveLab(); }
 }
 // Old Card Lab saves kept a count per card. Turn each into numbered copies, up to the new limits; any extra copies are paid back in coins.
@@ -1634,6 +1637,63 @@ function suggestions(me, stats) { // swaps where both sides get something they a
   return out.sort((a, b) => b.score - a.score).slice(0, 6);
 }
 
+// ----- Comics and episodes -----
+// A comic is a list of panels, each one a card's art with a caption, a sound effect and a camera move. It is free and private.
+// Paying coins turns it into an episode: a fixed copy of the comic that every player can watch as an animated show.
+const MOTIONS = ['zoom-in', 'zoom-out', 'pan-left', 'pan-right', 'shake', 'slam', 'drift'];
+const TRANSITIONS = ['fade', 'wipe', 'zoom', 'flash'];
+function episodePrice(n) { return ECON.episode.base + ECON.episode.perPanel * n; }
+function cleanComic(c) {
+  const E = ECON.episode, str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+  const panels = (Array.isArray(c.panels) ? c.panels : []).slice(0, E.maxPanels).map(p => {
+    const d = DEFS[p && p.card]; if (!d || d.placeholder) throw new Error('One of the panels uses a card that no longer exists.');
+    return { card: d.id, text: str(p.text, 160), sfx: str(p.sfx, 14), motion: MOTIONS.includes(p.motion) ? p.motion : 'zoom-in' };
+  });
+  return { title: str(c.title, 40) || 'Untitled comic', transition: TRANSITIONS.includes(c.transition) ? c.transition : 'fade', panels };
+}
+function comicOut(c, me) {
+  const ep = c.ep && { ...c.ep, views: Object.keys(c.ep.views || {}).length, likes: Object.keys(c.ep.likes || {}).length, watched: !!(c.ep.views || {})[me], liked: !!(c.ep.likes || {})[me] };
+  return { id: c.id, by: c.by, byName: accName(c.by), title: c.title, transition: c.transition, panels: c.panels, at: c.at, upd: c.upd, ep, changed: !!(c.ep && c.dirty) };
+}
+function comicAction(a, me) {
+  const E = ECON.episode, mine = id => { const c = lab.comics.find(x => x.id === id); if (!c) throw new Error('Comic not found.'); if (c.by !== me) throw new Error('Only the person who made it can change it.'); return c; };
+  switch (a.type) {
+    case 'labComicSave': {
+      const body = cleanComic(a.comic || {});
+      if (a.id) { const c = mine(a.id); Object.assign(c, body, { upd: econNow(), dirty: !!c.ep }); return c; }
+      if (lab.comics.filter(c => c.by === me).length >= E.maxComics) throw new Error(`You can keep ${E.maxComics} comics. Delete one first.`);
+      const c = { id: newId('c'), by: me, at: econNow(), upd: econNow(), ...body, ep: null }; lab.comics.push(c); return c;
+    }
+    case 'labComicDelete': { const c = mine(a.id); lab.comics.splice(lab.comics.indexOf(c), 1); return null; }
+    case 'labEpisode': { // pay to release (or re-release) the comic as an episode
+      const c = mine(a.id), n = c.panels.length;
+      if (n < E.minPanels) throw new Error(`An episode needs at least ${E.minPanels} panels.`);
+      const price = episodePrice(n);
+      if (lab.coins[me] < price) throw new Error(`This episode costs ${price} coins. You have ${lab.coins[me]}. Win games to earn more.`);
+      lab.coins[me] -= price;
+      const old = c.ep;
+      c.ep = { no: old ? old.no : (lab.epNo = (lab.epNo || 0) + 1), at: econNow(), title: c.title, transition: c.transition, panels: c.panels.map(p => ({ ...p })), paid: price + (old ? old.paid : 0), views: old ? old.views : {}, likes: old ? old.likes : {} };
+      c.upd = c.ep.at; c.dirty = false;
+      tx('episode', { from: me, coins: price, comic: c.id });
+      return c;
+    }
+    case 'labWatch': { // counted once per viewer, when they reach the end; the maker earns coins from other players watching
+      const c = lab.comics.find(x => x.id === a.id && x.ep); if (!c) throw new Error('Episode not found.');
+      const v = c.ep.views = c.ep.views || {};
+      if (v[me] || c.by === me) return c;
+      v[me] = econNow();
+      if (accounts.some(x => x.id === c.by)) { labStart(c.by); lab.coins[c.by] += E.viewCoins; tx('watch', { from: me, to: c.by, coins: E.viewCoins, comic: c.id }); }
+      return c;
+    }
+    case 'labEpisodeLike': {
+      const c = lab.comics.find(x => x.id === a.id && x.ep); if (!c) throw new Error('Episode not found.');
+      if (c.by === me) throw new Error("You can't like your own episode.");
+      const l = c.ep.likes = c.ep.likes || {}; if (a.on) l[me] = econNow(); else delete l[me];
+      return c;
+    }
+  }
+}
+
 function labView(acc) {
   const me = acc.id, stats = allStats();
   snapshot(stats);
@@ -1659,7 +1719,9 @@ function labView(acc) {
     suggestions: suggestions(me, stats).map(s => ({ ...s, give: copy(lab.copies[s.give]), get: copy(lab.copies[s.get]) })),
     games: GAMES.map(g => ({ ...g, ...gameStats(g.id, stats) })),
     creators,
-    econ: { supply: ECON.supply, shopPrice: ECON.shopPrice, pack: ECON.pack, sellBack: ECON.sellBack, value: ECON.value, rarityBySupply: ECON.rarityBySupply, gameValue: ECON.gameValue },
+    econ: { episode: ECON.episode, supply: ECON.supply, shopPrice: ECON.shopPrice, pack: ECON.pack, sellBack: ECON.sellBack, value: ECON.value, rarityBySupply: ECON.rarityBySupply, gameValue: ECON.gameValue },
+    comics: lab.comics.filter(c => c.by === me).sort((x, y) => y.upd - x.upd).map(c => comicOut(c, me)),
+    episodes: lab.comics.filter(c => c.ep).sort((x, y) => y.ep.at - x.ep.at).map(c => comicOut(c, me)),
     flags: owner ? lab.flags.slice(-30).map(f => ({ ...f, name: accName(f.acc) })) : [],
   };
 }
@@ -1671,7 +1733,10 @@ function labAction(a) {
   const other = id => { const o = accounts.find(x => x.id === id && x.id !== me); if (!o) throw new Error('Pick another player.'); labStart(o.id); return o; };
   const done = () => { saveLab(); return labView(acc); };
   switch (a.type) {
-    case 'lab': { const v = labView(acc); saveLab(true); return v; } // looking changes nothing, so phones aren't told to reload
+    case 'lab': { const v = labView(acc); saveLab(true); return v; }
+    case 'labComicSave': case 'labComicDelete': case 'labEpisode': case 'labWatch': case 'labEpisodeLike': {
+      const c = comicAction(a, me), v = done(); v.comic = c && comicOut(c, me); return v;
+    } // looking changes nothing, so phones aren't told to reload
     case 'labCopy': { const c = lab.copies[a.id]; if (!c) throw new Error('Card not found.'); return { history: copyHistory(c.id), owner: c.owner ? accName(c.owner) : 'the bank', verified: ownerFromHistory(c.id) === c.owner }; }
     case 'labBuy': {
       const d = DEFS[a.id]; if (!collectable(d)) throw new Error("That card can't be bought.");
