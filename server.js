@@ -1071,6 +1071,12 @@ function applyEffects(card, picks) {
   card.fx = kept;
   return texts;
 }
+// Card look settings saved with a custom card (the Card Creator's character and layout choices). Too big = dropped, never half-cut.
+function cleanDesign(d) {
+  if (!d || typeof d !== 'object') return null;
+  const j = JSON.stringify(d);
+  return j.length <= 12000 ? JSON.parse(j) : null;
+}
 function saveCustomCard(body) {
   const c = body.card || {};
   const list = readJson(CUSTOM_CARDS, []);
@@ -1092,7 +1098,7 @@ function saveCustomCard(body) {
     text: String(c.text || '').slice(0, 200),
     note: String(c.note || c.text || '').slice(0, 200),
     fullArt: !!c.fullArt,
-    design: c.design && typeof c.design === 'object' ? JSON.parse(JSON.stringify(c.design).slice(0, 2000)) : null,
+    design: cleanDesign(c.design),
     image: existing ? existing.image : null,
   };
   const fxText = applyEffects(card, c.effects);
@@ -1311,6 +1317,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (!authed(req)) return send(res, 401, { error: 'PIN needed' });
     if (req.method === 'GET' && p === '/qrcode.js') return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', 'qrcode.js')), 'text/javascript; charset=utf-8');
+    if (req.method === 'GET' && (p === '/artkit.js' || p === '/creator.js')) return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', p.slice(1))), 'text/javascript; charset=utf-8');
 
     if (req.method === 'GET' && p.startsWith('/cards/images/')) {
       const file = path.join(IMAGES_DIR, path.basename(p));

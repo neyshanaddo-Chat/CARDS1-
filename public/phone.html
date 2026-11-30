@@ -1346,6 +1346,12 @@ function applyEffects(card, picks) {
   card.fx = kept;
   return texts;
 }
+// Card look settings saved with a custom card (the Card Creator's character and layout choices). Too big = dropped, never half-cut.
+function cleanDesign(d) {
+  if (!d || typeof d !== 'object') return null;
+  const j = JSON.stringify(d);
+  return j.length <= 12000 ? JSON.parse(j) : null;
+}
 function saveCustomCard(body) {
   const c = body.card || {};
   const list = readJson(CUSTOM_CARDS, []);
@@ -1367,7 +1373,7 @@ function saveCustomCard(body) {
     text: String(c.text || '').slice(0, 200),
     note: String(c.note || c.text || '').slice(0, 200),
     fullArt: !!c.fullArt,
-    design: c.design && typeof c.design === 'object' ? JSON.parse(JSON.stringify(c.design).slice(0, 2000)) : null,
+    design: cleanDesign(c.design),
     image: existing ? existing.image : null,
   };
   const fxText = applyEffects(card, c.effects);
@@ -2078,9 +2084,11 @@ const POSTERS = {"jab":"punch","slip-up":"vulnerability","haymaker":"kick","woun
 function cardLook(){ try { return localStorage.getItem('hdb-cardlook') || 'poster'; } catch(e) { return 'poster'; } }
 function setCardLook(v){ try { localStorage.setItem('hdb-cardlook', v); } catch(e) {} render(); }
 function posterOf(id, c){
-  if (cardLook() !== 'poster' || c.fullArt) return '';
   // Posters have the cost and VP printed in the art, so a card changed in Card Lab uses the classic frame instead.
   if (c.tweaked && c.orig && ['cost','vp','power','draw'].some(k => (c.orig[k] || 0) !== (c[k] || 0))) return '';
+  // A card made in the Card Creator keeps the look its maker chose, whatever the Card style setting says.
+  if (c.design && c.design.art === 'creator' && c.image && !c.fullArt) return c.image;
+  if (cardLook() !== 'poster' || c.fullArt) return '';
   if (c.poster) return c.poster;
   const a = POSTERS[id];
   return a && c.image && c.image.endsWith('/' + a + '.svg') ? 'cards/art/poster-' + id + '.svg' : '';

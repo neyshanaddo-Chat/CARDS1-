@@ -108,12 +108,26 @@ In the lobby, untick **Include placeholder cards** to play with only your own ca
 
 Your photos and cards are stored only on the laptop, in `cards/my-cards.json` and `cards/images/`. They are never uploaded to GitHub (see `.gitignore`).
 
+## Designing a card in the Card Creator
+
+In Card Studio, the **Look** section opens on the 🎨 Card Creator. It goes one step at a time, with the card shown live beside the steps:
+
+1. **Preset**: 12 ready-made looks (Urban Ronin, Neon Outlaw and more). Everything stays editable.
+2. **Style**: the same character drawn six ways, from pencil sketch to painted.
+3. **Character**: pick one of the 60 characters to start from, name them, and change skin, hair, background and outfit colours. Characters you have saved on cards come back under **My characters**.
+4. **Colours**: 15 palettes or your own primary, secondary and accent, matte or metallic.
+5. **Layout**: Shadow King, Portrait, Editorial or Dossier.
+6. **Text**: the big title, a 3-line tagline and a quote.
+
+Saving turns the design into a picture for the card, and the game always shows that card with the look you chose.
+
 ## Files
 
 - `start-game.bat` starts the game on Windows. It checks the game was unzipped, that Node.js is installed and that the firewall lets the phones in.
 - `tools/allow-phones.ps1` adds the firewall rule (start-game.bat runs it when needed). To undo it, delete the "Deck Builder (phones)" rule in Windows Defender Firewall > Advanced settings > Inbound Rules.
 - `server.js` runs the game and the rules.
 - `public/index.html` is the game screen; `public/maker.html` is the card maker.
+- `public/creator.js` draws Card Creator cards; `public/artkit.js` is the character drawing kit, built by `tools/artkit/build.py` from `tools/artkit/src`.
 - `public/phone.html` is the phone version (built by `tools/build-phone.js` from `phone/` and the files above).
 - `cards/cards.json` holds the original placeholder cards. You can edit numbers here too.
 - `accounts.json` (made when a name is changed) holds the player names.
