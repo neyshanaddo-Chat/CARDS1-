@@ -107,6 +107,10 @@ In the lobby, each player picks a character (or gets a random one). Each has an 
 - **Duskglider:** once per turn, discard a Punch to draw a card. Tap **Swap Punch**.
 - **Gilded Ace:** +1 power for each Defense card you play; draw a card when you block an attack.
 
+## Comic Studio (Studio version, planned)
+
+The Studio version will let you make comic books starring your character and the cards you've made: pick your characters and cards, lay out panels and pages, and add speech bubbles and captions. It's on the main screen as **Comic Studio**, and shows "Under development" until it's built.
+
 ## Adding your own cards from photos
 
 Tap **Create** on the home screen (or ⚙ Settings > Card maker). On your phone:
