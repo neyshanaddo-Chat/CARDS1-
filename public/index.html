@@ -297,6 +297,7 @@ h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)
 <div id="app"></div>
 <div id="sheet" class="sheet" onclick="if(event.target===this)closeSheet()"></div>
 
+<script src="/sound.js"></script>
 <script>
 // ---------- state ----------
 let S = null;            // latest view from the server
@@ -327,7 +328,9 @@ async function api(path, body){
 }
 const act = (type, extra={}) => api('/api/action', {type, token, ...extra}).catch(()=>{});
 
-async function loadDefs(){ const j = await api('/api/cards'); DEFS = j.cards; defsVersion = j.version; }
+async function loadDefs(){ const j = await api('/api/cards'); DEFS = j.cards; defsVersion = j.version; loadSounds(); }
+// Game music and sound choices made in Card Studio (each card's own sounds come with the card).
+function loadSounds(){ if (!window.DBSound) return; fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'sounds',token})}).then(r=>r.json()).then(j=>{ if (j && j.games) DBSound.setSaved(j); }).catch(()=>{}); }
 
 function connect(){
   if (es) es.close();
@@ -649,6 +652,7 @@ async function joinGame(solo, opts={}){
 }
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
+  {v:'2026-11-30-2', items:['Music and sound effects: every character has its own theme tune, and every card has its own play, attack and buy sounds','Each game has its own music and sounds too','Change any of them in Card Studio > Music & sounds','Music and effects volume sliders in Settings']},
   {v:'2026-11-30-1', items:['Card Swap on the main screen: list cards, make offers, accept or reject, see every swap','Every card copy has its own number. Normal cards have 5 copies, each Super-Villain has just 1','Like and want cards. Popular cards go up in estimated value, even common ones','Card packs, Discover, Creator Profiles and Game Creation','Card Studio now lives inside Card Lab']},
   {v:'2026-11-29-10', items:['Card Lab: collect cards with coins, send and swap cards with your friend','Rarity: Common, Rare, Epic and Legendary cards, with a limit on how many copies exist','Change any card\'s cost, power and VP, including the original cards','Collection game: play with the cards you both own']},
   {v:'2026-11-28-17', items:['Anything not ready yet shows an Under development message']},
@@ -1128,15 +1132,41 @@ async function inviteSheet(){
 const prefOn = k => ls(k) !== '0';
 function setPref(k, on){ try{ localStorage.setItem(k, on?'1':'0'); }catch{} settingsSheet(); }
 let actx = null;
+// Sounds come from sound.js (DBSound): each game and each card can have its own, set in Card Studio.
+const curGame = () => (S && S.kind) || 'apes';
 function beep(kind){
-  if (!prefOn('hdb-sound')) return;
-  try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    const notes = { turn:[523,659], buy:[392,523], boss:[262,330,392,523], win:[523,659,784,1047], lose:[392,330,262] }[kind] || [440];
-    notes.forEach((f,i)=>{ const o=actx.createOscillator(), g=actx.createGain(); o.type='triangle'; o.frequency.value=f;
-      const t=actx.currentTime+i*0.09; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.18,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.22);
-      o.connect(g).connect(actx.destination); o.start(t); o.stop(t+0.25); });
-  } catch {}
+  if (!window.DBSound) return;
+  DBSound.game(curGame(), kind === 'boss' ? 'boss' : kind);
+}
+// Music: in a game, the theme of the player whose turn it is (if the game uses character music), else the game's own theme.
+function soundTick(){
+  if (!window.DBSound) return;
+  const inGame = S && S.seat >= 0 && (S.phase === 'playing' || S.phase === 'lobby') && !['home','who','library','players','cards','calc','mode'].includes(view) && !ECON_VIEWS.includes(view);
+  if (!inGame) return DBSound.stop();
+  const g = DBSound.forGame(curGame());
+  const p = S.phase === 'playing' && S.players && S.players[S.turn];
+  const ch = g.charMusic && p && p.character && DEFS[p.character];
+  DBSound.music(ch ? DBSound.forCard(ch).music : g.music);
+}
+let sndNames = null, sndVer = -1;
+function cardByName(n){
+  if (sndVer !== defsVersion || !sndNames) { sndNames = {}; for (const c of Object.values(DEFS)) if (!c.deleted) sndNames[c.name] = c; sndVer = defsVersion; }
+  return sndNames[n];
+}
+// Card sounds from the game log: what was played, bought, defeated, and character abilities.
+function gameSounds(fresh){
+  if (!window.DBSound) return;
+  let n = 0; const at = () => ({ delay: Math.min(4, n++) * .16 });
+  const chars = Object.values(DEFS).filter(c => c.type === 'Character');
+  for (const l of fresh) {
+    let m;
+    if ((m = / DEFEATS (.+)!$/.exec(l))) { const c = cardByName(m[1]); DBSound.game(curGame(), 'boss', at()); if (c) DBSound.card(c, 'defeat', at()); continue; }
+    if ((m = / buys (.+)\.$/.exec(l))) { const c = cardByName(m[1]); if (c) DBSound.card(c, 'buy', at()); else DBSound.game(curGame(), 'buy', at()); continue; }
+    if ((m = / plays (.+?)(?: again)?(?: \(.*\))?\.$/.exec(l))) { const c = cardByName(m[1]); if (!c) { DBSound.game(curGame(), 'play', at()); continue; } DBSound.card(c, 'play', at()); if (+c.attack || c.attackKind) DBSound.card(c, 'attack', at()); continue; }
+    if ((m = /^First Super-Villain: (.+)\.$|^A new Super-Villain appears: (.+)!$/.exec(l))) { const c = cardByName(m[1] || m[2]); if (c) DBSound.card(c, 'play', at()); continue; }
+    if (/shuffles their discard pile/.test(l)) { DBSound.game(curGame(), 'shuffle', at()); continue; }
+    const ch = chars.find(c => l.includes("'s " + c.name)); if (ch) DBSound.card(ch, 'ability', at());
+  }
 }
 function buzz(ms){ if (prefOn('hdb-vibe') && navigator.vibrate) try{ navigator.vibrate(ms); }catch{} }
 const ACH = [
@@ -1189,7 +1219,7 @@ function onUpdate(prev, v){
   if (v.phase !== 'playing') return;
   if (v.turn === v.seat && prev.turn !== v.turn) { beep('turn'); buzz(40); }
   const fresh = (v.log||[]).slice(Math.max(0, (v.log||[]).length - Math.max(0, (v.log||[]).length - (prev.log||[]).length)));
-  if (fresh.some(l=>/DEFEATS/.test(l))) beep('boss'); else if (fresh.some(l=>/ buys /.test(l))) beep('buy');
+  gameSounds(fresh.slice(-8));
 }
 function statsSheet(){
   const st = loadStats();
@@ -1218,8 +1248,9 @@ function settingsSheet(){
     <div class="swatches">${THEMES.map(([id,name,c])=>`<button class="swatch ${id===cur?'on':''}" style="background:${c[0]};color:${id==='daylight'?'#1d1a24':'#f3f0fa'}" onclick="applyTheme('${id}');settingsSheet()"><span class="chips">${c.map(x=>`<span style="background:${x}"></span>`).join('')}</span>${name}</button>`).join('')}</div>
     <h2>Card style</h2>
     <div class="seg"><button class="${cardLook()==='poster'?'primary':''}" onclick="setCardLook('poster');settingsSheet()">Poster</button><button class="${cardLook()==='classic'?'primary':''}" onclick="setCardLook('classic');settingsSheet()">Classic frame</button></div>
-    <h2>Sound and vibration</h2>
-    <div class="seg"><button class="${prefOn('hdb-sound')?'primary':''}" onclick="setPref('hdb-sound',${!prefOn('hdb-sound')})">🔊 Sound ${prefOn('hdb-sound')?'on':'off'}</button><button class="${prefOn('hdb-vibe')?'primary':''}" onclick="setPref('hdb-vibe',${!prefOn('hdb-vibe')})">📳 Vibration ${prefOn('hdb-vibe')?'on':'off'}</button></div>
+    <h2>Music, sound and vibration</h2>
+    ${window.DBSound ? DBSound.controls('settingsSheet()') : ''}
+    <div class="seg"><button class="${prefOn('hdb-vibe')?'primary':''}" onclick="setPref('hdb-vibe',${!prefOn('hdb-vibe')})">📳 Vibration ${prefOn('hdb-vibe')?'on':'off'}</button></div>
     <h2>Stats</h2><button onclick="statsSheet()">🏆 Stats and achievements</button>
     <h2>Dev mode</h2>
     <button class="${devOn()?'primary':''}" onclick="setDev(${devOn()?'false':'true'})">${devOn()?'Dev mode is on (tap to turn off)':'Turn on dev mode'}</button>
@@ -1244,6 +1275,7 @@ function rulesSheet(){
 
 // ---------- screens ----------
 function render(){
+  try { soundTick(); } catch {}
   if (view === 'loading') return renderLoading();
   if (!S) return;
   if (view === 'home') return renderHome();

@@ -39,12 +39,27 @@ function readJson(p, fallback) {
 // Card Lab changes to any card (original or your own): cost, power, VP, cards drawn, rarity and release limit.
 const TWEAKS_PATH = path.join(CARDS_DIR, 'card-tweaks.json');
 const TWEAK_KEYS = ['cost', 'power', 'vp', 'draw', 'rarity', 'limit'];
+// Card Studio music and sound choices: { cards: { id: sound }, games: { id: sound } }. Cards get them as card.sound.
+const SOUNDS_PATH = path.join(CARDS_DIR, 'card-sounds.json');
+const SOUND_EVENTS = ['play', 'attack', 'buy', 'defeat', 'ability', 'turn', 'boss', 'shuffle', 'win', 'lose'];
+function cleanSound(x) {
+  if (!x || typeof x !== 'object') return null;
+  const id = v => (typeof v === 'string' && /^[a-z0-9-]{1,20}$/.test(v) ? v : null);
+  const out = {};
+  if (x.music && id(x.music.theme)) out.music = { theme: id(x.music.theme), seed: Math.min(9999, Math.max(0, Math.round(Number(x.music.seed) || 0))) };
+  const fx = {}; for (const e of SOUND_EVENTS) if (x.sfx && id(x.sfx[e])) fx[e] = id(x.sfx[e]);
+  if (Object.keys(fx).length) out.sfx = fx;
+  if (x.charMusic !== undefined) out.charMusic = !!x.charMusic;
+  return Object.keys(out).length ? out : null;
+}
 function loadDefs() {
   const base = readJson(BASE_CARDS, []);
   const custom = readJson(CUSTOM_CARDS, []).map(c => ({ ...c, custom: true }));
   const tweaks = readJson(TWEAKS_PATH, {});
   const map = {};
   for (const c of [...base, ...custom]) map[c.id] = c;
+  const sounds = readJson(SOUNDS_PATH, {}).cards || {};
+  for (const id in sounds) if (map[id]) map[id] = { ...map[id], sound: sounds[id] };
   for (const id in tweaks) if (map[id]) { const t = {}; for (const k of TWEAK_KEYS) if (tweaks[id][k] !== undefined) t[k] = tweaks[id][k]; map[id] = { ...map[id], ...t, tweaked: true, orig: Object.fromEntries(TWEAK_KEYS.map(k => [k, map[id][k]])) }; }
   return map;
 }
@@ -934,6 +949,20 @@ function actInner(token, a) {
       return { id };
     }
     case 'isOwner': return { owner: isOwnerDevice(a.device) };
+    case 'sounds': return { games: readJson(SOUNDS_PATH, {}).games || {} };
+    case 'soundSet': { // Card Studio: a card's or a game's music and sound effects (null puts the automatic ones back)
+      if (!isOwnerDevice(a.device)) throw new Error(`Only ${(accounts.find(x => x.id === OWNER_ID) || {}).name || 'the owner'}'s phone can change sounds.`);
+      const kind = a.target === 'game' ? 'games' : 'cards', id = String(a.id || '');
+      if (!/^[\w-]{1,60}$/.test(id) || (kind === 'cards' && !DEFS[id])) throw new Error('Card not found.');
+      const all = readJson(SOUNDS_PATH, {}); all.cards = all.cards || {}; all.games = all.games || {};
+      const snd = cleanSound(a.sound);
+      if (snd) all[kind][id] = snd; else delete all[kind][id];
+      fs.writeFileSync(SOUNDS_PATH, JSON.stringify(all, null, 2));
+      DEFS = { ...DEFS, ...loadDefs() };
+      defsVersion++;
+      broadcast();
+      return { games: all.games, sound: snd };
+    }
     case 'invite': {
       const owner = accounts.find(x => x.id === OWNER_ID);
       if (!owner || !owner.device || owner.device !== String(a.device || '')) throw new Error(`Only ${owner ? owner.name : 'the owner'}'s phone can make an invite code.`);
@@ -1683,7 +1712,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (!authed(req)) return send(res, 401, { error: 'PIN needed' });
     if (req.method === 'GET' && p === '/qrcode.js') return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', 'qrcode.js')), 'text/javascript; charset=utf-8');
-    if (req.method === 'GET' && (p === '/artkit.js' || p === '/creator.js')) return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', p.slice(1))), 'text/javascript; charset=utf-8');
+    if (req.method === 'GET' && (p === '/artkit.js' || p === '/creator.js' || p === '/sound.js' || p === '/sound-studio.js')) return send(res, 200, fs.readFileSync(path.join(ROOT, 'public', p.slice(1))), 'text/javascript; charset=utf-8');
 
     if (req.method === 'GET' && p.startsWith('/cards/images/')) {
       const file = path.join(IMAGES_DIR, path.basename(p));
