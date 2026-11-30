@@ -1195,6 +1195,15 @@ function applyEffects(card, picks) {
   card.fx = kept;
   return texts;
 }
+// A card can do at most 3 things, so no card can do everything. Each counts as one action:
+// drawing cards, an attack, destroying cards, Defense, and each effect from the effect list. Power, cost and VP don't count.
+const MAX_ACTIONS = 3;
+const FX_KEYS = new Set(EFFECTS.map(e => e.k));
+function actionCount(c) {
+  let n = (Number(c.draw) > 0) + (Number(c.attack) > 0 || !!c.attackKind) + (Number(c.remove) > 0) + !!c.defense;
+  for (const k of Object.keys(c)) if (FX_KEYS.has(k) && k !== 'attackKind' && c[k] !== undefined && c[k] !== false && c[k] !== null) n++;
+  return n;
+}
 function saveCustomCard(body) {
   const c = body.card || {};
   const list = readJson(CUSTOM_CARDS, []);
@@ -1220,6 +1229,7 @@ function saveCustomCard(body) {
     image: existing ? existing.image : null,
   };
   const fxText = applyEffects(card, c.effects);
+  if (actionCount(card) > MAX_ACTIONS) throw new Error(`A card can do at most ${MAX_ACTIONS} things. This one does ${actionCount(card)}: take some off first.`);
   card.text = [...fxText, card.note].filter(Boolean).join(' ').slice(0, 600);
   // The original photo (kept so the card can be re-edited, and listed in My photos).
   const keepRaw = card.design && typeof card.design.rawImage === 'string' && /^cards\/images\/[\w.-]+$/.test(card.design.rawImage) ? card.design.rawImage : null;
@@ -1364,6 +1374,8 @@ function labAction(a) {
         if (base.power === undefined && t.power === 0) delete t.power;
         if (base.draw === undefined && t.draw === 0) delete t.draw;
         if (base.vp === undefined && t.vp === 0) delete t.vp;
+        const after = { ...(d.orig ? { ...d, ...d.orig } : d), ...t };
+        if (actionCount(after) > MAX_ACTIONS && actionCount(after) > actionCount(d)) throw new Error(`A card can do at most ${MAX_ACTIONS} things, and ${d.name} already does ${actionCount(d)}.`);
         if (Object.keys(t).length) tweaks[d.id] = t; else delete tweaks[d.id];
       }
       fs.writeFileSync(TWEAKS_PATH, JSON.stringify(tweaks, null, 1));
@@ -1584,7 +1596,8 @@ function view(){
     <div class="three">${num('cost','Cost',0,20)}${num('vp','Points (VP)',-5,20)}${num('power','+Power',0,10)}</div>
     <div class="three">${num('draw','Draw cards',0,5)}${num('attack','Attack: Weakness',0,3)}${num('remove','Destroy cards',0,3)}</div>
     <label class="check" style="margin-top:12px"><input type="checkbox" id="defense" ${c.defense?'checked':''}> Defense (discard to block an attack)</label>
-    <label>Effects (${picks.length}) · these work in the game</label>
+    <label>Effects · these work in the game</label>
+    <div id="actcount" class="muted" style="font-size:13px;margin-top:4px"></div>
     <div id="picks" style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${picks.map((p,i)=>{const e=effById(p.id);if(!e)return'';
       return `<div class="row" style="background:var(--panel2);border:2px solid #000;border-radius:14px;padding:8px 10px;gap:8px"><span style="flex:1;font-size:13px">${esc(e.label)}${e.needs==='defense'&&!c.defense?' <i class="muted">(tick Defense)</i>':''}</span>
         ${e.nums?`<select style="width:70px;padding:6px" onchange="picks[${i}].n=+this.value;preview()">${Array.from({length:e.nums[1]-e.nums[0]+1},(_,k)=>k+e.nums[0]).map(n=>`<option ${n==p.n?'selected':''}>${n}</option>`).join('')}</select>`:''}
@@ -1616,7 +1629,12 @@ function view(){
 }
 function keep(){ if(!$('#name')) return; editing={...(editing||{}),...form()}; }
 function setD(k,v,soft){ keep(); design[k]=v; if(soft) preview(); else view(); }
+// A card can do at most 3 things: drawing, an attack, destroying cards, Defense, and each effect count as one each.
+const MAX_ACTIONS=3;
+function actionsOf(f, list){ return (f.draw>0)+(f.attack>0)+(f.remove>0)+(!!f.defense)+list.filter(p=>effById(p.id)&&!(effById(p.id).k==='attackKind'&&f.attack>0)).length; }
+function showActions(){ const el=$('#actcount'); if(!el||!$('#name')) return 0; const n=actionsOf(form(),picks); el.innerHTML=`Actions: <b style="color:${n>MAX_ACTIONS?'var(--danger,#ff3b5c)':'inherit'}">${n} of ${MAX_ACTIONS}</b>. Drawing, attacking, destroying, Defense and each effect count as one.${n>MAX_ACTIONS?' <b style="color:var(--danger,#ff3b5c)">Too many: take some off.</b>':''}`; const add=$('#addfx'); if(add) add.disabled=n>=MAX_ACTIONS; return n; }
 function addPick(id){ const e=effById(id); if(!e) return; keep(); if(picks.some(p=>effById(p.id).k===e.k)) { picks=picks.filter(p=>effById(p.id).k!==e.k); }
+  else if(actionsOf(form(),picks)>=MAX_ACTIONS) { view(); $('#err').textContent=`A card can do at most ${MAX_ACTIONS} things. Take one off to add another.`; return; }
   picks.push(e.nums?{id,n:e.nums[0]}:{id}); view(); }
 function resetEditor(){ editing=null; photo=null; rawPhoto=null; rawImg=null; design=null; picks=[]; view(); }
 function useTemplate(i){ const t=TEMPLATES[i]; resetEditor(); editing={...blank(),name:t.t,type:t.type,cost:t.cost,power:t.power||0,draw:t.draw||0,attack:t.attack||0,defense:!!t.defense,vp:t.vp,count:1};
@@ -1687,7 +1705,7 @@ function drawArt(){
   const v=x.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.75); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,.55)'); x.fillStyle=v; x.fillRect(0,0,W,H);
   return cv.toDataURL('image/jpeg',0.86);
 }
-function preview(){ const c={...form(),text:[...fxText(),$('#note').value].filter(Boolean).join(' ')};
+function preview(){ try{showActions();}catch{} const c={...form(),text:[...fxText(),$('#note').value].filter(Boolean).join(' ')};
   if(design.art==='photo'&&!rawImg&&editing&&editing.image&&!design.rawImage){ $('#preview').innerHTML=cardHTML(c,editing.image); artURL=null; return; }
   artURL=drawArt(); $('#preview').innerHTML=cardHTML({...c,fullArt:c.fullArt&&design.art==='photo'},artURL); }
 // Image paths: laptop files are under /cards/images/, the phone version keeps images inside the card (data: links).
@@ -1712,6 +1730,7 @@ function readPhoto(file){
 }
 async function saveCard(){
   const card={...form(),effects:picks,design:{...design}}; if(!card.name.trim()) return $('#err').textContent='Give the card a name.';
+  if(actionsOf(card,picks)>MAX_ACTIONS) return $('#err').textContent=`A card can do at most ${MAX_ACTIONS} things. Take some off first.`;
   if(card.fullArt&&design.art!=='photo') card.fullArt=false;
   $('#err').textContent='Saving…';
   const body={card,device:DEVICE}; if(artURL) body.imageData=artURL; if(rawPhoto) body.rawData=rawPhoto;

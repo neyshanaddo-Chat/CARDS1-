@@ -631,6 +631,7 @@ async function joinGame(solo, opts={}){
 }
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
+  {v:'2026-11-30-08', items:['A card can do at most 3 things: drawing, attacking, destroying, Defense and each effect count as one']},
   {v:'2026-11-29-10', items:['Card Lab: collect cards with coins, send and swap cards with your friend','Rarity: Common, Rare, Epic and Legendary cards, with a limit on how many copies exist','Change any card\'s cost, power and VP, including the original cards','Collection game: play with the cards you both own']},
   {v:'2026-11-28-17', items:['Anything not ready yet shows an Under development message']},
   {v:'2026-11-28-16', items:['See what the other player or computer does: each card they play, buy or defeat pops up','Your hand stays face down until you tap it, then fans out like the logo','"Your turn!" pops up when it is your go','The computer plays a little slower so you can follow it']},
@@ -829,7 +830,7 @@ function labBody(){
       <div class="muted" style="font-size:12px">${new Date(w.at).toLocaleString()}</div></div>`).join('') : '<p class="muted">No swaps yet. Use Send / Swap to offer one.</p>';
   } else if (T === 'edit') {
     const l = Object.values(DEFS).filter(c => !c.deleted && !c.placeholder && labMatch(c)).sort((a, b) => a.name.localeCompare(b.name));
-    box.innerHTML = `<p class="muted" style="margin:0 0 8px;font-size:13px">Change any card in the game, including the original ones. Changes count from the next game you start.</p>
+    box.innerHTML = `<p class="muted" style="margin:0 0 8px;font-size:13px">Change any card in the game, including the original ones. Changes count from the next game you start. A card can do at most 3 things.</p>
       ${l.map(c => `<div class="labrow" onclick="labEdit('${c.id}')" role="button"><span class="nm">${esc(c.name)}${c.tweaked ? ' <span style="color:var(--accent)">• changed</span>' : ''}<small>${RAR_NAMES[rarOf(c)]} · cost ${c.cost || 0} · power ${c.power || 0} · ${c.vp || 0} VP</small></span><button>Change</button></div>`).join('')}`;
   }
 }
