@@ -408,5 +408,48 @@ function toJPEG(svg, scale) {
   });
 }
 
-window.CardCreator = { STYLES, LAYOUTS, PALETTES, PRESETS, SCENES, SKINS, HAIRS, characters, palette, defaults, applyPreset, render, headThumb, svgURL, toJPEG, charCfg, mix, lum };
+// ---------------- random card ----------------
+// Original names and numbers that fit the cost, plus a random look. Rules stay simple: at most 3 actions.
+const NAME_A = ['Neon', 'Iron', 'Silent', 'Crimson', 'Static', 'Hollow', 'Velvet', 'Rust', 'Ghost', 'Solar', 'Frost', 'Shadow', 'Copper', 'Wild', 'Night', 'Ember', 'Storm', 'Glass', 'Toxic', 'Golden', 'Paper', 'Quiet', 'Feral', 'Lucky'];
+const NAME_B = { Hero: ['Ranger', 'Warden', 'Sparrow', 'Knight', 'Runner', 'Guardian', 'Comet', 'Pilot', 'Fox', 'Monk'], Villain: ['Jackal', 'Baron', 'Viper', 'Mauler', 'Wraith', 'Hex', 'Raider', 'Duke', 'Leech', 'Mask'],
+  Boss: ['Tyrant', 'Overlord', 'Empress', 'Warlord', 'Sovereign', 'Colossus'], Power: ['Surge', 'Pulse', 'Blast', 'Flare', 'Rush', 'Shock'], Gear: ['Gauntlet', 'Visor', 'Blade', 'Engine', 'Rig', 'Cannon'], Place: ['Tower', 'Docks', 'Vault', 'Arena', 'Alley', 'Foundry'] };
+const TAGS = [['NEVER', 'BACK', 'DOWN'], ['NO RULES', 'NO', 'MERCY'], ['RUN', 'THE', 'NIGHT'], ['BORN', 'TO', 'RISE'], ['STAY', 'ON', 'TOP'], ['HIT', 'FIRST', 'HIT HARD'], ['ALL', 'OR', 'NOTHING'], ['KEEP', 'IT', 'MOVING'], ['FEAR', 'NO', 'ONE'], ['ONE', 'MORE', 'ROUND']];
+const QUOTES = ['I do not stop until the job is done.', 'Everyone has a price. Yours is low.', 'Loud is easy. Quiet takes skill.', 'You blinked. That was your mistake.', 'The city sleeps. I do not.', 'Luck is a skill if you practise.', 'Stand with me or stand aside.', 'I was here before the lights came on.'];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function randomCard(type) {
+  type = type || pick(['Hero', 'Hero', 'Villain', 'Villain', 'Power', 'Gear', 'Place', 'Boss']);
+  const boss = type === 'Boss';
+  const cost = boss ? rint(8, 12) : rint(2, 7);
+  const card = { name: pick(NAME_A) + ' ' + pick(NAME_B[type] || NAME_B.Hero), type, cost, power: 0, draw: 0, attack: 0, defense: false, remove: 0, vp: boss ? rint(4, 6) : Math.max(1, Math.round(cost / 3)), count: boss ? 1 : rint(1, 3), note: '', fullArt: false };
+  let budget = cost + (boss ? 2 : 0); // stronger cards cost more
+  const acts = [];
+  const add = k => { if (acts.length < 3 && !acts.includes(k)) acts.push(k); };
+  if (type !== 'Place') add('power');
+  while (acts.length < (cost >= 5 ? 3 : 2) && Math.random() < .8) add(pick(['draw', 'attack', 'remove', type === 'Gear' ? 'defense' : 'power']));
+  if (!acts.length) add(pick(['draw', 'remove']));
+  for (const k of acts) {
+    if (k === 'power') card.power = Math.max(1, Math.min(5, Math.round(budget / 2.2)));
+    if (k === 'draw') { card.draw = cost >= 6 ? 2 : 1; budget -= 2 * card.draw; }
+    if (k === 'attack') card.attack = boss ? 2 : 1;
+    if (k === 'remove') card.remove = cost >= 6 ? 2 : 1;
+    if (k === 'defense') card.defense = true;
+  }
+  if (card.draw && card.power > 1) card.power -= 1;
+  return card;
+}
+function randomLook(card, design) {
+  const d = design && design.character ? design : defaults(card);
+  const pal = Math.random() < .5 ? pick(PALETTES) : null;
+  const pre = pal ? null : pick(PRESETS);
+  const chars = Object.keys(A.ROSTER);
+  d.character = { base: pick(chars), name: '', tint: Math.random() < .7, scene: Math.random() < .4 ? pick(SCENES) : '', skin: '', hairc: Math.random() < .3 ? pick(HAIRS) : '' };
+  d.character.name = (A.NAMES[d.character.base] || [d.character.base])[0];
+  const colours = pal ? [pal.p, pal.s, pal.a] : pre.pal;
+  Object.assign(d.present, { preset: '', paletteId: pal ? pal.id : '', style: pick(STYLES).id, layout: pick(LAYOUTS).id, p: colours[0], s: colours[1], a: colours[2],
+    finish: Math.random() < .25 ? 'metal' : 'matte', duo: Math.random() < .35, title: '', tags: pick(TAGS).slice(), quote: pick(QUOTES) });
+  return d;
+}
+
+window.CardCreator = { randomCard, randomLook, STYLES, LAYOUTS, PALETTES, PRESETS, SCENES, SKINS, HAIRS, characters, palette, defaults, applyPreset, render, headThumb, svgURL, toJPEG, charCfg, mix, lum };
 })();

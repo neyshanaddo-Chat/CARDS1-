@@ -271,6 +271,7 @@ function view(){
     <label style="display:block;text-align:center;padding:14px;border-radius:999px;background:var(--accent,#2bff88);color:#000;font-weight:800;border:2px solid #000;box-shadow:0 3px 0 #000;cursor:pointer">📷 Upload a card image<input type="file" accept="image/*" hidden onchange="uploadImg(this.files[0])"></label>
     <label>Make a card from Apes Together Strong</label>
     <select id="copyFrom" onchange="copyCard(this.value)"><option value="">Pick any card from the game…</option>${TYPES.map(([t,n])=>`<optgroup label="${n}">${builtins.filter(x=>x.type===t).sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}</select>
+    ${window.CardCreator?`<button style="width:100%;margin-top:10px;border:2px solid #000;box-shadow:0 3px 0 #000" onclick="rollCard()">🎲 Random card <span class="muted" style="font-weight:500">(tap again for another)</span></button>`:''}
     <label>Or start from a template</label>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${TEMPLATES.map((t,i)=>`<button style="border-radius:999px;padding:8px 12px" onclick="useTemplate(${i})">${esc(t.t)}</button>`).join('')}</div>
     <div class="row" style="align-items:flex-start;gap:14px;flex-wrap:wrap;margin-top:12px"><div id="preview" onclick="if(design&&design.art==='creator')cbig()"></div>
@@ -396,6 +397,9 @@ const CSTEPS=[['preset','Preset'],['style','Style'],['character','Character'],['
 // Tap the card (the live one by the steps, or the big one at the top) to see it nearly full screen; tap again to close.
 function cbig(){ if(!creatorSVG) return; const o=document.createElement('div'); o.className='cc-big'; o.setAttribute('role','dialog'); o.setAttribute('aria-label','Card, tap to close');
   o.innerHTML=`<img alt="Your card" src="${CardCreator.svgURL(creatorSVG)}"><p>Tap to close</p>`; o.onclick=()=>o.remove(); document.body.appendChild(o); }
+// Random card: name, numbers and a whole look. Everything stays editable afterwards.
+function rollCard(){ const c=CardCreator.randomCard(); resetEditor(); editing=c; picks=[]; design={...newDesign(),art:'creator'}; ensureCreator(); CardCreator.randomLook(c,design); cstep='preset'; view(); scrollTo({top:0,behavior:'smooth'}); }
+function rollLook(){ keep(); ensureCreator(); CardCreator.randomLook(editing||blank(),design); view(); }
 function ensureCreator(){
   if(design.character&&design.present) return;
   const d=CardCreator.defaults({type:(editing&&editing.type)||($('#type')&&$('#type').value)||'Hero'});
@@ -454,7 +458,7 @@ function creatorPanel(){
       <label>Tagline, 3 short lines</label><div class="three">${[0,1,2].map(k=>`<input value="${esc(tags[k]||'')}" maxlength="14" oninput="design.present.tags[${k}]=this.value;cset('present.tags',design.present.tags,true)">`).join('')}</div>
       <label>Quote</label><input value="${esc(pr.quote||'')}" maxlength="70" oninput="cset('present.quote',this.value,true)">`;
   }
-  return `<div id="cc" style="scroll-margin-top:0"><div class="cc-head"><div id="ccLive" role="button" aria-label="Show the card bigger" onclick="cbig()"></div><div class="cc-steps">${CSTEPS.map(([k,l],n)=>`<button class="${k===cstep?'primary':''}" onclick="cgo('${k}')"><b>${n+1}</b>${l}</button>`).join('')}</div></div>${body}
+  return `<div id="cc" style="scroll-margin-top:0"><div class="cc-head"><div id="ccLive" role="button" aria-label="Show the card bigger" onclick="cbig()"></div><div class="cc-steps"><button onclick="rollLook()" aria-label="Random look">🎲</button>${CSTEPS.map(([k,l],n)=>`<button class="${k===cstep?'primary':''}" onclick="cgo('${k}')"><b>${n+1}</b>${l}</button>`).join('')}</div></div>${body}
     <div class="cc-nav">${i>0?`<button onclick="cgo('${CSTEPS[i-1][0]}')">← ${CSTEPS[i-1][1]}</button>`:'<span></span>'}${i<CSTEPS.length-1?`<button class="primary" onclick="cgo('${CSTEPS[i+1][0]}')">${CSTEPS[i+1][1]} →</button>`:''}</div></div>`;
 }
 function preview(){ const c={...form(),text:[...fxText(),$('#note').value].filter(Boolean).join(' ')};
