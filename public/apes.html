@@ -1354,6 +1354,15 @@ function applyEffects(card, picks) {
   card.fx = kept;
   return texts;
 }
+// A card can do at most 3 things, so no card can do everything. Each counts as one action:
+// drawing cards, an attack, destroying cards, Defense, and each effect from the effect list. Power, cost and VP don't count.
+const MAX_ACTIONS = 3;
+const FX_KEYS = new Set(EFFECTS.map(e => e.k));
+function actionCount(c) {
+  let n = (Number(c.draw) > 0) + (Number(c.attack) > 0 || !!c.attackKind) + (Number(c.remove) > 0) + !!c.defense;
+  for (const k of Object.keys(c)) if (FX_KEYS.has(k) && k !== 'attackKind' && c[k] !== undefined && c[k] !== false && c[k] !== null) n++;
+  return n;
+}
 // Card look settings saved with a custom card (the Card Creator's character and layout choices). Too big = dropped, never half-cut.
 function cleanDesign(d) {
   if (!d || typeof d !== 'object') return null;
@@ -1385,6 +1394,7 @@ function saveCustomCard(body) {
     image: existing ? existing.image : null,
   };
   const fxText = applyEffects(card, c.effects);
+  if (actionCount(card) > MAX_ACTIONS) throw new Error(`A card can do at most ${MAX_ACTIONS} things. This one does ${actionCount(card)}: take some off first.`);
   card.text = [...fxText, card.note].filter(Boolean).join(' ').slice(0, 600);
   // The original photo (kept so the card can be re-edited, and listed in My photos).
   const keepRaw = card.design && typeof card.design.rawImage === 'string' && /^cards\/images\/[\w.-]+$/.test(card.design.rawImage) ? card.design.rawImage : null;
@@ -1882,6 +1892,8 @@ function labAction(a) {
         if (base.power === undefined && t.power === 0) delete t.power;
         if (base.draw === undefined && t.draw === 0) delete t.draw;
         if (base.vp === undefined && t.vp === 0) delete t.vp;
+        const after = { ...(d.orig ? { ...d, ...d.orig } : d), ...t };
+        if (actionCount(after) > MAX_ACTIONS && actionCount(after) > actionCount(d)) throw new Error(`A card can do at most ${MAX_ACTIONS} things, and ${d.name} already does ${actionCount(d)}.`);
         if (Object.keys(t).length) tweaks[d.id] = t; else delete tweaks[d.id];
       }
       fs.writeFileSync(TWEAKS_PATH, JSON.stringify(tweaks, null, 1));
@@ -2372,6 +2384,7 @@ async function joinGame(solo, opts={}){
 }
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
+  {v:'2026-11-30-08', items:['A card can do at most 3 things: drawing, attacking, destroying, Defense and each effect count as one']},
   {v:'2026-11-30-1', items:['Card Swap on the main screen: list cards, make offers, accept or reject, see every swap','Every card copy has its own number. Normal cards have 5 copies, each Super-Villain has just 1','Like and want cards. Popular cards go up in estimated value, even common ones','Card packs, Discover, Creator Profiles and Game Creation','Card Studio now lives inside Card Lab']},
   {v:'2026-11-29-10', items:['Card Lab: collect cards with coins, send and swap cards with your friend','Rarity: Common, Rare, Epic and Legendary cards, with a limit on how many copies exist','Change any card\'s cost, power and VP, including the original cards','Collection game: play with the cards you both own']},
   {v:'2026-11-28-17', items:['Anything not ready yet shows an Under development message']},
@@ -2700,7 +2713,7 @@ function viewLabHub(){
       <p class="muted" style="font-size:13px">A card you make has 5 copies (a Super-Villain has 1). You are its creator, so its likes, wants and swaps build your creator reputation. Your own likes on your own cards don't count.</p>`;
   } else if (tab === 'edit') {
     const l = Object.values(DEFS).filter(c => !c.deleted && !c.placeholder && matchQ(c.id)).sort((a, b) => a.name.localeCompare(b.name));
-    out += searchBox() + `<p class="muted" style="margin:0 0 8px;font-size:13px">Change any card in the game, including the original ones. Changes count from the next game you start.</p>
+    out += searchBox() + `<p class="muted" style="margin:0 0 8px;font-size:13px">Change any card in the game, including the original ones. Changes count from the next game you start. A card can do at most 3 things.</p>
       ${l.map(c => `<div class="labrow" onclick="labEdit('${c.id}')" role="button"><span class="nm">${esc(c.name)}${c.tweaked ? ' <span style="color:var(--accent)">• changed</span>' : ''}<small>${st(c.id) ? `${st(c.id).rarityName} · ${st(c.id).supply} copies · ` : ''}cost ${c.cost || 0} · power ${c.power || 0} · ${c.vp || 0} VP</small></span><button>Change</button></div>`).join('')}`;
   } else if (tab === 'econ') {
     const s = L.econ.supply;

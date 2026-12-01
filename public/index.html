@@ -649,6 +649,7 @@ async function joinGame(solo, opts={}){
 }
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
+  {v:'2026-11-30-08', items:['A card can do at most 3 things: drawing, attacking, destroying, Defense and each effect count as one']},
   {v:'2026-11-30-1', items:['Card Swap on the main screen: list cards, make offers, accept or reject, see every swap','Every card copy has its own number. Normal cards have 5 copies, each Super-Villain has just 1','Like and want cards. Popular cards go up in estimated value, even common ones','Card packs, Discover, Creator Profiles and Game Creation','Card Studio now lives inside Card Lab']},
   {v:'2026-11-29-10', items:['Card Lab: collect cards with coins, send and swap cards with your friend','Rarity: Common, Rare, Epic and Legendary cards, with a limit on how many copies exist','Change any card\'s cost, power and VP, including the original cards','Collection game: play with the cards you both own']},
   {v:'2026-11-28-17', items:['Anything not ready yet shows an Under development message']},
@@ -977,7 +978,7 @@ function viewLabHub(){
       <p class="muted" style="font-size:13px">A card you make has 5 copies (a Super-Villain has 1). You are its creator, so its likes, wants and swaps build your creator reputation. Your own likes on your own cards don't count.</p>`;
   } else if (tab === 'edit') {
     const l = Object.values(DEFS).filter(c => !c.deleted && !c.placeholder && matchQ(c.id)).sort((a, b) => a.name.localeCompare(b.name));
-    out += searchBox() + `<p class="muted" style="margin:0 0 8px;font-size:13px">Change any card in the game, including the original ones. Changes count from the next game you start.</p>
+    out += searchBox() + `<p class="muted" style="margin:0 0 8px;font-size:13px">Change any card in the game, including the original ones. Changes count from the next game you start. A card can do at most 3 things.</p>
       ${l.map(c => `<div class="labrow" onclick="labEdit('${c.id}')" role="button"><span class="nm">${esc(c.name)}${c.tweaked ? ' <span style="color:var(--accent)">• changed</span>' : ''}<small>${st(c.id) ? `${st(c.id).rarityName} · ${st(c.id).supply} copies · ` : ''}cost ${c.cost || 0} · power ${c.power || 0} · ${c.vp || 0} VP</small></span><button>Change</button></div>`).join('')}`;
   } else if (tab === 'econ') {
     const s = L.econ.supply;

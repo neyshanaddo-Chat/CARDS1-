@@ -1071,6 +1071,15 @@ function applyEffects(card, picks) {
   card.fx = kept;
   return texts;
 }
+// A card can do at most 3 things, so no card can do everything. Each counts as one action:
+// drawing cards, an attack, destroying cards, Defense, and each effect from the effect list. Power, cost and VP don't count.
+const MAX_ACTIONS = 3;
+const FX_KEYS = new Set(EFFECTS.map(e => e.k));
+function actionCount(c) {
+  let n = (Number(c.draw) > 0) + (Number(c.attack) > 0 || !!c.attackKind) + (Number(c.remove) > 0) + !!c.defense;
+  for (const k of Object.keys(c)) if (FX_KEYS.has(k) && k !== 'attackKind' && c[k] !== undefined && c[k] !== false && c[k] !== null) n++;
+  return n;
+}
 // Card look settings saved with a custom card (the Card Creator's character and layout choices). Too big = dropped, never half-cut.
 function cleanDesign(d) {
   if (!d || typeof d !== 'object') return null;
@@ -1102,6 +1111,7 @@ function saveCustomCard(body) {
     image: existing ? existing.image : null,
   };
   const fxText = applyEffects(card, c.effects);
+  if (actionCount(card) > MAX_ACTIONS) throw new Error(`A card can do at most ${MAX_ACTIONS} things. This one does ${actionCount(card)}: take some off first.`);
   card.text = [...fxText, card.note].filter(Boolean).join(' ').slice(0, 600);
   // The original photo (kept so the card can be re-edited, and listed in My photos).
   const keepRaw = card.design && typeof card.design.rawImage === 'string' && /^cards\/images\/[\w.-]+$/.test(card.design.rawImage) ? card.design.rawImage : null;
@@ -1599,6 +1609,8 @@ function labAction(a) {
         if (base.power === undefined && t.power === 0) delete t.power;
         if (base.draw === undefined && t.draw === 0) delete t.draw;
         if (base.vp === undefined && t.vp === 0) delete t.vp;
+        const after = { ...(d.orig ? { ...d, ...d.orig } : d), ...t };
+        if (actionCount(after) > MAX_ACTIONS && actionCount(after) > actionCount(d)) throw new Error(`A card can do at most ${MAX_ACTIONS} things, and ${d.name} already does ${actionCount(d)}.`);
         if (Object.keys(t).length) tweaks[d.id] = t; else delete tweaks[d.id];
       }
       fs.writeFileSync(TWEAKS_PATH, JSON.stringify(tweaks, null, 1));
