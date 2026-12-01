@@ -73,6 +73,16 @@ The phone version has no Create (card maker) yet. That stays on the laptop.
 
 **For whoever edits the game:** after changing `server.js`, `public/index.html`, `cards/` or `phone/`, run `node tools/build-phone.js` to rebuild `public/phone.html`.
 
+## Classic card games
+
+Besides Apes Together Strong, the **Games** page has three classic card games played with a normal 52-card deck: **Crazy Eights**, **Gin Rummy** and **Blackjack**.
+
+- **1 Player:** you against the computer (Easy, Medium or Hard). In Blackjack the computer sits at the table with you and you both play against the dealer.
+- **2 Players:** tap **Set up a 2 player game**, and your friend taps **Join** on their phone (laptop or phone-to-phone). On the phone version you can also pick **Pass & Play** on the game's page.
+- Tap **?** at the top of any game for the rules.
+
+The rules live in `classic-games.js` and the screens in `public/classic-ui.js`. Rebuild the phone version (`node tools/build-phone.js`) after changing either.
+
 ## How to play
 
 - You each start with 10 cards: 7 **Punches** (+1 power) and 3 **Vulnerabilities** (do nothing). Draw 5.

@@ -102,7 +102,8 @@
   window.disconnectFriend = () => { NET.reset(); NET.mode = 'local'; token = ''; S = null; view = 'home'; connect(); };
 
   // Pass the phone: two players share this phone and take turns.
-  window.passSheet = () => {
+  window.passSheet = setup => { // setup: which game to start, e.g. { kind: 'gin' } for a classic card game
+    window.PASS_SETUP = setup && setup.kind ? setup : null;
     const me = myAccount(); const others = (S.accounts || []).filter(a => !me || a.id !== me.id);
     panel(`<b style="font-size:18px">Pass &amp; Play</b><p class="muted" style="margin:0;font-size:14px">You both play on this phone. When it's their turn, hand it over. Your cards stay hidden until they tap.</p>
       <b style="align-self:flex-start">Who is playing with you?</b>
@@ -113,7 +114,7 @@
     closeAll();
     if (S.seat >= 0 || S.players.length) { try { await api('/api/action', { type: 'clearSeats', token }); } catch {} }
     try {
-      const a = await api('/api/action', { type: 'join', account, device: deviceId, solo: false, deckMode: 'pack', token: '' });
+      const a = await api('/api/action', { type: 'join', account, device: deviceId, solo: false, deckMode: 'pack', token: '', ...(window.PASS_SETUP || {}) });
       const b = await api('/api/action', { type: 'join', account: friendId, device: deviceId + '-p2', solo: false, token: '' });
       H.tokens = [a.token, b.token]; H.shown = a.token; try { localStorage.setItem('hdb-pass', JSON.stringify(H.tokens)); } catch {} token = a.token; view = 'game'; connect();
     } catch {}

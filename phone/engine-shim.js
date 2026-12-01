@@ -30,7 +30,7 @@ function phonePhotos() {
   for (const c of readJson(CUSTOM_CARDS, []).slice().reverse()) { if (c.deleted) continue; if (c.design && c.design.rawImage) out.push(c.design.rawImage); else if (!c.design && c.image) out.push(c.image); }
   return [...new Set(out)];
 }
-window.ENGINE = { act: (t, a) => act(t, a), broadcast: () => broadcast(), clients, viewFor: t => viewFor(t), game: () => game, defs: () => DEFS, defsVersion: () => defsVersion };
+window.ENGINE = { classic: CLASSIC, act: (t, a) => act(t, a), broadcast: () => broadcast(), clients, viewFor: t => viewFor(t), game: () => game, defs: () => DEFS, defsVersion: () => defsVersion };
 
 window.NET = { mode: 'local', pc: null, dc: null, seq: 0, pending: new Map(), sub: null, hostDefsVersion: null, remote: null, peerName: '' };
 const realFetch = window.fetch ? window.fetch.bind(window) : null;
