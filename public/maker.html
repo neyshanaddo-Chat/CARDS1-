@@ -133,10 +133,56 @@ label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
 /* in-game sized cards keep the art visible: rules clamp to 3 lines, the viewer shows them all */
 .card:not(.big):not(.sm) .fx{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:.64em}
 .card:not(.big):not(.sm) .plate{padding-top:1.2em}
+/* ---- poster cards (Shadow King layout): the art file carries title, figure and side columns ---- */
+.card.poster{box-shadow:0 6px 14px -6px #000c,0 0 0 1px color-mix(in srgb,var(--k) 55%,#000)}
+.card.poster.Hero{--k:#38b6ff}.card.poster.Villain{--k:#ff2e6e}.card.poster.Boss{--k:#e3192b}.card.poster.Power{--k:#ff6a13}.card.poster.Gear{--k:#2ee6c8}.card.poster.Place{--k:#39ff88}.card.poster.Character{--k:#39ff88}.card.poster.Starter{--k:#c4ccd8}.card.poster.Weakness{--k:#9acd32}
+.card.poster .frame{display:none}
+.card.poster .art{background-color:#07070a;background-position:center top}
+.card.poster .top{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+.card.poster .vp{display:none}
+.card.poster .plate{left:3%;right:3%;bottom:2.2%;padding:.42em .55em .5em;background:#07070aeb;border:1px solid var(--k);border-radius:2px}
+.card.poster .type{justify-content:flex-start;gap:0;letter-spacing:.18em;font-size:.54em;margin-bottom:.3em}
+.card.poster .type::before,.card.poster .type::after{display:none}
+.card.poster .fx{text-align:left;color:#f2f2f2;padding:0}
+.card.poster .fx::before{display:none}
+.card.poster.sm .plate,.charbar .card.poster .plate{display:none}
+.card.poster:not(.big):not(.sm) .plate{padding:.35em .45em .4em}
+.card.poster.big .plate{padding-bottom:.55em}
+.card.poster:not(.big) .pn{display:none}
+.card.poster.Boss{box-shadow:0 0 0 1px #000,0 0 14px -2px #ff3b4780}
+/* ---- Card Creator ---- */
+#preview .card.poster{width:210px;font-size:12px}
+.cc-head{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;background:var(--panel);margin:0 -14px 8px;padding:8px 14px;border-bottom:1px solid #ffffff14}
+#ccLive{flex:0 0 64px;cursor:pointer}#ccLive img{display:block;width:64px;aspect-ratio:2/3;border-radius:6px;box-shadow:0 0 0 1px #ffffff26}
+.cc-steps{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
+.cc-steps button{padding:6px 10px!important;font-size:13px!important}
+.cc-steps button{flex:0 0 auto;border-radius:999px;padding:8px 13px;font-size:14px;border:2px solid #000}
+.cc-steps button b{display:inline-grid;place-items:center;width:1.4em;height:1.4em;border-radius:50%;background:#0006;margin-right:6px;font-size:.8em}
+.cc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.cc-grid.wide{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
+.cc-tile{position:relative;padding:0;border-radius:12px;overflow:hidden;background:var(--panel2);border:2px solid transparent;text-align:left;font-weight:600;color:var(--text)}
+.cc-tile img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#07070a}
+.cc-tile.tall img{aspect-ratio:2/3}
+.cc-tile span{display:block;padding:6px 8px 7px;font-size:12.5px;line-height:1.2}
+.cc-tile small{display:block;color:var(--muted);font-weight:500;font-size:11px;margin-top:2px}
+.cc-tile.on{border-color:var(--accent);box-shadow:0 0 0 2px #000,0 0 0 4px var(--accent)}
+.cc-tile .sw{display:flex;height:34px}.cc-tile .sw i{flex:1}
+.cc-dots{display:flex;gap:3px;margin-top:4px}.cc-dots i{width:12px;height:12px;border-radius:50%;border:1px solid #fff4}
+.cc-swatch{width:40px;height:40px;padding:0;border-radius:50%;border:2px solid #000}
+.cc-swatch.on{outline:3px solid var(--accent);outline-offset:2px}
+.cc-help{color:var(--muted);font-size:13px;margin:2px 0 8px}
+.cc-big{position:fixed;inset:0;z-index:50;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;cursor:zoom-out}
+.cc-big img{max-width:100%;max-height:calc(100vh - 70px);aspect-ratio:2/3;border-radius:12px;box-shadow:0 0 0 1px #ffffff30}
+.cc-big p{margin:0;color:#aaa;font-size:13px}
+#preview .card.poster,#ccLive{cursor:zoom-in}
+#preview .card,#preview .card:hover,#ccLive img,#ccLive img:hover{transform:none!important;scale:none!important}
+.cc-nav{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
+<script src="/artkit.js"></script>
+<script src="/creator.js"></script>
 <script>
 try{document.documentElement.dataset.theme=localStorage.getItem('hdb-theme')||''}catch{}
 
@@ -174,9 +220,10 @@ async function login(){
 function fx(c){const o=[];if(+c.power)o.push(`+${c.power} Power`);if(+c.draw)o.push(`Draw ${c.draw}`);
   if(+c.attack)o.push(`Attack: foe gains ${c.attack} Wound${c.attack>1?'s':''}`);if(c.defense)o.push('Defense: blocks attacks');
   if(+c.remove)o.push(`Remove ${c.remove} card${c.remove>1?'s':''}`);if(c.text)o.push(c.text);return o;}
-function cardHTML(c,img){
+function cardHTML(c,img,poster){
   const full=c.fullArt&&img, k=+c.cost||0, tier=c.type==='Character'?'':(c.type==='Boss'||k>=7?'t3':k>=4?'t2':'t1');
-  return `<div class="card ${esc(c.type)} ${tier} ${full?'full':''}" style="--c:var(--${esc(c.type)})">
+  if(poster===undefined) poster=!!(c.design&&c.design.art==='creator'&&img&&!full);
+  return `<div class="card ${esc(c.type)} ${tier} ${full?'full':''} ${poster?'poster':''}" style="--c:var(--${esc(c.type)})">
    <div class="art" style="${img?`background-image:url('${img}')`:''}">${img?'':'📷'}</div>
    <div class="frame"></div>
    <div class="top"><div class="name">${esc(c.name||'Card name')}</div><div class="cost">${+c.cost||0}</div></div>
@@ -205,10 +252,11 @@ const TEMPLATES=[
   {t:'Super-Villain',type:'Boss',cost:10,power:4,vp:6,fx:[['appear:"discardTwo"']],d:['#16121f','#3b0d18','#ff3b5c','halftone','claw']},
 ];
 const blank=()=>({name:'',type:'Hero',cost:3,power:1,draw:0,attack:0,defense:false,remove:0,vp:1,count:1,note:'',fullArt:false});
-const newDesign=d=>({art:'hero',c1:d?d[0]:'#2f7cf6',c2:d?d[1]:'#0c1a3a',c3:d?d[2]:'#ffd23f',pattern:d?d[3]:'rays',emblem:d?d[4]:'bolt',cape:true,mask:true,skin:'#c68642'});
+const newDesign=d=>({art:window.CardCreator?'creator':'hero',c1:d?d[0]:'#2f7cf6',c2:d?d[1]:'#0c1a3a',c3:d?d[2]:'#ffd23f',pattern:d?d[3]:'rays',emblem:d?d[4]:'bolt',cape:true,mask:true,skin:'#c68642'});
 const effById=id=>EFFECTS.find(e=>e.id===id);
 const fxText=()=>picks.map(p=>{const e=effById(p.id);return e&&e.text?e.text.split('{n}').join(p.n):''}).filter(Boolean);
 
+function chip(on,click,label){ return `<button class="${on?'primary':''}" style="border-radius:999px;padding:8px 12px" onclick="${click}">${label}</button>`; }
 function view(){
   if(!EFFECTS.length){ fetch('/api/effects').then(r=>r.json()).then(j=>{EFFECTS=j.effects||[];view();}); return; }
   const mine=Object.values(DEFS).filter(c=>c.custom&&!c.deleted);
@@ -216,7 +264,6 @@ function view(){
   const num=(k,label,min,max)=>`<label>${label}<select id="${k}">${Array.from({length:max-min+1},(_,i)=>i+min).map(n=>`<option ${n==(c[k]||0)?'selected':''}>${n}</option>`).join('')}</select></label>`;
   const groups=[...new Set(EFFECTS.map(e=>e.group))];
   const builtins=Object.values(DEFS).filter(x=>!x.custom&&!x.deleted&&!x.placeholder&&x.type!=='Character');
-  const chip=(on,click,label)=>`<button class="${on?'primary':''}" style="border-radius:999px;padding:8px 12px" onclick="${click}">${label}</button>`;
   $('#app').innerHTML=`
   <div class="row" style="justify-content:space-between"><h1>Card Studio</h1><button onclick="goBack()">← Back</button></div>
   <div class="panel">
@@ -224,9 +271,10 @@ function view(){
     <label style="display:block;text-align:center;padding:14px;border-radius:999px;background:var(--accent,#2bff88);color:#000;font-weight:800;border:2px solid #000;box-shadow:0 3px 0 #000;cursor:pointer">📷 Upload a card image<input type="file" accept="image/*" hidden onchange="uploadImg(this.files[0])"></label>
     <label>Make a card from Apes Together Strong</label>
     <select id="copyFrom" onchange="copyCard(this.value)"><option value="">Pick any card from the game…</option>${TYPES.map(([t,n])=>`<optgroup label="${n}">${builtins.filter(x=>x.type===t).sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}</select>
+    ${window.CardCreator?`<button style="width:100%;margin-top:10px;border:2px solid #000;box-shadow:0 3px 0 #000" onclick="rollCard()">🎲 Random card <span class="muted" style="font-weight:500">(tap again for another)</span></button>`:''}
     <label>Or start from a template</label>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${TEMPLATES.map((t,i)=>`<button style="border-radius:999px;padding:8px 12px" onclick="useTemplate(${i})">${esc(t.t)}</button>`).join('')}</div>
-    <div class="row" style="align-items:flex-start;gap:14px;flex-wrap:wrap;margin-top:12px"><div id="preview"></div>
+    <div class="row" style="align-items:flex-start;gap:14px;flex-wrap:wrap;margin-top:12px"><div id="preview" onclick="if(design&&design.art==='creator')cbig()"></div>
       <div style="flex:1;min-width:190px">
         <label>Name</label><input id="name" maxlength="40" value="${esc(c.name)}" placeholder="e.g. Midnight Falcon">
         <div class="two"><label>Type<select id="type">${TYPES.map(([t,n])=>`<option value="${t}" ${t===c.type?'selected':''}>${n}</option>`).join('')}</select></label>${num('count','Copies',1,10)}</div>
@@ -245,15 +293,16 @@ function view(){
     <label>Extra text (shown on the card, no game effect)</label><input id="note" maxlength="200" value="${esc(c.note||'')}" placeholder="Optional">
 
     <h2>Look</h2>
-    <div class="row" style="flex-wrap:wrap;gap:6px">${chip(design.art==='hero',"setD('art','hero')",'🦸 Hero creator')}${chip(design.art==='emblem',"setD('art','emblem')",'⭐ Emblem')}${chip(design.art==='photo',"setD('art','photo')",'📷 Photo')}</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">${window.CardCreator?chip(design.art==='creator',"setD('art','creator')",'🎨 Card Creator'):''}${chip(design.art==='hero',"setD('art','hero')",'🦸 Simple hero')}${chip(design.art==='emblem',"setD('art','emblem')",'⭐ Emblem')}${chip(design.art==='photo',"setD('art','photo')",'📷 Photo')}</div>
     ${design.art==='photo'?`<label>Photo</label><input type="file" id="file" accept="image/*" style="padding:8px">
       <label class="check" style="margin-top:10px"><input type="checkbox" id="fullArt" ${c.fullArt?'checked':''}> The photo is the whole card (a photo of a real card)</label>`:''}
+    ${design.art==='creator'?creatorPanel():`
     <label>Colours: primary, secondary, third</label>
     <div class="three">${['c1','c2','c3'].map((k,i)=>`<input type="color" value="${esc(design[k])}" style="height:48px;padding:4px" aria-label="${['Primary','Secondary','Third'][i]} colour" oninput="setD('${k}',this.value,true)">`).join('')}</div>
     <label>Pattern</label><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${PATTERNS.map(p=>chip(design.pattern===p,`setD('pattern','${p}')`,p[0].toUpperCase()+p.slice(1))).join('')}</div>
     ${design.art!=='photo'?`<label>Emblem</label><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${EMBLEMS.map(p=>chip(design.emblem===p,`setD('emblem','${p}')`,p[0].toUpperCase()+p.slice(1))).join('')}</div>`:''}
     ${design.art==='hero'?`<div class="row" style="gap:6px;margin-top:10px">${chip(design.cape,"setD('cape',!design.cape)",'Cape '+(design.cape?'on':'off'))}${chip(design.mask,"setD('mask',!design.mask)",'Mask '+(design.mask?'on':'off'))}</div>
-      <label>Skin</label><div class="row" style="gap:8px;margin-top:6px">${['#f6d3b3','#e0ac69','#c68642','#8d5524','#5c3a1e','#7fd1c7','#9a8cff'].map(k=>`<button aria-label="Skin tone" onclick="setD('skin','${k}')" style="width:40px;height:40px;padding:0;border-radius:50%;background:${k};${design.skin===k?'outline:3px solid var(--accent);outline-offset:2px':''}"></button>`).join('')}</div>`:''}
+      <label>Skin</label><div class="row" style="gap:8px;margin-top:6px">${['#f6d3b3','#e0ac69','#c68642','#8d5524','#5c3a1e','#7fd1c7','#9a8cff'].map(k=>`<button aria-label="Skin tone" onclick="setD('skin','${k}')" style="width:40px;height:40px;padding:0;border-radius:50%;background:${k};${design.skin===k?'outline:3px solid var(--accent);outline-offset:2px':''}"></button>`).join('')}</div>`:''}`}
     <p></p>
     <div class="row"><button class="primary" style="flex:1" onclick="saveCard()">Save card</button>${editing?'<button onclick="resetEditor()">Cancel</button>':''}</div>
     <p class="err" id="err"></p>
@@ -292,7 +341,9 @@ function copyCard(id){ const x=DEFS[id]; if(!x) return; resetEditor();
   picks=EFFECTS.map(e=>matchPick(e,x)).filter(Boolean);
   const col={Hero:'#2f7cf6',Villain:'#9b3df0',Power:'#ef4b3f',Gear:'#7f8a99',Place:'#2fae6d',Boss:'#3b0d18'}[x.type]||'#2f7cf6';
   design=newDesign([col,'#0b0c10','#ffffff','rays','star']);
-  if(x.image){ design.art='photo'; const im=new Image(); im.onload=()=>{rawImg=im;preview();}; im.src=imgSrc(x.image); rawImg=false; }
+  const base=x.image&&window.ArtKit?String(x.image).split('/').pop().replace(/\.svg$/,''):'';
+  if(base&&ArtKit.ROSTER[base]){ design.art='creator'; ensureCreator(); design.character={...design.character,base,name:x.name}; }
+  else if(x.image){ design.art='photo'; const im=new Image(); im.onload=()=>{rawImg=im;preview();}; im.src=imgSrc(x.image); rawImg=false; }
   view(); scrollTo(0,0); }
 function form(){const g=id=>$('#'+id);return{id:editing&&editing.id,name:g('name').value,type:g('type').value,count:+g('count').value,cost:+g('cost').value,vp:+g('vp').value,
   power:+g('power').value,draw:+g('draw').value,attack:+g('attack').value,remove:+g('remove').value,defense:g('defense').checked,note:g('note').value,fullArt:g('fullArt')?g('fullArt').checked:false};}
@@ -344,7 +395,81 @@ function drawArt(){
   const v=x.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.75); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,.55)'); x.fillStyle=v; x.fillRect(0,0,W,H);
   return cv.toDataURL('image/jpeg',0.86);
 }
+// ================= Card Creator (the Look step, one choice at a time, live card on top) =================
+// design.character = who is on the card (kept with the card, reusable on other cards); design.present = how the card looks.
+let cstep='preset', creatorSVG='', creatorRAF=0;
+const THUMBS=new Map();
+const CSTEPS=[['preset','Preset'],['style','Style'],['character','Character'],['colours','Colours'],['layout','Layout'],['text','Text']];
+// Tap the card (the live one by the steps, or the big one at the top) to see it nearly full screen; tap again to close.
+function cbig(){ if(!creatorSVG) return; const o=document.createElement('div'); o.className='cc-big'; o.setAttribute('role','dialog'); o.setAttribute('aria-label','Card, tap to close');
+  o.innerHTML=`<img alt="Your card" src="${CardCreator.svgURL(creatorSVG)}"><p>Tap to close</p>`; o.onclick=()=>o.remove(); document.body.appendChild(o); }
+// Random card: name, numbers and a whole look. Everything stays editable afterwards.
+function rollCard(){ const c=CardCreator.randomCard(); resetEditor(); editing=c; picks=[]; design={...newDesign(),art:'creator'}; ensureCreator(); CardCreator.randomLook(c,design); cstep='preset'; view(); scrollTo({top:0,behavior:'smooth'}); }
+function rollLook(){ keep(); ensureCreator(); CardCreator.randomLook(editing||blank(),design); view(); }
+function ensureCreator(){
+  if(design.character&&design.present) return;
+  const d=CardCreator.defaults({type:(editing&&editing.type)||($('#type')&&$('#type').value)||'Hero'});
+  design.character=design.character||d.character; design.present=design.present||d.present;
+}
+function thumb(key,make){ let u=THUMBS.get(key); if(!u){ u=URL.createObjectURL(new Blob([make()],{type:'image/svg+xml'})); THUMBS.set(key,u); } return u; }
+const ckey=(ch,pr)=>JSON.stringify([ch.base,ch.tint,ch.skin,ch.hairc,ch.scene,ch.tint?[pr.p,pr.s,pr.a]:0]);
+function cset(path,v,soft){ keep(); ensureCreator(); const [a,b]=path.split('.'); design[a][b]=v; if(a==='present'&&['p','s','a'].includes(b)) design.present.paletteId='';
+  if(soft){ cancelAnimationFrame(creatorRAF); creatorRAF=requestAnimationFrame(preview); } else view(); }
+function cgo(k){ keep(); cstep=k; view(); const el=$('#cc'); if(el) el.scrollIntoView({block:'start',behavior:'smooth'}); }
+function cpreset(id){ keep(); ensureCreator(); CardCreator.applyPreset(design,id); view(); }
+function cpal(id){ keep(); ensureCreator(); const p=CardCreator.palette(id); Object.assign(design.present,{p:p.p,s:p.s,a:p.a,paletteId:id}); view(); }
+function cchar(base){ keep(); ensureCreator(); const n=ArtKit.NAMES[base]; design.character={...design.character,base,name:n?n[0]:base}; view(); }
+function cmine(i){ keep(); ensureCreator(); const m=myCharacters()[i]; if(m) design.character={...m}; view(); }
+// Characters saved with your cards, newest name wins: pick one to put the same character on a new card
+function myCharacters(){ const seen=new Map();
+  for(const c of Object.values(DEFS)) if(c.custom&&!c.deleted&&c.design&&c.design.character&&c.design.character.base) seen.set((c.design.character.name||'')+'|'+c.design.character.base,c.design.character);
+  return [...seen.values()]; }
+function creatorPanel(){
+  ensureCreator();
+  const ch=design.character, pr=design.present, C=CardCreator;
+  const tile=(on,click,img,label,sub,cls)=>`<button class="cc-tile ${cls||''} ${on?'on':''}" onclick="${click}">${img}<span>${esc(label)}${sub?`<small>${esc(sub)}</small>`:''}</span></button>`;
+  const head=(c,p,style)=>`<img alt="" loading="lazy" src="${thumb('h'+ckey(c,p)+style,()=>C.headThumb(c,p,style))}">`;
+  const i=CSTEPS.findIndex(s=>s[0]===cstep);
+  let body='';
+  if(cstep==='preset'){
+    body=`<p class="cc-help">Ready-made looks to start from. Everything stays editable in the next steps.</p><div class="cc-grid">${C.PRESETS.map(p=>{
+      const c={base:p.base,tint:true}, q={p:p.pal[0],s:p.pal[1],a:p.pal[2]};
+      return tile(pr.preset===p.id,`cpreset('${p.id}')`,head(c,q,p.style),p.name,'')
+        .replace('</span>',`<span class="cc-dots" style="padding:0;margin-top:4px">${p.pal.map(x=>`<i style="background:${x}"></i>`).join('')}</span></span>`);
+    }).join('')}</div>`;
+  } else if(cstep==='style'){
+    body=`<p class="cc-help">The same character drawn six ways, from loose sketch to painted.</p><div class="cc-grid">${C.STYLES.map(s=>tile(pr.style===s.id,`cset('present.style','${s.id}')`,head(ch,pr,s.id),s.name,s.desc)).join('')}</div>`;
+  } else if(cstep==='character'){
+    const mine=myCharacters();
+    body=`<label>Character name</label><input value="${esc(ch.name||'')}" maxlength="30" oninput="cset('character.name',this.value,true)" placeholder="Give your character a name">
+      ${mine.length?`<h2>My characters</h2><div class="cc-grid">${mine.map((m,k)=>tile(m.base===ch.base&&m.name===ch.name,`cmine(${k})`,head(m,pr,'original'),m.name||'Unnamed','')).join('')}</div>`:''}
+      <h2>Outfit colours</h2><div class="row" style="gap:6px;flex-wrap:wrap">${chip(!ch.tint,"cset('character.tint',false)",'Own colours')}${chip(!!ch.tint,"cset('character.tint',true)",'Use the card colours')}</div>
+      <h2>Skin</h2><div class="row" style="gap:8px;flex-wrap:wrap"><button class="cc-swatch ${!ch.skin?'on':''}" style="background:conic-gradient(#f6d3b3,#8a5a3c,#5c3a26,#f6d3b3)" aria-label="Original skin" onclick="cset('character.skin','')"></button>${C.SKINS.map(k=>`<button class="cc-swatch ${ch.skin===k?'on':''}" style="background:${k}" aria-label="Skin tone" onclick="cset('character.skin','${k}')"></button>`).join('')}</div>
+      <h2>Hair</h2><div class="row" style="gap:8px;flex-wrap:wrap"><button class="cc-swatch ${!ch.hairc?'on':''}" style="background:conic-gradient(#0c0a10,#c89a52,#efe9dc,#0c0a10)" aria-label="Original hair colour" onclick="cset('character.hairc','')"></button>${C.HAIRS.map(k=>`<button class="cc-swatch ${ch.hairc===k?'on':''}" style="background:${k}" aria-label="Hair colour" onclick="cset('character.hairc','${k}')"></button>`).join('')}</div>
+      <h2>Background</h2><div class="row" style="gap:6px;flex-wrap:wrap">${chip(!ch.scene,"cset('character.scene','')",'Own')}${C.SCENES.map(k=>chip(ch.scene===k,`cset('character.scene','${k}')`,k[0].toUpperCase()+k.slice(1))).join('')}</div>
+      <h2>Start from a character</h2><div class="cc-grid">${C.characters().map(x=>tile(ch.base===x.id,`cchar('${x.id}')`,head({base:x.id},pr,'original'),x.name,x.type==='Boss'?'Super-Villain':x.type)).join('')}</div>`;
+  } else if(cstep==='colours'){
+    body=`<p class="cc-help">Primary leads, secondary supports, accent is for small bright details.</p><div class="cc-grid">${C.PALETTES.map(p=>tile(pr.paletteId===p.id,`cpal('${p.id}')`,`<div class="sw">${[p.p,p.s,p.a].map((x,k)=>`<i style="background:${x};flex:${[3,2,1][k]}"></i>`).join('')}</div>`,p.name,p.mood)).join('')}</div>
+      <div class="three" style="margin-top:12px">${[['p','Primary'],['s','Secondary'],['a','Accent']].map(([k,l])=>`<label>${l}<input type="color" value="${esc(pr[k])}" style="height:48px;padding:4px" oninput="cset('present.${k}',this.value,true)" onchange="view()"></label>`).join('')}</div>
+      <h2>Finish</h2><div class="row" style="gap:6px;flex-wrap:wrap">${chip(pr.finish!=='metal',"cset('present.finish','matte')",'Matte')}${chip(pr.finish==='metal',"cset('present.finish','metal')",'Metallic')}</div>
+      ${pr.layout==='shadow'?`<h2>Figure</h2><div class="row" style="gap:6px;flex-wrap:wrap">${chip(!!pr.duo,"cset('present.duo',true)",'Two-colour')}${chip(!pr.duo,"cset('present.duo',false)",'Full colour')}</div>`:''}
+      ${ch.tint?'':`<p class="cc-help" style="margin-top:10px">The outfit keeps its own colours. Turn on <b>Use the card colours</b> in Character to dress it in this palette.</p>`}`;
+  } else if(cstep==='layout'){
+    const c={...blank(),...(editing||{})};
+    body=`<p class="cc-help">Where the character, title and numbers sit on the card.</p><div class="cc-grid wide">${C.LAYOUTS.map(l=>tile(pr.layout===l.id,`cset('present.layout','${l.id}')`,
+      `<img alt="" loading="lazy" src="${thumb('L'+l.id+JSON.stringify([c.name,c.type,c.cost,c.vp,ch,pr.style,pr.p,pr.s,pr.a,pr.finish,pr.duo,pr.title,pr.tags,pr.quote]),()=>C.render(c,{character:ch,present:{...pr,layout:l.id}}))}">`,l.name,l.desc,'tall')).join('')}</div>`;
+  } else {
+    const tags=pr.tags||['','',''];
+    body=`<label>Big title (leave empty to use the card name)</label><input value="${esc(pr.title||'')}" maxlength="28" placeholder="${esc((editing&&editing.name)||'Card name')}" oninput="cset('present.title',this.value,true)">
+      <label>Tagline, 3 short lines</label><div class="three">${[0,1,2].map(k=>`<input value="${esc(tags[k]||'')}" maxlength="14" oninput="design.present.tags[${k}]=this.value;cset('present.tags',design.present.tags,true)">`).join('')}</div>
+      <label>Quote</label><input value="${esc(pr.quote||'')}" maxlength="70" oninput="cset('present.quote',this.value,true)">`;
+  }
+  return `<div id="cc" style="scroll-margin-top:0"><div class="cc-head"><div id="ccLive" role="button" aria-label="Show the card bigger" onclick="cbig()"></div><div class="cc-steps"><button onclick="rollLook()" aria-label="Random look">🎲</button>${CSTEPS.map(([k,l],n)=>`<button class="${k===cstep?'primary':''}" onclick="cgo('${k}')"><b>${n+1}</b>${l}</button>`).join('')}</div></div>${body}
+    <div class="cc-nav">${i>0?`<button onclick="cgo('${CSTEPS[i-1][0]}')">← ${CSTEPS[i-1][1]}</button>`:'<span></span>'}${i<CSTEPS.length-1?`<button class="primary" onclick="cgo('${CSTEPS[i+1][0]}')">${CSTEPS[i+1][1]} →</button>`:''}</div></div>`;
+}
 function preview(){ try{showActions();}catch{} const c={...form(),text:[...fxText(),$('#note').value].filter(Boolean).join(' ')};
+  if(design.art==='creator'){ ensureCreator(); creatorSVG=CardCreator.render(c,design); artURL=null; const u=CardCreator.svgURL(creatorSVG);
+    $('#preview').innerHTML=cardHTML(c,u,true); const l=$('#ccLive'); if(l) l.innerHTML=`<img alt="Live card" src="${u}">`; return; }
   if(design.art==='photo'&&!rawImg&&editing&&editing.image&&!design.rawImage){ $('#preview').innerHTML=cardHTML(c,editing.image); artURL=null; return; }
   artURL=drawArt(); $('#preview').innerHTML=cardHTML({...c,fullArt:c.fullArt&&design.art==='photo'},artURL); }
 // Image paths: laptop files are under /cards/images/, the phone version keeps images inside the card (data: links).
@@ -372,6 +497,7 @@ async function saveCard(){
   if(actionsOf(card,picks)>MAX_ACTIONS) return $('#err').textContent=`A card can do at most ${MAX_ACTIONS} things. Take some off first.`;
   if(card.fullArt&&design.art!=='photo') card.fullArt=false;
   $('#err').textContent='Saving…';
+  if(design.art==='creator'){ card.fullArt=false; try{ artURL=await CardCreator.toJPEG(creatorSVG||CardCreator.render(card,design)); }catch(e){ return $('#err').textContent='Could not draw the card picture. Try again.'; } }
   const body={card,device:DEVICE}; if(artURL) body.imageData=artURL; if(rawPhoto) body.rawData=rawPhoto;
   const r=await fetch('/api/cards',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));

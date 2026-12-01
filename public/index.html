@@ -29,7 +29,7 @@
 .who .big{flex:1;text-align:left}
 .avatar.dog{background:none;padding:0;overflow:hidden}.avatar.dog svg{width:100%;height:100%}
 .ape{width:110px;height:110px}.gbtn{display:flex;align-items:center;gap:12px;text-align:left}.gbtn .ape{width:56px;height:56px;flex:0 0 56px}
-.allcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.allcards .cw{position:relative;width:max-content;margin:0 auto}.gbtn small{display:block}.allcards .n{position:absolute;right:4px;bottom:4px;background:#000;color:var(--accent);border-radius:8px;padding:1px 7px;font-weight:900;font-size:13px}
+.allcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.cw{position:relative;width:max-content}.allcards .cw{margin:0 auto}.gbtn small{display:block}.cw .n{position:absolute;right:4px;bottom:4px;background:#000;color:var(--accent);border-radius:8px;padding:1px 7px;font-weight:900;font-size:13px}
 .seg{display:flex;gap:6px;width:100%}.seg button{flex:1}
 .avatar{flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#1b1500;display:inline-flex;align-items:center;justify-content:center;font-weight:900;margin-right:10px}
 :root{
@@ -72,10 +72,17 @@ h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)
 .muted{color:var(--muted)}
 .err{color:var(--danger);min-height:1.2em}
 .lab-tabs{display:flex;gap:6px;width:100%;overflow-x:auto;padding-top:6px}.lab-tabs button{flex:1 0 auto;border-radius:999px;padding:8px 10px;position:relative}
-.lab-tabs .dot{position:absolute;top:-4px;right:-2px;background:var(--danger);color:#fff;border-radius:999px;font-size:11px;padding:1px 6px;font-weight:900}
+.lab-tabs .dot{position:static;display:inline-block;margin-left:5px;background:var(--danger);color:#fff;border-radius:999px;font-size:11px;padding:1px 6px;font-weight:900}
 .rar{position:absolute;left:4px;top:4px;z-index:6;border-radius:8px;padding:1px 6px;font-weight:900;font-size:10px;letter-spacing:.04em;text-transform:uppercase;background:#000;border:1px solid currentColor}
-.rar-common{color:#b9b9c8}.rar-rare{color:#4da3ff}.rar-epic{color:#c06bff}.rar-legendary{color:#ff7a3d}
-.allcards .cap{display:flex;justify-content:space-between;gap:4px;font-weight:800;font-size:13px;padding:3px 2px 0}.allcards .cap .left{color:var(--muted);font-weight:700}
+.rar-common{color:#b9b9c8}.rar-uncommon{color:#5fe39a}.rar-rare{color:#4da3ff}.rar-epic{color:#c06bff}.rar-unique{color:#ff7a3d}
+.econ h2{margin:12px 0 4px}.val{color:var(--accent);font-weight:800;white-space:nowrap}.val .up{color:var(--ok,#2bff88);font-size:11px}.val .down{color:var(--danger);font-size:11px}
+.allcards .cap{flex-wrap:wrap}.tag{background:var(--accent);color:#000;border-radius:6px;padding:0 5px;font-size:11px}
+.navgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.navtile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px;border-radius:14px;min-height:96px}
+.navtile span{font-size:26px}.navtile b{font-size:15px}.navtile small{font-weight:400;opacity:.75;font-size:12px}
+.swapbtn{position:relative;border:2px solid var(--accent)!important}.swapbtn .dot{position:static;display:inline-block;margin-left:8px;vertical-align:middle;background:var(--danger);color:#fff;border-radius:999px;font-size:12px;padding:1px 7px;font-weight:900}
+.swapsug .cw .card{width:92px}
+.cw .cap{display:flex;justify-content:space-between;gap:4px;font-weight:800;font-size:13px;padding:3px 2px 0}.allcards .cap .left{color:var(--muted);font-weight:700}
 .allcards .out{opacity:.4;filter:grayscale(1)}
 .labrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #ffffff14;text-align:left}
 .labrow .nm{flex:1;min-width:0}.labrow .nm small{display:block;color:var(--muted)}
@@ -444,14 +451,25 @@ const isMine = acc => acc && acc.owner === deviceId.slice(0, 8);
 function myAccount(){ const acc = S && (S.accounts||[]).find(x=>x.id===account); return isMine(acc) ? acc : null; }
 // Top bar on every screen: Back on the left, Settings on the right (part of the page, so it never covers anything).
 const topbar = (back, title='') => `<div class="topbar">${back?`<button onclick="${back}" aria-label="Back">← Back</button>`:'<span></span>'}<b>${title}</b><span class="row" style="gap:6px">${devOn()?`<button onclick="devSheet()" aria-label="Dev mode">🛠</button>`:''}<button onclick="settingsSheet()" aria-label="Settings">⚙</button></span></div>`;
+// Main screen: Play, then Card Swap, then one button for each place. Card Studio now lives inside Card Lab.
+let homeLoading = false;
 function renderHome(){
   const inGame = S.seat >= 0 && S.phase !== 'lobby';
+  if (myAccount() && !homeLoading && (!LAB.data || (S && S.labN > LAB.n))) { homeLoading = true; labLoad().finally(() => { homeLoading = false; if (view === 'home') renderHome(); }); }
+  const inbox = pendingIn(), listed = LAB.data ? LAB.data.listings.filter(l => l.owner !== LAB.data.me).length : 0;
+  const tileBtn = (icon, name, sub, go) => `<button class="navtile" onclick="${go}"><span>${icon}</span><b>${name}</b><small>${sub}</small></button>`;
   $('#app').innerHTML = `${topbar('')}<div class="home">${BRAND()}
     <p class="muted" style="margin:0 0 10px">${myAccount()?'Hi '+esc(myAccount().name)+'!':'A deck building game'}</p>
     <button class="primary big" onclick="goPlay()">${inGame?'▶ Resume game':'Play'}</button>
-    ${isOwner()?`<button class="big sub" onclick="goCreate()">🎨 Card Studio<small>Create and edit your own cards</small></button>`:''}
-    <button class="big sub" onclick="openLab()">🧪 Card Lab<small>Your card collection: buy, send and swap cards${isOwner()?', change any card':''}</small></button>
-    <button class="big sub" onclick="view='calc';render()">🧮 Card calculator<small>For playing with the real cards: power each turn and final scores</small></button></div>`;
+    <button class="big sub swapbtn" onclick="openEcon('swap'${inbox?",'offers'":''})">🔄 Card Swap${inbox?`<span class="dot">${inbox}</span>`:''}<small>${inbox?`${inbox} offer${inbox>1?'s':''} waiting for you`:listed?`${listed} card${listed>1?'s':''} up for swapping`:'Trade card copies with your friends'}</small></button>
+    <div class="navgrid">
+      ${tileBtn('📚','Card Collection','Your cards, packs and shop',"openEcon('collection')")}
+      ${tileBtn('🧪','Card Lab',isOwner()?'Make and change cards':'Cards and how value works',"openEcon('lab')")}
+      ${tileBtn('🎮','Game Creation','Your games',"openEcon('gamecreate')")}
+      ${tileBtn('✨','Discover','Popular, valuable, rising',"openEcon('discover')")}
+      ${tileBtn('👤','Creator Profiles','Who made what',"LAB.creator='';openEcon('creators')")}
+      ${tileBtn('🧮','Card calculator','For the real cards',"view='calc';render()")}
+    </div></div>`;
 }
 function goPlay(){ if (S.seat >= 0) { view='game'; return render(); } view = myAccount() ? 'players' : 'who'; render(); }
 // Card calculator for playing with the physical cards: a power counter for your turn, and end-of-game scores.
@@ -614,11 +632,11 @@ function renderMode(){
       + `<div class="panel" style="width:100%;box-sizing:border-box"><b>Classic computer</b><div class="muted" style="font-size:13px;margin:2px 0 8px">Pick how tough it is · ${std} cards</div>
         <div class="seg">${['easy','medium','hard'].map(l=>`<button onclick='joinGame(true, ${JSON.stringify({botMode:'simple',botLevel:l,deckMode:'pack'})})'>${l[0].toUpperCase()+l.slice(1)}</button>`).join('')}</div></div>`
       + m('Custom game',`Against Agent mode, you choose the card numbers · ${cus} cards now`,{botMode:'agent',deckMode:'custom'})
-      + m('Collection game','Against Agent mode, using the cards you own in Card Lab',{botMode:'agent',deckMode:'collection'})
+      + m('Collection game','Against Agent mode, using the cards you own in your Card Collection',{botMode:'agent',deckMode:'collection'})
       : friendWaiting ? `<p class="muted" style="margin:0">${esc(S.players[0].name)} has set up a game.</p>`+m('Join the game','Play with your friend on the same wifi',{},true)
       : m('Standard game',`Cards in the same numbers as your real pack · ${std} card main deck`,{deckMode:'pack'},true)
       + m('Custom game',`You choose how many of each card · ${cus} cards now`,{deckMode:'custom'})
-      + m('Collection game','The main deck is made from the cards you both own in Card Lab',{deckMode:'collection'})}
+      + m('Collection game','The main deck is made from the cards you both own in your Card Collections',{deckMode:'collection'})}
     <div class="panel" style="width:100%;box-sizing:border-box"><h2 style="margin-top:0">Cards in each mode</h2>
       <div class="row spread"><span>Agent, Classic and Standard</span><b>${std} cards</b></div>
       <div class="row spread"><span>Custom (your numbers)</span><b>${cus} cards</b></div>
@@ -632,6 +650,7 @@ async function joinGame(solo, opts={}){
 // ---------- dev mode: send change requests, and see what changed since you last looked ----------
 const CHANGES = [
   {v:'2026-11-30-08', items:['A card can do at most 3 things: drawing, attacking, destroying, Defense and each effect count as one']},
+  {v:'2026-11-30-1', items:['Card Swap on the main screen: list cards, make offers, accept or reject, see every swap','Every card copy has its own number. Normal cards have 5 copies, each Super-Villain has just 1','Like and want cards. Popular cards go up in estimated value, even common ones','Card packs, Discover, Creator Profiles and Game Creation','Card Studio now lives inside Card Lab']},
   {v:'2026-11-29-10', items:['Card Lab: collect cards with coins, send and swap cards with your friend','Rarity: Common, Rare, Epic and Legendary cards, with a limit on how many copies exist','Change any card\'s cost, power and VP, including the original cards','Collection game: play with the cards you both own']},
   {v:'2026-11-28-17', items:['Anything not ready yet shows an Under development message']},
   {v:'2026-11-28-16', items:['See what the other player or computer does: each card they play, buy or defeat pops up','Your hand stays face down until you tap it, then fans out like the logo','"Your turn!" pops up when it is your go','The computer plays a little slower so you can follow it']},
@@ -729,9 +748,11 @@ const POSTERS = {"jab":"punch","slip-up":"vulnerability","haymaker":"kick","woun
 function cardLook(){ try { return localStorage.getItem('hdb-cardlook') || 'poster'; } catch(e) { return 'poster'; } }
 function setCardLook(v){ try { localStorage.setItem('hdb-cardlook', v); } catch(e) {} render(); }
 function posterOf(id, c){
-  if (cardLook() !== 'poster' || c.fullArt) return '';
   // Posters have the cost and VP printed in the art, so a card changed in Card Lab uses the classic frame instead.
   if (c.tweaked && c.orig && ['cost','vp','power','draw'].some(k => (c.orig[k] || 0) !== (c[k] || 0))) return '';
+  // A card made in the Card Creator keeps the look its maker chose, whatever the Card style setting says.
+  if (c.design && c.design.art === 'creator' && c.image && !c.fullArt) return c.image;
+  if (cardLook() !== 'poster' || c.fullArt) return '';
   if (c.poster) return c.poster;
   const a = POSTERS[id];
   return a && c.image && c.image.endsWith('/' + a + '.svg') ? 'cards/art/poster-' + id + '.svg' : '';
@@ -759,104 +780,269 @@ function cardHTML(id, opts={}){
   return `<div class="flip" role="button" aria-label="Flip card" onclick="this.classList.toggle('flipped')"><div class="flip-in">${face}<div class="card-backface"></div></div></div><div class="flip-hint">Tap the card to flip it</div>`;
 }
 
-// ---------- Card Lab: your collection, the shop, sending and swapping, and changing cards ----------
-let LAB = { tab: 'mine', data: null, n: -1, q: '', rar: '', to: '', mode: 'gift', give: {}, want: {}, coins: 0 };
-const RAR_NAMES = { common: 'Common', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' };
-const rarOf = c => RAR_NAMES[c.rarity] ? c.rarity : 'common';
-const rarBadge = c => `<span class="rar rar-${rarOf(c)}">${RAR_NAMES[rarOf(c)]}</span>`;
-function labLimit(c){ const L = LAB.data; if (c.limit !== undefined && c.limit !== null && c.limit !== '') return Number(c.limit) || 0; return L ? L.rarity[rarOf(c)].limit : 0; }
-const labPrice = c => LAB.data ? LAB.data.rarity[rarOf(c)].price : 0;
-const labCards = () => Object.values(DEFS).filter(c => !c.deleted && !c.placeholder && !['Boss','Character','Starter','Weakness'].includes(c.type) && !['jab','slip-up','haymaker','wound'].includes(c.id));
-const labMatch = c => (!LAB.q || c.name.toLowerCase().includes(LAB.q.toLowerCase())) && (!LAB.rar || rarOf(c) === LAB.rar);
-async function labLoad(){ try { LAB.data = await api('/api/action', { type: 'lab', account, device: deviceId }); LAB.n = S ? S.labN : 0; if (!LAB.to && LAB.data.people[0]) LAB.to = (LAB.data.people.find(p => p.owned) || LAB.data.people[0]).id; } catch { LAB.data = LAB.data || null; } }
-async function labDo(type, extra, okMsg){ try { LAB.data = await api('/api/action', { type, account, device: deviceId, ...extra }); LAB.n = S.labN + 1; if (okMsg) toast(okMsg, true); closeSheet(); renderLab(); return true; } catch { return false; } }
-async function openLab(){ if (!myAccount()) { view = 'who'; return render(); } view = 'lab'; LAB.data = null; renderLab(); await labLoad(); renderLab(); }
-function renderLab(){
-  if (S && LAB.data && S.labN !== LAB.n && S.labN > LAB.n) { LAB.n = S.labN; labLoad().then(() => view === 'lab' && renderLab()); }
+// ---------- Card economy screens: Card Collection, Card Swap, Card Lab, Discover, Creator Profiles, Game Creation ----------
+// Every card copy has its own number (#2 of 5). Rarity = how hard it is to get. Popularity = how much people want it.
+// Estimated value comes from both, and is an estimate, never a sale price.
+let LAB = { data: null, n: -1, tab: {}, q: '', sort: 'popular', to: '', give: [], coins: 0, creator: '' };
+const ECON_VIEWS = ['collection', 'swap', 'lab', 'discover', 'creators', 'gamecreate'];
+const RAR_NAMES = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', unique: 'Unique' };
+const st = id => (LAB.data && LAB.data.stats[id]) || null;
+const rarBadge = id => { const s = st(id); return s ? `<span class="rar rar-${s.rarity}">${RAR_NAMES[s.rarity]}</span>` : ''; };
+const coinsTxt = n => `🪙${Number(n || 0).toLocaleString()}`;
+const moveTxt = s => s && s.move != null && s.move !== 0 ? `<span class="${s.move > 0 ? 'up' : 'down'}">${s.move > 0 ? '▲' : '▼'}${Math.abs(s.move)}%</span>` : '';
+const valTxt = id => { const s = st(id); return s ? `<span class="val">≈${coinsTxt(s.value)} ${moveTxt(s)}</span>` : ''; };
+async function labLoad(){ try { LAB.data = await api('/api/action', { type: 'lab', account, device: deviceId }); LAB.n = S ? S.labN : 0; } catch { LAB.data = LAB.data || null; } }
+async function labDo(type, extra, okMsg){ try { const j = await api('/api/action', { type, account, device: deviceId, ...extra }); LAB.data = j; LAB.n = S.labN + 1; if (okMsg) toast(okMsg, true); closeSheet(); renderEcon(); return j; } catch { return null; } }
+async function openEcon(v, tab){ if (!myAccount()) { view = 'who'; return render(); } view = v; if (tab) LAB.tab[v] = tab; renderEcon(); await labLoad(); if (view === v) renderEcon(); }
+const openLab = () => openEcon('lab');
+const pendingIn = () => LAB.data ? LAB.data.offers.filter(o => o.status === 'open' && o.to === LAB.data.me).length : 0;
+function econTabs(v, tabs){ const cur = LAB.tab[v] || tabs[0][0]; return [cur, `<div class="lab-tabs">${tabs.map(([k, t, dot]) => `<button class="${cur===k?'primary':''}" onclick="LAB.tab['${v}']='${k}';renderEcon()">${t}${dot?`<span class="dot">${dot}</span>`:''}</button>`).join('')}</div>`]; }
+// One card tile: the card, its rarity, copy number and estimated value. Tap for everything else.
+function tile(id, copy, extra=''){
+  const s = st(id);
+  return `<div class="cw">${cardHTML(id, {attrs:`onclick="cardInfo('${esc(id)}'${copy?`,'${esc(copy.id)}'`:''})"`})}${rarBadge(id)}${copy?`<span class="n">#${copy.no}/${s?s.supply:'?'}</span>`:''}
+    <div class="cap">${valTxt(id)}${extra}</div></div>`;
+}
+const grid = l => l.length ? `<div class="allcards">${l.join('')}</div>` : '';
+const searchBox = () => `<input style="width:100%;box-sizing:border-box" type="search" placeholder="Search cards" value="${esc(LAB.q)}" oninput="LAB.q=this.value;clearTimeout(window._lq);window._lq=setTimeout(()=>{renderEcon();const i=document.querySelector('input[type=search]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)">`;
+const matchQ = id => !LAB.q || d(id).name.toLowerCase().includes(LAB.q.toLowerCase());
+const estNote = '<p class="muted" style="margin:4px 0 8px;font-size:12px">≈ values are estimates from likes, wants, swaps and how scarce a card is. They are not sale prices.</p>';
+
+function renderEcon(){
+  if (S && LAB.data && S.labN > LAB.n) { LAB.n = S.labN; labLoad().then(() => ECON_VIEWS.includes(view) && renderEcon()); }
+  const titles = { collection: 'Card Collection', swap: 'Card Swap', lab: 'Card Lab', discover: 'Discover', creators: 'Creator Profiles', gamecreate: 'Game Creation' };
   const L = LAB.data;
-  const inbox = L ? L.swaps.filter(w => w.status === 'open' && w.to === L.me).length : 0;
-  const tabs = [['mine','My cards'],['shop','Shop'],['send','Send / Swap'],['swaps','Swaps'], ...(L && L.owner ? [['edit','Change cards']] : [])];
-  const owned = L ? Object.values(L.owned).reduce((a, b) => a + b, 0) : 0;
-  const search = ['mine','shop','edit','send'].includes(LAB.tab);
-  $('#app').innerHTML = `${topbar("view='home';render()",'Card Lab')}<div class="home" style="justify-content:flex-start;max-width:560px">
-    ${!L ? '<p class="muted">Opening your collection…</p>' : `
-    <div class="panel row spread" style="width:100%;box-sizing:border-box"><span>🪙 <b style="font-size:20px">${L.coins}</b> coins</span><span class="muted">${owned} cards owned</span></div>
-    <div class="lab-tabs">${tabs.map(([k, t]) => `<button class="${LAB.tab===k?'primary':''}" onclick="LAB.tab='${k}';renderLab()">${t}${k==='swaps'&&inbox?`<span class="dot">${inbox}</span>`:''}</button>`).join('')}</div>
-    ${search ? `<div class="row" style="width:100%"><input style="flex:1;min-width:0" type="search" placeholder="Search cards" value="${esc(LAB.q)}" oninput="LAB.q=this.value;labBody()">
-      <select style="flex:0 0 auto;width:auto" onchange="LAB.rar=this.value;labBody()" aria-label="Rarity"><option value="">All</option>${Object.entries(RAR_NAMES).map(([k, t]) => `<option value="${k}" ${LAB.rar===k?'selected':''}>${t}</option>`).join('')}</select></div>` : ''}
-    <div id="labbody" style="width:100%"></div>`}</div>`;
-  if (L) labBody();
+  const body = !L ? '<p class="muted">Opening…</p>' : ({ collection: viewCollection, swap: viewSwap, lab: viewLabHub, discover: viewDiscover, creators: viewCreators, gamecreate: viewGames })[view]();
+  const y = scrollY;
+  $('#app').innerHTML = `${topbar('goHome()', titles[view])}<div class="home econ" style="justify-content:flex-start;max-width:560px;align-items:stretch">
+    ${L ? `<div class="panel row spread"><span>🪙 <b style="font-size:20px">${L.coins}</b> coins</span><span class="muted">${L.copies.length} cards</span></div>` : ''}${body}</div>`;
+  scrollTo(0, y);
 }
-function labBody(){
-  const box = $('#labbody'), L = LAB.data; if (!box || !L) return;
-  const T = LAB.tab;
-  if (T === 'mine') {
-    const l = labCards().filter(c => L.owned[c.id] && labMatch(c));
-    box.innerHTML = `<p class="muted" style="margin:0 0 8px;font-size:13px">Tap a card to read it or sell it. Win games to earn coins: ${'15 for playing, 10 more for winning'}.</p>
-      ${l.length ? `<div class="allcards">${l.map(c => `<div class="cw">${cardHTML(c.id, {attrs:`onclick="labCard('${c.id}')"`})}${rarBadge(c)}<span class="n">×${L.owned[c.id]}</span></div>`).join('')}</div>` : '<p class="muted">No cards here yet. Buy some in the Shop.</p>'}`;
-  } else if (T === 'shop') {
-    const l = labCards().filter(labMatch).sort((a, b) => labPrice(a) - labPrice(b) || a.name.localeCompare(b.name));
-    box.innerHTML = `<p class="muted" style="margin:0 0 8px;font-size:13px">Common cards never run out. Rare, Epic and Legendary cards have a limited number of copies between everyone.</p>
-      <div class="allcards">${l.map(c => { const lim = labLimit(c), left = lim ? Math.max(0, lim - (L.stock[c.id] || 0)) : null;
-        return `<div class="cw ${left === 0 ? 'out' : ''}">${cardHTML(c.id, {attrs:`onclick="labCard('${c.id}')"`})}${rarBadge(c)}<div class="cap"><span>🪙${labPrice(c)}</span><span class="left">${left === null ? 'no limit' : left + ' left'}</span></div></div>`; }).join('')}</div>`;
-  } else if (T === 'send') {
-    const p = L.people.find(x => x.id === LAB.to);
-    if (!p) { box.innerHTML = '<p class="muted">There is nobody else to send cards to yet.</p>'; return; }
-    const step = (side, id, max) => { const n = LAB[side][id] || 0; return `<div class="step"><button onclick="labStep('${side}','${id}',-1,${max})" aria-label="One less">−</button><b>${n}</b><button onclick="labStep('${side}','${id}',1,${max})" aria-label="One more">+</button></div>`; };
-    const rows = (side, own) => labCards().filter(c => own[c.id] && labMatch(c)).map(c => `<div class="labrow"><span class="nm">${esc(c.name)}<small>${RAR_NAMES[rarOf(c)]} · has ${own[c.id]}</small></span>${step(side, c.id, own[c.id])}</div>`).join('') || '<p class="muted">No cards.</p>';
-    const pick = l => Object.entries(l).filter(([, n]) => n > 0);
-    const summary = l => pick(l).map(([id, n]) => `${n} × ${esc(d(id).name)}`).join(', ') || 'nothing yet';
-    box.innerHTML = `<div class="seg" style="margin-bottom:8px">${L.people.map(x => `<button class="${x.id===LAB.to?'primary':''}" onclick="LAB.to='${x.id}';LAB.want={};renderLab()">${esc(x.name)}</button>`).join('')}</div>
-      <div class="seg" style="margin-bottom:8px"><button class="${LAB.mode==='gift'?'primary':''}" onclick="LAB.mode='gift';labBody()">🎁 Send</button><button class="${LAB.mode==='swap'?'primary':''}" onclick="LAB.mode='swap';labBody()">🔄 Swap</button></div>
-      ${LAB.mode === 'gift' ? `<div class="panel" style="text-align:left"><b>Send to ${esc(p.name)}</b><p class="muted" style="margin:4px 0;font-size:13px">${summary(LAB.give)}${LAB.coins ? ` + 🪙${LAB.coins}` : ''}</p>
-          <div class="row"><span>Coins</span><input type="number" inputmode="numeric" min="0" max="${L.coins}" value="${LAB.coins||''}" placeholder="0" style="width:90px" onchange="LAB.coins=Math.max(0,Math.min(${L.coins},Math.round(+this.value||0)));labBody()"></div>
-          <button class="primary" style="width:100%;margin-top:8px" onclick="labSend()">Send now</button></div>
-          <h2 style="margin:12px 0 4px">Your cards</h2>${rows('give', L.owned)}`
-      : `<div class="panel" style="text-align:left"><b>Swap with ${esc(p.name)}</b><p class="muted" style="margin:4px 0;font-size:13px">You give: ${summary(LAB.give)}<br>You get: ${summary(LAB.want)}</p>
-          <p class="muted" style="margin:0 0 6px;font-size:12px">${esc(p.name)} gets the offer in their Swaps tab and can say yes or no.</p>
-          <button class="primary" style="width:100%" onclick="labOffer()">Send swap offer</button></div>
-          <h2 style="margin:12px 0 4px">You give</h2>${rows('give', L.owned)}
-          <h2 style="margin:12px 0 4px">You get (${esc(p.name)}'s cards)</h2>${p.owned ? rows('want', p.owned) : `<p class="muted">${esc(p.name)} hasn't opened Card Lab yet, so they only have the starting cards.</p>`}`}`;
-  } else if (T === 'swaps') {
-    const name = id => id === L.me ? 'You' : esc((L.people.find(x => x.id === id) || {}).name || id);
-    const list = l => Object.entries(l || {}).map(([id, n]) => `${n} × ${esc(d(id).name)}`).join(', ') || 'nothing';
-    const ws = L.swaps.slice().reverse();
-    box.innerHTML = ws.length ? ws.map(w => `<div class="panel" style="text-align:left;margin-bottom:8px">
-      ${w.kind === 'gift' ? `<b>🎁 ${name(w.from)} sent ${w.to === L.me ? 'you' : name(w.to)}</b><p style="margin:4px 0">${list(w.give)}${w.coins ? ` + 🪙${w.coins}` : ''}</p>`
-        : `<b>🔄 ${name(w.from)} offered ${w.to === L.me ? 'you' : name(w.to)} a swap</b><p style="margin:4px 0">${w.from === L.me ? 'You give' : 'You get'}: ${list(w.give)}<br>${w.from === L.me ? 'You get' : 'You give'}: ${list(w.want)}</p>
-          ${w.status === 'open' ? (w.to === L.me ? `<div class="row"><button class="primary" style="flex:1" onclick="labDo('labAnswer',{swap:'${w.id}',yes:true},'Swap done')">Accept</button><button style="flex:1" onclick="labDo('labAnswer',{swap:'${w.id}',yes:false},'Swap declined')">Decline</button></div>`
-            : `<div class="row spread"><span class="muted">Waiting for an answer</span><button onclick="labDo('labCancel',{swap:'${w.id}'},'Offer cancelled')">Cancel</button></div>`)
-          : `<span class="muted">${{ done: '✓ Swapped', declined: 'Declined', cancelled: 'Cancelled' }[w.status]}</span>`}`}
-      <div class="muted" style="font-size:12px">${new Date(w.at).toLocaleString()}</div></div>`).join('') : '<p class="muted">No swaps yet. Use Send / Swap to offer one.</p>';
-  } else if (T === 'edit') {
-    const l = Object.values(DEFS).filter(c => !c.deleted && !c.placeholder && labMatch(c)).sort((a, b) => a.name.localeCompare(b.name));
-    box.innerHTML = `<p class="muted" style="margin:0 0 8px;font-size:13px">Change any card in the game, including the original ones. Changes count from the next game you start. A card can do at most 3 things.</p>
-      ${l.map(c => `<div class="labrow" onclick="labEdit('${c.id}')" role="button"><span class="nm">${esc(c.name)}${c.tweaked ? ' <span style="color:var(--accent)">• changed</span>' : ''}<small>${RAR_NAMES[rarOf(c)]} · cost ${c.cost || 0} · power ${c.power || 0} · ${c.vp || 0} VP</small></span><button>Change</button></div>`).join('')}`;
+
+// ----- Card Collection: your copies, the shop and packs, sending -----
+function viewCollection(){
+  const L = LAB.data, [tab, tabs] = econTabs('collection', [['mine', 'My cards'], ['shop', 'Shop & packs'], ['send', 'Send']]);
+  let out = tabs;
+  if (tab === 'mine') {
+    const l = L.copies.filter(c => matchQ(c.card)).sort((a, b) => st(b.card).value - st(a.card).value || a.card.localeCompare(b.card) || a.no - b.no);
+    out += searchBox() + estNote + (grid(l.map(c => tile(c.card, c, c.listed ? '<span class="tag">Listed</span>' : ''))) || '<p class="muted">No cards yet. Open a pack in Shop & packs.</p>');
+    out += `<div class="panel" style="margin-top:12px"><b>Who can see my collection</b><div class="seg" style="margin-top:6px"><button class="${L.privacy==='everyone'?'primary':''}" onclick="labDo('labPrivacy',{value:'everyone'},'Everyone can see your cards')">Everyone</button><button class="${L.privacy==='listed'?'primary':''}" onclick="labDo('labPrivacy',{value:'listed'},'Only listed cards show')">Only cards I list</button></div></div>`;
+  } else if (tab === 'shop') {
+    const P = L.econ.pack, w = P.weights;
+    out += `<div class="panel"><b>🎁 Card pack · ${coinsTxt(P.price)}</b><p class="muted" style="margin:4px 0;font-size:13px">${P.size} random cards. Weakness is the most common, then Punch, then Vulnerability, then normal cards. A Super-Villain is the rarest pull.</p>
+      <button class="primary" style="width:100%" ${L.coins < P.price ? 'disabled' : ''} onclick="buyPack()">Open a pack</button></div>`;
+    const l = Object.values(L.stats).filter(s => s.left > 0 && matchQ(s.id)).sort((a, b) => a.price - b.price || d(a.id).name.localeCompare(d(b.id).name));
+    out += `<h2 style="margin:12px 0 4px">New copies from the bank</h2><p class="muted" style="margin:0 0 6px;font-size:13px">Every card has a set number of copies for everyone: 5 for normal cards and 1 for each Super-Villain. The shop price is fixed and is not the card's value.</p>` + searchBox()
+      + grid(l.map(s => tile(s.id, null, `<span class="left">${s.left} left · ${coinsTxt(s.price)}</span>`)));
+  } else {
+    const ppl = L.people;
+    if (!ppl.length) return out + '<p class="muted">There is nobody else to send cards to yet.</p>';
+    if (!LAB.to || !ppl.some(p => p.id === LAB.to)) LAB.to = ppl[0].id;
+    const p = ppl.find(x => x.id === LAB.to);
+    out += `<div class="seg">${ppl.map(x => `<button class="${x.id===LAB.to?'primary':''}" onclick="LAB.to='${x.id}';renderEcon()">${esc(x.name)}</button>`).join('')}</div>
+      <div class="panel"><b>Send to ${esc(p.name)}</b><p class="muted" style="margin:4px 0;font-size:13px">A gift: the cards and coins move straight away. To trade, use Card Swap.</p>
+      <div class="row"><span>Coins</span><input type="number" inputmode="numeric" min="0" max="${L.coins}" value="${LAB.coins||''}" placeholder="0" style="width:90px" onchange="LAB.coins=Math.max(0,Math.min(${L.coins},Math.round(+this.value||0)))"></div>
+      <button class="primary" style="width:100%;margin-top:8px" onclick="labSend()">Send ${LAB.give.length} card${LAB.give.length===1?'':'s'}${LAB.coins?` + ${coinsTxt(LAB.coins)}`:''}</button></div>
+      ${pickCopies(L.copies, 'give')}`;
   }
+  return out;
 }
-function labStep(side, id, k, max){ LAB[side][id] = Math.max(0, Math.min(max, (LAB[side][id] || 0) + k)); const y = scrollY; labBody(); scrollTo(0, y); }
-function labCard(id){
-  const L = LAB.data, c = d(id), lim = labLimit(c), have = L.owned[id] || 0, left = lim ? Math.max(0, lim - (L.stock[id] || 0)) : null;
-  openSheet(cardHTML(id, {size:'big'}) + `<div class="panel" style="width:min(92vw,380px);text-align:center"><span class="rar rar-${rarOf(c)}" style="position:static">${RAR_NAMES[rarOf(c)]}</span>
-    <p style="margin:8px 0">You have <b>${have}</b> · ${left === null ? 'no limit on copies' : `${left} of ${lim} left to buy`}</p></div>
-    <div class="actions"><button class="primary" ${left === 0 || L.coins < labPrice(c) ? 'disabled' : ''} onclick="labDo('labBuy',{id:'${id}'},'Bought it')">Buy for 🪙${labPrice(c)}</button>
-    ${have ? `<button onclick="labDo('labSell',{id:'${id}'},'Sold')">Sell for 🪙${Math.floor(labPrice(c) / 2)}</button>` : ''}<button onclick="closeSheet()">Close</button></div>`);
+// A tick list of your copies, for sending or offering.
+function pickCopies(list, key){
+  return list.length ? list.slice().sort((a, b) => a.card.localeCompare(b.card) || a.no - b.no).map(c => { const on = LAB[key].includes(c.id);
+    return `<div class="labrow" role="button" onclick="togglePick('${key}','${esc(c.id)}')"><span class="nm">${on?'✅':'⬜'} ${esc(d(c.card).name)} <b>#${c.no}</b><small>${RAR_NAMES[st(c.card).rarity]} · ≈${coinsTxt(st(c.card).value)}${c.listed?' · listed':''}</small></span></div>`; }).join('') : '<p class="muted">No cards.</p>';
 }
-function labSend(){ const cards = Object.fromEntries(Object.entries(LAB.give).filter(([, n]) => n > 0)); labDo('labSend', { to: LAB.to, cards, coins: LAB.coins }, 'Sent').then(ok => { if (ok) { LAB.give = {}; LAB.coins = 0; renderLab(); } }); }
-function labOffer(){ const f = l => Object.fromEntries(Object.entries(l).filter(([, n]) => n > 0)); labDo('labOffer', { to: LAB.to, give: f(LAB.give), want: f(LAB.want) }, 'Swap offer sent').then(ok => { if (ok) { LAB.give = {}; LAB.want = {}; LAB.tab = 'swaps'; renderLab(); } }); }
+function togglePick(key, id){ const l = LAB[key]; const i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else l.push(id); if ($('#sheet').classList.contains('open') && window._offerFor) return swapOfferSheet(window._offerFor); renderEcon(); }
+async function buyPack(){ const j = await labDo('labPack', {}); if (j && j.opened) openSheet(`<div class="panel" style="width:min(94vw,520px);text-align:center"><b style="font-size:20px">Your pack</b>${estNote}${grid(j.opened.map(id => { const c = j.copies.find(x => x.id === id); return c ? tile(c.card, c) : ''; }))}<button class="primary" style="width:100%;margin-top:10px" onclick="closeSheet()">Nice</button></div>`); }
+function labSend(){ labDo('labSend', { to: LAB.to, copies: LAB.give, coins: LAB.coins }, 'Sent').then(j => { if (j) { LAB.give = []; LAB.coins = 0; renderEcon(); } }); }
+
+// ----- Card details: rarity, copy number, supply, popularity, value, creator, likes, and what you can do with it -----
+function cardInfo(id, copyId){
+  const L = LAB.data; if (!L) return;
+  const s = st(id), c = copyId ? findCopy(copyId) : null, mine = c && c.owner === L.me;
+  const liked = L.myLikes.includes(id), wanted = L.myWants.includes(id);
+  const listing = c && L.listings.find(l => l.copy.id === c.id);
+  const row = (k, v) => `<div class="row spread" style="padding:3px 0;border-bottom:1px solid #ffffff10"><span class="muted">${k}</span><b>${v}</b></div>`;
+  const info = !s ? '<p class="muted">This card is not part of the collection.</p>' : `
+    ${row('Rarity', `<span class="rar rar-${s.rarity}" style="position:static">${s.rarityName}</span>`)}
+    ${c ? row('Copy number', `#${c.no} of ${s.supply}`) : ''}${c ? row('Owner', c.owner === L.me ? 'You' : esc(c.ownerName || 'The bank')) : ''}
+    ${row('Total supply', s.supply)}${row('Copies issued', s.issued)}${row('Copies remaining', s.left)}
+    ${row('Popularity score', s.popularity)}
+    ${row('Estimated value', `≈${coinsTxt(s.value)} ${moveTxt(s)}`)}
+    ${s.move == null ? '' : row('Value movement', `${s.move > 0 ? '+' : ''}${s.move}% since ${new Date(s.moveSince).toLocaleDateString()}`)}
+    ${s.market != null ? row('Recent swap price', '≈' + coinsTxt(s.market)) : ''}
+    ${row('Creator', `<a href="#" style="color:var(--accent)" onclick="event.preventDefault();LAB.creator='${esc(s.creator)}';closeSheet();openEcon('creators')">${esc(s.creatorName)}</a>`)}
+    <p class="muted" style="margin:6px 0 0;font-size:12px">♥ ${s.likes} likes · ⭐ ${s.wants} want it · ${s.owners} own it · ${s.requests} asking to swap · ${s.trades} swaps lately. Estimated value is not a sale price.</p>`;
+  openSheet(cardHTML(id, {size:'big'}) + `<div class="panel" style="width:min(92vw,380px)">${info}</div>
+    <div class="actions">${s ? `<div class="row"><button style="flex:1" class="${liked?'primary':''}" onclick="labDo('labLike',{id:'${esc(id)}',on:${!liked}},'${liked?'Like removed':'Liked'}').then(()=>cardInfo('${esc(id)}'${copyId?`,'${esc(copyId)}'`:''}))">${liked?'♥ Liked':'♡ Like'}</button>
+      <button style="flex:1" class="${wanted?'primary':''}" onclick="labDo('labWant',{id:'${esc(id)}',on:${!wanted}},'${wanted?'Removed from your wants':'Added to your wants'}').then(()=>cardInfo('${esc(id)}'${copyId?`,'${esc(copyId)}'`:''}))">${wanted?'⭐ Wanted':'☆ I want this'}</button></div>` : ''}
+    ${mine ? (listing ? `<button onclick="labDo('labUnlist',{id:'${listing.id}'},'Listing cancelled')">Cancel swap listing</button>` : `<button class="primary" onclick="listSheet('${esc(c.id)}')">🔄 List for swapping</button>`)
+      + `<button onclick="if(confirm('Sell #${c.no} back to the bank for ${Math.floor(s.price * L.econ.sellBack)} coins?'))labDo('labSell',{copy:'${esc(c.id)}'},'Sold')">Sell back for ${coinsTxt(Math.floor(s.price * L.econ.sellBack))}</button>` : ''}
+    ${c && !mine && c.owner ? `<button class="primary" onclick="LAB.give=[];LAB.coins=0;swapOfferSheet(['${esc(c.id)}'])">🔄 Make a swap offer</button>` : ''}
+    ${!c && s && s.left > 0 ? `<button ${L.coins < s.price ? 'disabled' : ''} onclick="labDo('labBuy',{id:'${esc(id)}'},'Bought copy')">Buy a new copy for ${coinsTxt(s.price)}</button>` : ''}
+    ${c ? `<button onclick="copyHistory('${esc(c.id)}')">📜 Ownership history</button>` : ''}
+    <button onclick="closeSheet()">Close</button></div>`);
+}
+function findCopy(id){ const L = LAB.data; return L.copies.find(c => c.id === id) || L.listings.map(l => l.copy).find(c => c.id === id) || L.people.flatMap(p => p.copies || []).find(c => c.id === id)
+  || L.offers.flatMap(o => [...o.give, ...o.want]).find(c => c && c.id === id) || L.suggestions.flatMap(x => [x.give, x.get]).find(c => c && c.id === id); }
+async function copyHistory(id){
+  try { const j = await api('/api/action', { type: 'labCopy', id, account, device: deviceId });
+    const what = { mint: 'Made', buy: 'Bought new', pack: 'Found in a pack', start: 'Starter pack', migrate: 'From the old Card Lab', gift: 'Sent', swap: 'Swapped', sell: 'Sold back to the bank' };
+    openSheet(`<div class="panel" style="width:min(92vw,420px)"><b>Copy ${esc(id.split('#').pop() ? '#' + id.split('#').pop() : id)} of ${esc(d(id.split('#')[0]).name)}</b>
+      <p class="muted" style="margin:4px 0 8px;font-size:13px">Now with: <b>${esc(j.owner)}</b> ${j.verified ? '· ✓ matches the history' : '· ⚠ does not match the history'}</p>
+      ${j.history.map(h => `<div class="labrow"><span class="nm">${what[h.kind] || h.kind}${h.kind === 'swap' ? ` between ${esc(h.from)} and ${esc(h.to)}` : h.kind === 'gift' ? ` from ${esc(h.from)} to ${esc(h.to)}` : h.kind === 'sell' ? ` by ${esc(h.from)}` : h.to ? ` · ${esc(h.to)}` : ''}<small>${new Date(h.at).toLocaleString()}</small></span></div>`).join('')}
+      <button style="width:100%;margin-top:8px" onclick="closeSheet()">Close</button></div>`);
+  } catch {}
+}
+
+// ----- Card Swap: browse, list, offer, answer -----
+function viewSwap(){
+  const L = LAB.data, inbox = pendingIn();
+  const [tab, tabs] = econTabs('swap', [['browse', 'Browse'], ['offers', 'Offers', inbox], ['mine', 'My listings'], ['people', 'Collections'], ['done', 'History']]);
+  let out = tabs;
+  const others = L.listings.filter(l => l.owner !== L.me);
+  const lt = l => tile(l.copy.card, l.copy, `<span class="left">${esc(l.ownerName)}</span>`);
+  if (tab === 'browse') {
+    out += estNote;
+    if (L.suggestions.length) out += `<h2>Suggested swaps</h2>${L.suggestions.map(x => `<div class="panel swapsug"><div class="row" style="gap:6px;align-items:center;justify-content:center">${tile(x.give.card, x.give)}<b style="font-size:24px">⇄</b>${tile(x.get.card, x.get)}</div>
+      <p class="muted" style="margin:4px 0;font-size:13px;text-align:center">${esc(x.why)}. Your #${x.give.no} for ${esc(x.withName)}'s #${x.get.no}.</p><button class="primary" style="width:100%" onclick="LAB.give=['${esc(x.give.id)}'];LAB.coins=0;swapOfferSheet(['${esc(x.get.id)}'])">Offer this swap</button></div>`).join('')}`;
+    const section = (t, l, empty) => `<h2>${t}</h2>${grid(l) || `<p class="muted" style="margin:0">${empty}</p>`}`;
+    out += section('Recently listed', others.slice().sort((a, b) => b.at - a.at).slice(0, 12).map(lt), 'Nothing listed yet. List one of your cards in My listings.');
+    out += section('Popular cards to swap', others.slice().sort((a, b) => st(b.copy.card).popularity - st(a.copy.card).popularity).filter(l => st(l.copy.card).popularity > 0).slice(0, 8).map(lt), 'No popular cards listed yet.');
+    const order = ['common', 'uncommon', 'rare', 'epic', 'unique'];
+    out += section('Rare cards to swap', others.filter(l => order.indexOf(st(l.copy.card).rarity) >= 2).sort((a, b) => order.indexOf(st(b.copy.card).rarity) - order.indexOf(st(a.copy.card).rarity)).slice(0, 8).map(lt), 'No rare cards listed yet.');
+    const wanted = Object.entries(L.wantedBy).sort((a, b) => b[1].length - a[1].length);
+    out += section('Cards other players want', wanted.slice(0, 12).map(([id, who]) => { const have = L.copies.find(c => c.card === id); return tile(id, have || null, `<span class="left">${who.map(esc).join(', ')}</span>`); }), 'Nobody has asked for a card yet. Tap ☆ I want this on any card.');
+  } else if (tab === 'offers') {
+    const open = L.offers.filter(o => o.status === 'open').reverse();
+    out += open.length ? open.map(offerCard).join('') : '<p class="muted">No pending offers. Find a card in Browse or Collections and make an offer.</p>';
+  } else if (tab === 'mine') {
+    const mine = L.listings.filter(l => l.owner === L.me);
+    out += `<button class="primary" style="width:100%" onclick="listSheet()">➕ List a card for swapping</button>`;
+    out += mine.length ? grid(mine.map(l => tile(l.copy.card, l.copy, `<button style="padding:4px 8px;font-size:12px" onclick="labDo('labUnlist',{id:'${l.id}'},'Listing cancelled')">Cancel</button>`))) : '<p class="muted">You have no cards listed.</p>';
+  } else if (tab === 'people') {
+    out += L.people.map(p => `<h2>${esc(p.name)}</h2>${p.visible ? (grid((p.copies || []).filter(c => matchQ(c.card)).sort((a, b) => st(b.card).value - st(a.card).value).map(c => tile(c.card, c))) || '<p class="muted">No cards yet.</p>') : `<p class="muted">${esc(p.name)} only shows the cards they list. See Browse.</p>`}`).join('');
+  } else {
+    const closed = L.offers.filter(o => o.status !== 'open').reverse();
+    out += closed.length ? closed.map(offerCard).join('') : '<p class="muted">No finished swaps yet.</p>';
+    const gifts = L.history.filter(t => t.kind === 'gift').reverse();
+    if (gifts.length) out += `<h2>Gifts</h2>` + gifts.map(t => `<div class="labrow"><span class="nm">🎁 ${t.from === L.me ? 'You sent' : 'You got'} ${(t.copies || []).map(id => esc(d(id.split('#')[0]).name) + ' #' + id.split('#').pop()).join(', ')}${t.coins ? ' + ' + coinsTxt(t.coins) : ''}<small>${new Date(t.at).toLocaleString()}</small></span></div>`).join('');
+    if (L.legacy.length) out += `<h2>From the old Card Lab</h2>` + L.legacy.slice().reverse().map(w => `<div class="labrow"><span class="nm">${w.kind === 'gift' ? '🎁' : '🔄'} ${Object.entries(w.give || {}).map(([id, n]) => `${n} × ${esc(d(id).name)}`).join(', ')}<small>${w.status} · ${new Date(w.at).toLocaleString()}</small></span></div>`).join('');
+  }
+  return out;
+}
+function offerCard(o){
+  const L = LAB.data, inbound = o.to === L.me;
+  const side = l => l.filter(Boolean).map(c => tile(c.card, c)).join('');
+  const label = { accepted: '✓ Swapped', rejected: 'Rejected', cancelled: 'Cancelled', void: 'Closed: a card changed hands' }[o.status];
+  return `<div class="panel" style="margin-bottom:8px"><b>${inbound ? `${esc(o.fromName)} offers you` : `You offered ${esc(o.toName)}`}</b>
+    <div class="row" style="gap:6px;align-items:flex-start;flex-wrap:wrap;justify-content:center;margin:6px 0">
+      <div><small class="muted">${inbound ? 'You get' : 'You give'}</small><div class="row" style="gap:4px">${side(o.give)}${o.coins ? `<b>+ ${coinsTxt(o.coins)}</b>` : ''}</div></div><b style="font-size:22px;align-self:center">⇄</b>
+      <div><small class="muted">${inbound ? 'You give' : 'You get'}</small><div class="row" style="gap:4px">${side(o.want)}</div></div></div>
+    ${o.note ? `<p style="margin:0 0 6px">“${esc(o.note)}”</p>` : ''}
+    ${o.status === 'open' ? (inbound ? `<div class="row"><button class="primary" style="flex:1" onclick="labDo('labAnswer',{offer:'${o.id}',yes:true},'Swap done')">Accept</button><button style="flex:1" onclick="labDo('labAnswer',{offer:'${o.id}',yes:false},'Offer rejected')">Reject</button></div>`
+      : `<div class="row spread"><span class="muted">Waiting for ${esc(o.toName)}</span><button onclick="labDo('labCancel',{offer:'${o.id}'},'Offer cancelled')">Cancel</button></div>`) : `<span class="muted">${label}</span>`}
+    <div class="muted" style="font-size:12px">${new Date(o.closedAt || o.at).toLocaleString()}</div></div>`;
+}
+function listSheet(preset){
+  const L = LAB.data, free = L.copies.filter(c => !c.listed);
+  window._offerFor = null;
+  openSheet(`<div class="panel" style="width:min(94vw,520px);max-height:85vh;overflow:auto"><b>List a card for swapping</b>
+    <p class="muted" style="margin:4px 0 8px;font-size:13px">Other players see it in Card Swap and can make you an offer. It stays yours until you accept one.</p>
+    <input id="listnote" maxlength="80" placeholder="What are you looking for? (optional)" style="width:100%;box-sizing:border-box;margin-bottom:8px">
+    ${free.length ? free.sort((a, b) => a.card.localeCompare(b.card) || a.no - b.no).map(c => `<div class="labrow"><span class="nm">${esc(d(c.card).name)} <b>#${c.no}</b><small>${RAR_NAMES[st(c.card).rarity]} · ≈${coinsTxt(st(c.card).value)}</small></span><button class="${preset===c.id?'primary':''}" onclick="labDo('labList',{copy:'${esc(c.id)}',note:document.getElementById('listnote').value},'Listed for swapping')">List</button></div>`).join('') : '<p class="muted">All your cards are listed already.</p>'}
+    <button style="width:100%;margin-top:8px" onclick="closeSheet()">Close</button></div>`);
+}
+// Make an offer for one or more copies: pick cards of yours to give, and coins if you like.
+function swapOfferSheet(want){
+  window._offerFor = want;
+  const L = LAB.data, wc = want.map(findCopy).filter(Boolean), who = wc[0] ? wc[0].ownerName : '';
+  const give = LAB.give.map(id => L.copies.find(c => c.id === id)).filter(Boolean);
+  const tot = l => l.reduce((t, c) => t + st(c.card).value, 0);
+  openSheet(`<div class="panel" style="width:min(94vw,520px);max-height:88vh;overflow:auto"><div class="row spread"><b>Swap offer to ${esc(who)}</b><button onclick="window._offerFor=null;closeSheet()">✕</button></div>
+    <div class="row" style="gap:6px;justify-content:center;margin:6px 0">${wc.map(c => tile(c.card, c)).join('')}</div>
+    <p class="muted" style="margin:0 0 6px;font-size:13px;text-align:center">You get ≈${coinsTxt(tot(wc))} · You give ≈${coinsTxt(tot(give) + (LAB.coins || 0))}</p>
+    <div class="row"><span>Add coins</span><input type="number" inputmode="numeric" min="0" max="${L.coins}" value="${LAB.coins||''}" placeholder="0" style="width:90px" onchange="LAB.coins=Math.max(0,Math.min(${L.coins},Math.round(+this.value||0)));swapOfferSheet(window._offerFor)"></div>
+    <input id="offernote" maxlength="80" placeholder="Message (optional)" style="width:100%;box-sizing:border-box;margin:8px 0">
+    <button class="primary" style="width:100%" onclick="sendOffer()">Send offer</button>
+    <h2 style="margin:12px 0 4px">Cards you give</h2>${pickCopies(L.copies, 'give')}</div>`);
+}
+function sendOffer(){ const want = window._offerFor; window._offerFor = null; labDo('labOffer', { want, give: LAB.give, coins: LAB.coins, note: ($('#offernote') || {}).value || '' }, 'Offer sent').then(j => { if (j) { LAB.give = []; LAB.coins = 0; LAB.tab.swap = 'offers'; renderEcon(); } }); }
+
+// ----- Card Lab: making and changing cards, and the economy settings -----
+function viewLabHub(){
+  const L = LAB.data, [tab, tabs] = econTabs('lab', [['make', 'Make cards'], ...(L.owner ? [['edit', 'Change cards'], ['econ', 'Economy']] : []), ['how', 'How value works']]);
+  let out = tabs;
+  if (tab === 'make') {
+    out += `<button class="big sub primary" onclick="${L.owner ? 'goCreate()' : `underDev('Making cards on this phone')`}">🎨 Card Studio<small>${L.owner ? 'Create new cards and characters, or edit the ones you made' : `Card making is on ${esc((S.accounts.find(a => a.id === 'neesh') || {}).name || 'the owner')}'s phone for now`}</small></button>
+      <p class="muted" style="font-size:13px">A card you make has 5 copies (a Super-Villain has 1). You are its creator, so its likes, wants and swaps build your creator reputation. Your own likes on your own cards don't count.</p>`;
+  } else if (tab === 'edit') {
+    const l = Object.values(DEFS).filter(c => !c.deleted && !c.placeholder && matchQ(c.id)).sort((a, b) => a.name.localeCompare(b.name));
+    out += searchBox() + `<p class="muted" style="margin:0 0 8px;font-size:13px">Change any card in the game, including the original ones. Changes count from the next game you start. A card can do at most 3 things.</p>
+      ${l.map(c => `<div class="labrow" onclick="labEdit('${c.id}')" role="button"><span class="nm">${esc(c.name)}${c.tweaked ? ' <span style="color:var(--accent)">• changed</span>' : ''}<small>${st(c.id) ? `${st(c.id).rarityName} · ${st(c.id).supply} copies · ` : ''}cost ${c.cost || 0} · power ${c.power || 0} · ${c.vp || 0} VP</small></span><button>Change</button></div>`).join('')}`;
+  } else if (tab === 'econ') {
+    const s = L.econ.supply;
+    out += `<div class="panel"><b>Copy limits</b><p class="muted" style="margin:4px 0 8px;font-size:13px">Normal cards: <b>${s.standard}</b> copies each. Super-Villains: <b>1</b> copy each. These two can't be raised.<br>The basic cards must keep this order: Weakness more than Punch, Punch more than Vulnerability.</p>
+      <div class="labform"><label>Weakness<input type="number" id="lim-weakness" min="1" max="999" value="${s.weakness}"></label><label>Punch<input type="number" id="lim-punch" min="1" max="999" value="${s.punch}"></label><label>Vulnerability<input type="number" id="lim-vulnerability" min="1" max="999" value="${s.vulnerability}"></label></div>
+      <button class="primary" style="width:100%;margin-top:8px" onclick="labDo('labLimits',{supply:{weakness:+$('#lim-weakness').value,punch:+$('#lim-punch').value,vulnerability:+$('#lim-vulnerability').value}},'Limits saved')">Save limits</button></div>
+      <div class="panel" style="margin-top:10px"><b>Activity check</b><p class="muted" style="margin:4px 0;font-size:13px">Likes that look automatic or repeated are flagged here. A flagged player's likes count half for a week.</p>
+      ${L.flags.length ? L.flags.slice().reverse().map(f => `<div class="labrow"><span class="nm">${esc(f.name)}: ${esc(f.why)}<small>${new Date(f.at).toLocaleString()}</small></span></div>`).join('') : '<p class="muted" style="margin:0">Nothing suspicious.</p>'}</div>`;
+  } else {
+    const V = L.econ.value, P = V.points;
+    out += `<div class="panel" style="font-size:14px;line-height:1.45"><b>Three separate things</b>
+      <p><b>Rarity</b> is how hard a card is to get: how many copies can exist and how many are already out. Super-Villains (1 copy) are Unique. Normal cards (5 copies) are Rare, and Epic once every copy is out. Basic cards with lots of copies are Common or Uncommon.</p>
+      <p><b>Popularity</b> is how much people want it. Each like is worth ${P.like} points, each "I want this" ${P.want}, each player who owns it ${P.owner}, each player asking to swap for it ${P.request}, each finished swap ${P.trade}, and each time it's bought in a game ${P.play}. Past popularity adds a little too.</p>
+      <p><b>Estimated value</b> = ${V.base} + up to ${V.scarcityPoints} for scarcity + popularity × ${V.coinsPerPoint} coins, a bit more when the card is scarce or more people want it than there are copies left. Recent swap prices pull it towards what people actually gave, but one odd swap can't take over.</p>
+      <p>So a Unique card that nobody wants stays cheap, and a Common card everybody wants can be worth far more. There is no top limit.</p>
+      <p class="muted">Fair play: one like per player per card, your likes on your own cards don't count, liking too fast or flipping the same like over and over gets refused, and swapping the same card back and forth with the same friend only counts once.</p></div>`;
+  }
+  return out;
+}
 function labEdit(id){
-  const c = d(id), o = c.orig || c, L = LAB.data;
+  const c = d(id), o = c.orig || c, s = st(id);
   const f = (k, label, lo, hi) => `<label>${label}<input type="number" inputmode="numeric" id="le-${k}" min="${lo}" max="${hi}" value="${c[k] || 0}">${c.tweaked && (o[k] || 0) !== (c[k] || 0) ? `<span>was ${o[k] || 0}</span>` : ''}</label>`;
+  const cap = s ? LAB.data.econ.supply[s.cat] : 5;
   openSheet(cardHTML(id, {size:'big', noflip:true}) + `<div class="panel" style="width:min(92vw,380px)"><div class="labform">
     ${f('cost','Cost',0,20)}${f('power','Power',0,20)}${f('vp','VP',-5,20)}${f('draw','Draw cards',0,5)}
-    <label>Rarity<select id="le-rarity">${Object.entries(RAR_NAMES).map(([k, t]) => `<option value="${k}" ${rarOf(c)===k?'selected':''}>${t}</option>`).join('')}</select></label>
-    <label>Release limit<input type="number" inputmode="numeric" id="le-limit" min="0" max="99" placeholder="${L.rarity[rarOf(c)].limit || 'No limit'}" value="${c.limit ?? ''}"><span>0 or empty = rarity default</span></label>
+    ${s ? `<label>Copies<input type="number" inputmode="numeric" id="le-limit" min="1" max="${cap}" value="${s.supply}"><span>1 to ${cap}. Rarity follows this.</span></label>` : ''}
     </div></div><div class="actions"><button class="primary" onclick="labSaveEdit('${id}')">Save changes</button>${c.tweaked ? `<button onclick="labDo('labEdit',{id:'${id}',reset:true},'Back to the original')">Put back the original</button>` : ''}<button onclick="closeSheet()">Cancel</button></div>`);
 }
 function labSaveEdit(id){
-  const v = k => $('#le-' + k).value;
-  const limit = v('limit') === '' || Number(v('limit')) === 0 ? null : Number(v('limit'));
-  labDo('labEdit', { id, cost: +v('cost'), power: +v('power'), vp: +v('vp'), draw: +v('draw'), rarity: v('rarity'), limit }, 'Card changed');
+  const v = k => ($('#le-' + k) || {}).value;
+  labDo('labEdit', { id, cost: +v('cost'), power: +v('power'), vp: +v('vp'), draw: +v('draw'), limit: v('limit') === undefined || v('limit') === '' ? null : Number(v('limit')) }, 'Card changed');
+}
+
+// ----- Discover: what's popular, valuable and rising -----
+function viewDiscover(){
+  const L = LAB.data, sorts = [['popular', '🔥 Popular'], ['value', '💎 Most valuable'], ['rising', '📈 Rising'], ['wanted', '⭐ Most wanted']];
+  const key = { popular: s => s.popularity, value: s => s.value, rising: s => s.move || 0, wanted: s => s.wants + s.requests }[LAB.sort];
+  const l = Object.values(L.stats).filter(s => matchQ(s.id)).sort((a, b) => key(b) - key(a) || b.value - a.value).slice(0, 30);
+  return `<div class="lab-tabs">${sorts.map(([k, t]) => `<button class="${LAB.sort===k?'primary':''}" onclick="LAB.sort='${k}';renderEcon()">${t}</button>`).join('')}</div>${searchBox()}${estNote}
+    ${grid(l.map(s => tile(s.id, null, `<span class="left">♥${s.likes} · ${s.popularity} pop</span>`)))}
+    <h2>Games</h2>${L.games.map(gameRow).join('')}`;
+}
+function gameRow(g){
+  const liked = LAB.data.myGameLikes.includes(g.id);
+  return `<div class="panel" style="margin-bottom:8px"><div class="row spread"><b>${esc(g.name)}</b><span class="val">≈${coinsTxt(g.value)}</span></div>
+    <p class="muted" style="margin:4px 0;font-size:13px">♥ ${g.likes} likes · ${g.players} players · ${g.plays} games played · ${g.repeat} came back for more · popularity ${g.popularity} · by ${esc(g.creatorName)} (reputation ${g.creatorRep})</p>
+    <div class="row"><button style="flex:1" class="${liked?'primary':''}" onclick="labDo('labGameLike',{id:'${g.id}',on:${!liked}},'${liked?'Like removed':'Liked'}')">${liked?'♥ Liked':'♡ Like'}</button><button style="flex:1" onclick="goPlay()">▶ Play</button></div></div>`;
+}
+
+// ----- Creator Profiles -----
+function viewCreators(){
+  const L = LAB.data, c = L.creators.find(x => x.id === LAB.creator);
+  if (c) return `<button onclick="LAB.creator='';renderEcon()">← All creators</button><div class="panel"><b style="font-size:20px">${esc(c.name)}</b>
+      <p class="muted" style="margin:4px 0">${c.cards} cards · ♥ ${c.likes} likes · reputation <b>${c.reputation}</b></p><p class="muted" style="margin:0;font-size:12px">Reputation grows when other players like, want and swap this creator's cards and games.</p></div>
+    <h2>Most popular cards</h2>${grid(c.top.map(id => tile(id)))}
+    <h2>All cards</h2>${grid(Object.values(L.stats).filter(s => s.creator === c.id && matchQ(s.id)).sort((a, b) => b.popularity - a.popularity).map(s => tile(s.id)))}
+    ${c.games.length ? `<h2>Games</h2>${L.games.filter(g => c.games.includes(g.id)).map(gameRow).join('')}` : ''}`;
+  return L.creators.slice().sort((a, b) => b.reputation - a.reputation).map(x => `<button class="big sub" onclick="LAB.creator='${esc(x.id)}';renderEcon()">👤 ${esc(x.name)}<small>${x.cards} cards · ♥ ${x.likes} likes · reputation ${x.reputation}</small></button>`).join('')
+    + '<p class="muted" style="font-size:13px">Cards you make in Card Lab show under your name.</p>';
+}
+
+// ----- Game Creation -----
+function viewGames(){
+  return `${LAB.data.games.map(gameRow).join('')}<button class="big sub" onclick="underDev('Making your own game')">➕ Create a new game<small>🚧 Under development</small></button>`;
 }
 
 // ---------- sheet (tap a card for details + actions) ----------
@@ -1041,7 +1227,6 @@ function settingsSheet(){
     ${devOn()?`<button onclick="closeSheet();devSheet()">🛠 Open dev mode</button>`:''}
     <h2>More</h2>
     <button onclick="closeSheet();rulesSheet()">How to play</button>
-    ${isOwner()?`<button onclick="goCreate()">Card maker (Create)</button>`:''}
     ${inGame?`<button onclick="if(confirm('End this game and go back to the lobby?')){closeSheet();act('toLobby')}">🚪 Leave game</button>`:''}
     <button class="danger" onclick="if(confirm('Remove all players and reset everything?')){closeSheet();act('clearSeats');view='home';}">Clear seats</button></div>`);
 }
@@ -1066,7 +1251,7 @@ function render(){
   if (view === 'who') return renderWho();
   if (view === 'mode') return renderMode();
   if (view === 'calc') return renderCalc();
-  if (view === 'lab') return renderLab();
+  if (ECON_VIEWS.includes(view)) return renderEcon();
   if (view === 'cards') return renderCards();
   if (view === 'players') return renderPlayers();
   if (view === 'library') return renderLibrary();
@@ -1104,7 +1289,7 @@ ${!S.solo && !full ? `<p class="muted" style="margin:0">Your friend opens the ga
           <button class="${S.deckMode==='custom'?'primary':''}" style="flex:1" onclick="act('settings',{deckMode:'custom'})">Custom counts</button>
           <button class="${S.deckMode==='collection'?'primary':''}" style="flex:1" onclick="act('settings',{deckMode:'collection'})">Collections</button>
         </div>
-        <p class="muted" style="margin:0 0 8px;font-size:13px">${S.deckMode==='collection'?`The main deck is made from the cards you own in Card Lab, up to <b>${modeTotal(false)}</b> cards.`:(S.deckMode==='custom'?'You choose how many of each card go in the game.':'Every card comes in the same numbers as your real pack.')+` Main deck: <b>${deckTotal()}</b> cards.`}</p>
+        <p class="muted" style="margin:0 0 8px;font-size:13px">${S.deckMode==='collection'?`The main deck is made from the cards you own in your Card Collection, up to <b>${modeTotal(false)}</b> cards.`:(S.deckMode==='custom'?'You choose how many of each card go in the game.':'Every card comes in the same numbers as your real pack.')+` Main deck: <b>${deckTotal()}</b> cards.`}</p>
         <button style="width:100%;margin-bottom:10px;${S.deckMode==='collection'?'display:none':''}" onclick="countsSheet()">${S.deckMode==='custom'?'Change card counts':'See card counts'}</button>
         <h2 style="margin:10px 0 6px">Number of Super-Villains</h2>
         <div class="chips-row">${[5,8,10,12].map(n=>`<button class="${n===S.bossCount?'primary':''}" onclick="act('settings',{bossCount:${n}})">${n}</button>`).join('')}
