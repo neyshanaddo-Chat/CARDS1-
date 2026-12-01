@@ -93,6 +93,18 @@ The rules live in `classic-games.js` and the screens in `public/classic-ui.js`. 
 - **Remove** effects let you throw a weak card (Vulnerability, Wound) out of your deck for good.
 - The game ends when the last Super-Villain is defeated, or the main deck runs out. Every card you own adds up its points (VP). Highest total wins.
 
+## Cards you collect, Card Swap and card values
+
+The main screen has **Play**, **Card Swap**, then **Card Collection**, **Card Lab**, **Game Creation**, **Discover**, **Creator Profiles** and the **Card calculator**.
+
+- **Every card copy has its own number**, like *Oracle Helm #2 of 5*. A normal card has **5 copies** in total for everyone on this game, and each **Super-Villain has 1**. Weakness, Punch and Vulnerability have more copies (30, 20 and 10 to start), always in that order. Neyshan's phone can change those three in Card Lab > Economy. Nobody can raise the 5 or the 1.
+- **Card Collection**: your copies, the Shop (a new copy from the bank) and card packs (5 random cards; Weakness turns up most, a Super-Villain least). A new player starts with 100 coins and 2 free packs. Games still pay 15 coins, plus 10 for a win.
+- **Card Swap**: list a copy for swapping, browse what others listed, see the cards people want and suggested swaps, make an offer (cards and coins), accept or reject, cancel your own offers and listings, and see every finished swap. A swap moves the real copies; it never makes new ones. Tap a copy and choose **Ownership history** to see everywhere it has been.
+- **Rarity, popularity and value are three different things.** Rarity is how hard a card is to get. Popularity is how much people like, want, own, swap and play it. Estimated value comes mostly from popularity, plus a little for scarcity, so a Common card everyone wants can be worth far more than a Unique Super-Villain nobody wants. Values are estimates in coins, not sale prices. Card Lab > How value works shows the formula.
+- **Fair play**: one like and one want per player per card, your likes on your own cards don't count, liking too fast or flipping the same like gets refused and flagged, and swapping the same card back and forth with the same friend only counts once.
+
+**For whoever edits the game:** all the economy numbers are in `ECONOMY_DEFAULTS` near the Card economy section of `server.js` (or put the same keys in an `economy.json` file next to `server.js`). The tests are `node tests/economy.test.js`. Collections saved by the old Card Lab are turned into numbered copies the first time the new version starts; any copies over the new limits are paid back in coins.
+
 ## Characters
 
 In the lobby, each player picks a character (or gets a random one). Each has an ability that lasts the whole game:
@@ -118,12 +130,26 @@ In the lobby, untick **Include placeholder cards** to play with only your own ca
 
 Your photos and cards are stored only on the laptop, in `cards/my-cards.json` and `cards/images/`. They are never uploaded to GitHub (see `.gitignore`).
 
+## Designing a card in the Card Creator
+
+In Card Studio, the **Look** section opens on the 🎨 Card Creator. It goes one step at a time, with the card shown live beside the steps:
+
+1. **Preset**: 12 ready-made looks (Urban Ronin, Neon Outlaw and more). Everything stays editable.
+2. **Style**: the same character drawn six ways, from pencil sketch to painted.
+3. **Character**: pick one of the 60 characters to start from, name them, and change skin, hair, background and outfit colours. Characters you have saved on cards come back under **My characters**.
+4. **Colours**: 15 palettes or your own primary, secondary and accent, matte or metallic.
+5. **Layout**: Shadow King, Portrait, Editorial or Dossier.
+6. **Text**: the big title, a 3-line tagline and a quote.
+
+Saving turns the design into a picture for the card, and the game always shows that card with the look you chose.
+
 ## Files
 
 - `start-game.bat` starts the game on Windows. It checks the game was unzipped, that Node.js is installed and that the firewall lets the phones in.
 - `tools/allow-phones.ps1` adds the firewall rule (start-game.bat runs it when needed). To undo it, delete the "Deck Builder (phones)" rule in Windows Defender Firewall > Advanced settings > Inbound Rules.
 - `server.js` runs the game and the rules.
 - `public/index.html` is the game screen; `public/maker.html` is the card maker.
+- `public/creator.js` draws Card Creator cards; `public/artkit.js` is the character drawing kit, built by `tools/artkit/build.py` from `tools/artkit/src`.
 - `public/phone.html` is the phone version (built by `tools/build-phone.js` from `phone/` and the files above).
 - `cards/cards.json` holds the original placeholder cards. You can edit numbers here too.
 - `accounts.json` (made when a name is changed) holds the player names.
