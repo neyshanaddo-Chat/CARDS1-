@@ -183,6 +183,8 @@ label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
 <div class="wrap" id="app"></div>
 <script src="/artkit.js"></script>
 <script src="/creator.js"></script>
+<script src="/sound.js"></script>
+<script src="/sound-studio.js"></script>
 <script>
 try{document.documentElement.dataset.theme=localStorage.getItem('hdb-theme')||''}catch{}
 
@@ -266,6 +268,7 @@ function view(){
   const builtins=Object.values(DEFS).filter(x=>!x.custom&&!x.deleted&&!x.placeholder&&x.type!=='Character');
   $('#app').innerHTML=`
   <div class="row" style="justify-content:space-between"><h1>Card Studio</h1><button onclick="goBack()">← Back</button></div>
+  ${window.soundStudio?`<button style="width:100%;margin-bottom:12px;border:2px solid #000;box-shadow:0 3px 0 #000" onclick="soundStudio()">🎵 Music &amp; sounds <span class="muted" style="font-weight:500">· characters, cards and games</span></button>`:''}
   <div class="panel">
     <h2 style="margin-top:0">${editing&&editing.id?'Edit card':'New card'}</h2>
     <label style="display:block;text-align:center;padding:14px;border-radius:999px;background:var(--accent,#2bff88);color:#000;font-weight:800;border:2px solid #000;box-shadow:0 3px 0 #000;cursor:pointer">📷 Upload a card image<input type="file" accept="image/*" hidden onchange="uploadImg(this.files[0])"></label>
@@ -308,7 +311,7 @@ function view(){
   </div>
   <h2>Your cards (${mine.length} kinds, ${mine.reduce((s,c)=>s+(+c.count||1),0)} cards)</h2>
   <div class="list">${mine.map(c=>`<div class="item">${cardHTML(c,c.image)}<div style="flex:1"><b>${esc(c.name)}</b><div class="muted" style="font-size:13px">${esc((TYPES.find(t=>t[0]===c.type)||[0,c.type])[1])} · cost ${c.cost} · ${c.vp} VP · ×${c.count}</div>
-    <div class="row" style="margin-top:8px"><button onclick="edit('${c.id}')">Edit</button><button onclick="edit('${c.id}',true)">Copy</button><button class="danger" onclick="del('${c.id}')">Delete</button></div></div></div>`).join('')||'<p class="muted">No cards yet.</p>'}</div>`;
+    <div class="row" style="margin-top:8px"><button onclick="edit('${c.id}')">Edit</button><button onclick="edit('${c.id}',true)">Copy</button>${window.soundStudio?`<button aria-label="Sounds" onclick="soundStudio('${c.id}')">🎵</button>`:''}<button class="danger" onclick="del('${c.id}')">Delete</button></div></div></div>`).join('')||'<p class="muted">No cards yet.</p>'}</div>`;
   for(const id of ['name','type','count','cost','vp','power','draw','attack','remove','note','defense','fullArt']) { const el=$('#'+id); if(el) el.addEventListener('input',()=>{keep();preview();}); }
   const f=$('#file'); if(f) f.addEventListener('change',e=>readPhoto(e.target.files[0]));
   if(rawImg===null && design.rawImage){ const im=new Image(); im.onload=()=>{rawImg=im;preview();}; im.src=imgSrc(design.rawImage); rawImg=false; }

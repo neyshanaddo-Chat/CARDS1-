@@ -4,7 +4,7 @@
 const BASE_CARDS = 'base', CUSTOM_CARDS = 'custom', SAVE_PATH = 'save';
 const fs = {
   readFileSync(p) { if (p === BASE_CARDS) return CARDS_JSON; if (/effects\.json$/.test(p)) return EFFECTS_JSON; const v = (() => { try { return localStorage.getItem('hdb-fs:' + p); } catch { return null; } })(); if (v == null) throw new Error('none'); return v; },
-  writeFileSync(p, d) { if (d && d.b64) { const e = (path.extname(p).slice(1) || 'jpg'); IMGS[path.basename(p)] = 'data:image/' + (e === 'jpg' ? 'jpeg' : e) + ';base64,' + d.b64; return; } if (/(save|accounts\.json|learned\.json|lab\.json|tweaks\.json|custom)(\.tmp)?$/.test(p)) try { localStorage.setItem('hdb-fs:' + p, d); } catch {} },
+  writeFileSync(p, d) { if (d && d.b64) { const e = (path.extname(p).slice(1) || 'jpg'); IMGS[path.basename(p)] = 'data:image/' + (e === 'jpg' ? 'jpeg' : e) + ';base64,' + d.b64; return; } if (/(save|accounts\.json|learned\.json|lab\.json|tweaks\.json|sounds\.json|custom)(\.tmp)?$/.test(p)) try { localStorage.setItem('hdb-fs:' + p, d); } catch {} },
   renameSync(a, b) { try { const v = localStorage.getItem('hdb-fs:' + a); if (v != null) { localStorage.setItem('hdb-fs:' + b, v); localStorage.removeItem('hdb-fs:' + a); } } catch {} },
   existsSync() { return false; }, mkdirSync() {}, readdirSync() { return []; },
 };

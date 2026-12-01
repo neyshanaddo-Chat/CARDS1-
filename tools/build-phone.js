@@ -26,7 +26,8 @@ const html = read('public/index.html');
 const head = html.slice(html.indexOf('<head>') + 6, html.indexOf('</head>'))
   .replace('href="/manifest.webmanifest"', 'href="phone.webmanifest"')
   .replace('href="/icon.svg"', `href="${uri('public/icon.svg')}"`);
-let body = html.slice(html.indexOf('<body>') + 6, html.indexOf('</body>'));
+let body = html.slice(html.indexOf('<body>') + 6, html.indexOf('</body>'))
+  .replace('<script src="/sound.js"></script>', () => `<script>${noClose(read('public/sound.js'))}</script>`); // music and sound effects, built in
 body = body.split("url('cards/art/card-back.svg')").join(`url('${uri('cards/art/card-back.svg')}')`);
 const headOut = head.split("url('cards/art/card-back.svg')").join(`url('${uri('cards/art/card-back.svg')}')`);
 
@@ -70,6 +71,8 @@ const inline = f => `<script>${noClose(read('public/' + f))}</script>`; // the C
 const studio = maker.replace('<body>', '<body>\n' + engineScript)
   .replace('<script src="/artkit.js"></script>', () => inline('artkit.js'))
   .replace('<script src="/creator.js"></script>', () => inline('creator.js'))
+  .replace('<script src="/sound.js"></script>', () => inline('sound.js'))
+  .replace('<script src="/sound-studio.js"></script>', () => inline('sound-studio.js'))
   .split("url('cards/art/card-back.svg')").join(`url('${uri('cards/art/card-back.svg')}')`);
 fs.writeFileSync(path.join(ROOT, 'public', 'phone-studio.html'), studio);
 console.log('Wrote public/phone.html (' + Math.round(out.length / 1024) + ' KB)');
