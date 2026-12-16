@@ -272,6 +272,7 @@ function view(){
   <div class="panel">
     <h2 style="margin-top:0">${editing&&editing.id?'Edit card':'New card'}</h2>
     <label style="display:block;text-align:center;padding:14px;border-radius:999px;background:var(--accent,#2bff88);color:#000;font-weight:800;border:2px solid #000;box-shadow:0 3px 0 #000;cursor:pointer">📷 Upload a card image<input type="file" accept="image/*" hidden onchange="uploadImg(this.files[0])"></label>
+    <label style="display:block;text-align:center;padding:12px;margin-top:8px;border-radius:999px;background:var(--panel2);color:var(--text);font-weight:800;border:2px solid var(--accent,#2bff88);box-shadow:0 3px 0 #000;cursor:pointer">🖼️ Use a photo exactly as it is <span class="muted" style="font-weight:500">(just crop it)</span><input type="file" accept="image/*" hidden onchange="uploadExact(this.files[0])"></label>
     <label>Make a card from Apes Together Strong</label>
     <select id="copyFrom" onchange="copyCard(this.value)"><option value="">Pick any card from the game…</option>${TYPES.map(([t,n])=>`<optgroup label="${n}">${builtins.filter(x=>x.type===t).sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}</select>
     ${window.CardCreator?`<button style="width:100%;margin-top:10px;border:2px solid #000;box-shadow:0 3px 0 #000" onclick="rollCard()">🎲 Random card <span class="muted" style="font-weight:500">(tap again for another)</span></button>`:''}
@@ -297,7 +298,8 @@ function view(){
     <h2>Look</h2>
     <div class="row" style="flex-wrap:wrap;gap:6px">${window.CardCreator?chip(design.art==='creator',"setD('art','creator')",'🎨 Card Creator'):''}${chip(design.art==='hero',"setD('art','hero')",'🦸 Simple hero')}${chip(design.art==='emblem',"setD('art','emblem')",'⭐ Emblem')}${chip(design.art==='photo',"setD('art','photo')",'📷 Photo')}</div>
     ${design.art==='photo'?`<label>Photo</label><input type="file" id="file" accept="image/*" style="padding:8px">
-      <label class="check" style="margin-top:10px"><input type="checkbox" id="fullArt" ${c.fullArt?'checked':''}> The photo is the whole card (a photo of a real card)</label>`:''}
+      <label class="check" style="margin-top:10px"><input type="checkbox" id="fullArt" ${c.fullArt?'checked':''} onchange="keep();view()"> Use the photo as the whole card, exactly as it is (no art style, just cropped to card shape)</label>
+      ${c.fullArt?cropPanel():''}`:''}
     ${design.art==='creator'?creatorPanel():`
     <label>Colours: primary, secondary, third</label>
     <div class="three">${['c1','c2','c3'].map((k,i)=>`<input type="color" value="${esc(design[k])}" style="height:48px;padding:4px" aria-label="${['Primary','Secondary','Third'][i]} colour" oninput="setD('${k}',this.value,true)">`).join('')}</div>
@@ -314,8 +316,8 @@ function view(){
     <div class="row" style="margin-top:8px"><button onclick="edit('${c.id}')">Edit</button><button onclick="edit('${c.id}',true)">Copy</button>${window.soundStudio?`<button aria-label="Sounds" onclick="soundStudio('${c.id}')">🎵</button>`:''}<button class="danger" onclick="del('${c.id}')">Delete</button></div></div></div>`).join('')||'<p class="muted">No cards yet.</p>'}</div>`;
   for(const id of ['name','type','count','cost','vp','power','draw','attack','remove','note','defense','fullArt']) { const el=$('#'+id); if(el) el.addEventListener('input',()=>{keep();preview();}); }
   const f=$('#file'); if(f) f.addEventListener('change',e=>readPhoto(e.target.files[0]));
-  if(rawImg===null && design.rawImage){ const im=new Image(); im.onload=()=>{rawImg=im;preview();}; im.src=imgSrc(design.rawImage); rawImg=false; }
-  preview(); if(PHOTOS) showPhotos();
+  if(rawImg===null && design.rawImage){ const im=new Image(); im.onload=()=>{rawImg=im;keep();view();}; im.src=imgSrc(design.rawImage); rawImg=false; }
+  preview(); wireCrop(); if(PHOTOS) showPhotos();
 }
 function keep(){ if(!$('#name')) return; editing={...(editing||{}),...form()}; }
 function setD(k,v,soft){ keep(); design[k]=v; if(soft) preview(); else view(); }
@@ -358,6 +360,7 @@ function emblemPath(x,name,cx,cy,r,col){
 function shade(hex,f){ const n=parseInt(hex.slice(1),16); let r=n>>16,g=n>>8&255,b=n&255; const m=v=>Math.max(0,Math.min(255,Math.round(f<0?v*(1+f):v+(255-v)*f)));
   return '#'+[m(r),m(g),m(b)].map(v=>v.toString(16).padStart(2,'0')).join(''); }
 function drawArt(){
+  if(design.art==='photo'&&$('#fullArt')&&$('#fullArt').checked) return drawExact();
   const W=600,H=900,cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d'); const d=design;
   const g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,d.c1); g.addColorStop(1,d.c2); x.fillStyle=g; x.fillRect(0,0,W,H);
   x.save(); x.globalAlpha=.26; x.fillStyle=d.c3; x.strokeStyle=d.c3; x.lineWidth=10;
@@ -392,6 +395,46 @@ function drawArt(){
   const v=x.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.75); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,.55)'); x.fillStyle=v; x.fillRect(0,0,W,H);
   return cv.toDataURL('image/jpeg',0.86);
 }
+// ================= Exact photo cards: the photo as it is, only cropped to the card shape (2:3) =================
+// design.crop = {z: zoom (1 = photo fills the card), x/y: the crop's centre on the photo, 0 to 1}.
+const RAW_MAX=1400, EXACT_W=760, EXACT_H=1140;
+function cropOf(img){ const c=design.crop||{}; const s0=Math.max(EXACT_W/img.width,EXACT_H/img.height), zmin=Math.min(EXACT_W/img.width,EXACT_H/img.height)/s0;
+  const z=Math.min(5,Math.max(zmin,+c.z||1)), s=s0*z, iw=img.width*s, ih=img.height*s;
+  const lim=(v,half,full)=>full<=half*2?0.5:Math.min(1-half/full,Math.max(half/full,v));
+  return {z,zmin,s,x:lim(c.x??0.5,EXACT_W/2,iw),y:lim(c.y??0.5,EXACT_H/2,ih)}; }
+function paintCrop(x,img,W,H){ const k=W/EXACT_W, c=cropOf(img), s=c.s*k;
+  x.fillStyle='#000'; x.fillRect(0,0,W,H); x.imageSmoothingQuality='high';
+  x.drawImage(img,W/2-c.x*img.width*s,H/2-c.y*img.height*s,img.width*s,img.height*s); }
+function drawExact(){ const cv=document.createElement('canvas'); cv.width=EXACT_W; cv.height=EXACT_H; const x=cv.getContext('2d');
+  if(rawImg) paintCrop(x,rawImg,EXACT_W,EXACT_H); else { x.fillStyle='#000'; x.fillRect(0,0,EXACT_W,EXACT_H); x.fillStyle='#2bff88'; x.font='bold 80px system-ui'; x.textAlign='center'; x.fillText('📷',EXACT_W/2,EXACT_H/2); }
+  return cv.toDataURL('image/jpeg',0.9); }
+function cropPanel(){
+  if(!rawImg) return `<p class="muted" style="font-size:13px">Pick a photo above. You'll then drag it and zoom to choose the part that goes on the card.</p>`;
+  const c=cropOf(rawImg);
+  return `<h2>Crop</h2><p class="muted" style="font-size:13px;margin-top:0">Drag the photo to move it. Pinch, scroll or use the slider to zoom. The box is the card's shape, and everything inside it goes on the card as it is.</p>
+    <div id="cropBox" style="position:relative;width:min(78vw,300px);aspect-ratio:2/3;margin:6px auto 10px;border:3px solid var(--accent,#2bff88);border-radius:12px;overflow:hidden;touch-action:none;cursor:grab;background:#000">
+      <canvas id="cropCv" style="width:100%;height:100%;display:block"></canvas>
+      <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 33.2%,rgba(255,255,255,.28) 33.3%,transparent 33.5%,transparent 66.5%,rgba(255,255,255,.28) 66.6%,transparent 66.8%),linear-gradient(transparent 33.2%,rgba(255,255,255,.28) 33.3%,transparent 33.5%,transparent 66.5%,rgba(255,255,255,.28) 66.6%,transparent 66.8%)"></div></div>
+    <label>Zoom<input type="range" id="cropZoom" min="${c.zmin.toFixed(3)}" max="5" step="0.01" value="${c.z}" style="padding:0" oninput="setCrop({z:+this.value})" onchange="preview()"></label>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${chip(false,"design.crop=null;view()",'Fill the card')}${chip(false,`design.crop={z:${c.zmin}};view()`,'Show the whole photo')}</div>
+    <p class="muted" style="font-size:12px">Saved at ${EXACT_W} × ${EXACT_H}, the size every card uses. "Show the whole photo" adds black bars if the photo isn't card-shaped.</p>`;
+}
+function drawCropBox(){ const cv=$('#cropCv'); if(!cv||!rawImg) return; const r=cv.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1);
+  cv.width=Math.round(r.width*d); cv.height=Math.round(r.width*1.5*d); paintCrop(cv.getContext('2d'),rawImg,cv.width,cv.height); }
+let cropRAF=0;
+function setCrop(p){ const c=cropOf(rawImg); design.crop={z:c.z,x:c.x,y:c.y,...p}; const n=cropOf(rawImg); design.crop={z:n.z,x:n.x,y:n.y};
+  const zr=$('#cropZoom'); if(zr) zr.value=n.z;
+  cancelAnimationFrame(cropRAF); cropRAF=requestAnimationFrame(drawCropBox); }
+function wireCrop(){ const box=$('#cropBox'); if(!box) return; drawCropBox();
+  const pts=new Map(); let last=null;
+  const mid=()=>{ const a=[...pts.values()]; return a.length>1?{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}:{...a[0],d:0}; };
+  box.addEventListener('pointerdown',e=>{ box.setPointerCapture(e.pointerId); pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); last=mid(); box.style.cursor='grabbing'; });
+  box.addEventListener('pointermove',e=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); const m=mid(), c=cropOf(rawImg);
+    const k=EXACT_W/box.clientWidth, p={x:c.x-(m.x-last.x)*k/(rawImg.width*c.s), y:c.y-(m.y-last.y)*k/(rawImg.height*c.s)};
+    if(m.d&&last.d) p.z=c.z*m.d/last.d; last=m; setCrop(p); });
+  const up=e=>{ if(!pts.delete(e.pointerId)) return; last=pts.size?mid():null; box.style.cursor='grab'; if(!pts.size) preview(); };
+  box.addEventListener('pointerup',up); box.addEventListener('pointercancel',up);
+  box.addEventListener('wheel',e=>{ e.preventDefault(); setCrop({z:cropOf(rawImg).z*(e.deltaY<0?1.08:1/1.08)}); clearTimeout(box._t); box._t=setTimeout(preview,200); },{passive:false}); }
 // ================= Card Creator (the Look step, one choice at a time, live card on top) =================
 // design.character = who is on the card (kept with the card, reusable on other cards); design.present = how the card looks.
 let cstep='preset', creatorSVG='', creatorRAF=0;
@@ -474,18 +517,21 @@ function imgSrc(u){ return /^(data:|blob:|\/|https?:)/.test(u) ? u : '/' + u; }
 function goBack(){ location.href = window.__HOME__ || '/'; }
 // Upload straight from the top of the editor: switches the card to photo art.
 function uploadImg(file){ if(!file) return; keep(); design.art='photo'; view(); readPhoto(file); }
+// Upload a photo to use as the whole card as it is: no art style, no frame, no shading. Only cropped to the card shape.
+function uploadExact(file){ if(!file) return; keep(); editing={...(editing||blank()),fullArt:true}; design.art='photo'; view(); readPhoto(file); }
 // Use one of your earlier photos on the card you're editing.
-function usePhoto(u){ keep(); design.art='photo'; const img=new Image(); img.crossOrigin='anonymous';
-  img.onload=()=>{ const max=900, s=Math.min(1,max/Math.max(img.width,img.height)); const cv=document.createElement('canvas'); cv.width=Math.round(img.width*s); cv.height=Math.round(img.height*s);
+function usePhoto(u){ keep(); design.art='photo'; design.crop=null; const img=new Image(); img.crossOrigin='anonymous';
+  img.onload=()=>{ const max=RAW_MAX, s=Math.min(1,max/Math.max(img.width,img.height)); const cv=document.createElement('canvas'); cv.width=Math.round(img.width*s); cv.height=Math.round(img.height*s);
     cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); rawPhoto=cv.toDataURL('image/jpeg',0.85); rawImg=img; view(); scrollTo(0,0); };
   img.src=u; }
 function readPhoto(file){
   if(!file) return;
   const img=new Image();
-  img.onload=()=>{ const max=900, s=Math.min(1,max/Math.max(img.width,img.height));
+  design.crop=null;
+  img.onload=()=>{ const max=RAW_MAX, s=Math.min(1,max/Math.max(img.width,img.height));
     const cv=document.createElement('canvas'); cv.width=Math.round(img.width*s); cv.height=Math.round(img.height*s);
     cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height); rawPhoto=cv.toDataURL('image/jpeg',0.85);
-    const im=new Image(); im.onload=()=>{rawImg=im;preview();}; im.src=rawPhoto; URL.revokeObjectURL(img.src); };
+    const im=new Image(); im.onload=()=>{rawImg=im;view();}; im.src=rawPhoto; URL.revokeObjectURL(img.src); };
   img.onerror=()=>{$('#err').textContent='Could not read that photo. Try another one.'};
   img.src=URL.createObjectURL(file);
 }
@@ -502,7 +548,7 @@ async function saveCard(){
 }
 function edit(id,copy){ const x=DEFS[id]; resetEditor(); editing={...x,note:x.note!==undefined?x.note:x.text}; if(copy){ editing.id=null; editing.name=x.name+' (copy)'; }
   picks=(x.fx||[]).map(p=>({...p})); design=x.design?{...newDesign(),...x.design}:{...newDesign(),art:'photo'};
-  if(!x.design&&x.image){ const im=new Image(); im.onload=()=>{rawImg=im;preview();}; im.src=imgSrc(x.image); rawImg=false; }
+  if(!x.design&&x.image){ const im=new Image(); im.onload=()=>{rawImg=im;keep();view();}; im.src=imgSrc(x.image); rawImg=false; }
   view(); scrollTo(0,0); }
 async function del(id){
   if(!confirm('Delete this card? It will not be used in new games.')) return;
